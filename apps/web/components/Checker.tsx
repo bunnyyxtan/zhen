@@ -80,7 +80,7 @@ export function Checker({ examples }: { examples: readonly Example[] }) {
           id="subject"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="0x87bf…f9a6 #1961  or  1961.2.323"
+          placeholder="1961.2.323  or  0x87bf…f9a6 #1961"
           autoComplete="off"
           spellCheck={false}
           aria-invalid={error ? true : undefined}
