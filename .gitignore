@@ -11,3 +11,5 @@ apps/web/data/
 contracts/artifacts/
 contracts/cache/
 contracts/types/
+contracts/ignition/parameters.json
+contracts/ignition/deployments/chain-31337/
