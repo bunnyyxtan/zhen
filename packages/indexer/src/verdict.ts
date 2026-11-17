@@ -1,0 +1,402 @@
+// Zhen verdicts: what a buyer should know about a circuit, a raw netlist or a processor before paying.
+// Pure reads over the local index; every verdict states the block it was checked at.
+
+import type { DatabaseSync } from 'node:sqlite'
+import { keccak_256 } from '@noble/hashes/sha3.js'
+import { bytesToHex } from '@zhen/core'
+import { getMeta } from './db.js'
+import { POD_PROCESSOR } from './tapeout.js'
+
+export type Severity = 'info' | 'caution' | 'danger'
+export type Level = 'clear' | 'caution' | 'danger'
+
+export interface Finding {
+  readonly code: string
+  readonly severity: Severity
+  readonly title: string
+  readonly detail: string
+  readonly data: Readonly<Record<string, unknown>>
+}
+
+export type Subject =
+  | { readonly kind: 'circuit'; readonly processor: string; readonly id: number }
+  /** Hashes computed client-side by @zhen/core; the netlist itself never reaches the server. */
+  | { readonly kind: 'netlist'; readonly netlistId: string; readonly fpHash?: string; readonly cost?: number }
+  | { readonly kind: 'processor'; readonly address: string }
+
+export interface Verdict {
+  readonly subject: Subject
+  readonly level: Level
+  readonly checkedAtBlock: number
+  readonly findings: readonly Finding[]
+  /** keccak256 of the canonical verdict; what a Zhen badge signs. */
+  readonly verdictHash: string
+}
+
+export class NotIndexedError extends Error {
+  override readonly name = 'NotIndexedError'
+}
+
+/** Processors whose name others must not reuse. */
+export const KNOWN_PROCESSORS: Readonly<Record<string, string>> = { [POD_PROCESSOR]: 'FabX PoD processor (FAB-Genisis)' }
+
+const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
+const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+
+// ---------------------------------------------------------------- processor
+
+interface ProcessorInfo {
+  address: string
+  idx: number
+  name: string | null
+  name_norm: string | null
+  next_id: number
+}
+
+function processorRow(db: DatabaseSync, address: string): ProcessorInfo {
+  const row = db.prepare('SELECT address, idx, name, name_norm, next_id FROM processors WHERE address = ?').get(address)
+  if (!row) throw new NotIndexedError(`processor ${address} is not indexed`)
+  return row as unknown as ProcessorInfo
+}
+
+export function processorFindings(db: DatabaseSync, address: string): Finding[] {
+  const p = processorRow(db, address.toLowerCase())
+  const out: Finding[] = []
+  const circuits = Math.max(0, p.next_id - 1) // nextId() is 0 on processors that were never initialized
+  if (p.name_norm) {
+    const same = db
+      .prepare('SELECT address, idx, name, next_id FROM processors WHERE name_norm = ? AND address <> ? ORDER BY idx')
+      .all(p.name_norm, p.address) as unknown as ProcessorInfo[]
+    const official = same.find((s) => KNOWN_PROCESSORS[s.address])
+    const earlier = same.filter((s) => s.idx < p.idx)
+    const data = {
+      name: p.name,
+      others: same.map((s) => ({ address: s.address, index: s.idx, name: s.name, circuits: Math.max(0, s.next_id - 1) })),
+    }
+    if (KNOWN_PROCESSORS[p.address]) {
+      out.push({
+        code: 'OFFICIAL_PROCESSOR',
+        severity: 'info',
+        title: `This is the ${KNOWN_PROCESSORS[p.address]}`,
+        detail: same.length > 0 ? `${plural(same.length, 'look-alike')} use the same name: ${same.map((s) => short(s.address)).join(', ')}.` : 'No look-alikes.',
+        data,
+      })
+    } else if (official) {
+      out.push({
+        code: 'IMPERSONATES_KNOWN',
+        severity: 'danger',
+        title: `Uses the name of the ${KNOWN_PROCESSORS[official.address]}`,
+        detail: `The real one is ${official.address}. This processor is a different contract with the same name.`,
+        data: { ...data, official: official.address },
+      })
+    } else if (earlier.length > 0) {
+      out.push({
+        code: 'NAME_USED_EARLIER',
+        severity: 'danger',
+        title: `${plural(earlier.length, 'earlier processor')} already used this name`,
+        detail: `The first was ${earlier[0]!.address} (processor #${earlier[0]!.idx}). Names can repeat on TapeOut; check the address.`,
+        data,
+      })
+    } else if (same.length > 0) {
+      out.push({
+        code: 'NAME_COPIED_LATER',
+        severity: 'caution',
+        title: `This is the original; ${plural(same.length, 'later processor')} copied the name`,
+        detail: `Pay only to ${p.address}. Look-alikes: ${same.map((s) => short(s.address)).join(', ')}.`,
+        data,
+      })
+    }
+  }
+  if (circuits === 0) {
+    out.push({ code: 'NO_CIRCUITS', severity: 'info', title: 'No circuits taped out yet', detail: 'Nothing on this processor has been built.', data: {} })
+  }
+  return out
+}
+
+// ---------------------------------------------------------------- copies and twins
+
+interface Holder {
+  processor: string
+  idx: number
+  id: number
+  owner: string | null
+}
+
+function holdersOf(db: DatabaseSync, netlistId: string): Holder[] {
+  return db
+    .prepare(
+      `SELECT c.processor, p.idx, c.id, c.owner FROM circuits c JOIN processors p ON p.address = c.processor
+       WHERE c.netlist_id = ? ORDER BY p.idx, c.id`,
+    )
+    .all(netlistId) as unknown as Holder[]
+}
+
+const summary = (h: Holder[]): Record<string, unknown> => ({
+  circuits: h.length,
+  wallets: new Set(h.map((x) => x.owner).filter(Boolean)).size,
+  processors: new Set(h.map((x) => x.processor)).size,
+  sample: h.slice(0, 5).map((x) => ({ processor: x.processor, id: x.id })),
+})
+
+function copyFindingForCircuit(db: DatabaseSync, processor: string, id: number, netlistId: string): Finding {
+  const others = holdersOf(db, netlistId).filter((h) => !(h.processor === processor && h.id === id))
+  const earlierHere = others.filter((h) => h.processor === processor && h.id < id)
+  const data = summary(others)
+  if (earlierHere.length > 0) {
+    const first = earlierHere[0]!
+    return {
+      code: 'COPY_OF_EARLIER',
+      severity: 'danger',
+      title: `Copy of circuit #${first.id}, taped out earlier`,
+      detail: `#${first.id} on this processor has the exact same netlist. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry it.`,
+      data: { ...data, firstId: first.id },
+    }
+  }
+  if (others.length > 0) {
+    return {
+      code: 'COPIED_LATER',
+      severity: 'caution',
+      title: `Original on this processor, copied ${plural(others.length, 'time')}`,
+      detail: `${plural(data.wallets as number, 'wallet')} hold exact copies on ${plural(data.processors as number, 'processor')}. Owning it is not exclusive.`,
+      data,
+    }
+  }
+  return { code: 'UNIQUE_NETLIST', severity: 'info', title: 'No exact copy anywhere on X Layer', detail: 'No other circuit has these bytes.', data: {} }
+}
+
+function twinFinding(db: DatabaseSync, netlistId: string, fpHash: string | null, fpKind: string | null): Finding | undefined {
+  if (!fpHash) return undefined
+  const twins = db
+    .prepare(
+      `SELECT c.processor, p.idx, c.id, c.owner FROM netlists n JOIN circuits c ON c.netlist_id = n.netlist_id
+       JOIN processors p ON p.address = c.processor WHERE n.fp_hash = ? AND n.netlist_id <> ? ORDER BY p.idx, c.id`,
+    )
+    .all(fpHash, netlistId) as unknown as Holder[]
+  if (twins.length === 0) return undefined
+  const exhaustive = fpKind === 'exhaustive'
+  return {
+    code: 'SAME_FUNCTION',
+    severity: 'caution',
+    title: `${exhaustive ? 'Same function' : 'Same behaviour'} as ${plural(twins.length, 'other circuit')} with different wiring`,
+    detail: exhaustive
+      ? 'Proved on the full truth table: a rewired copy, or an independent design of the same logic.'
+      : 'Matched on a fixed set of 16,384 test vectors: strong evidence, not proof.',
+    data: { ...summary(twins), proof: exhaustive ? 'truth-table' : 'sampled' },
+  }
+}
+
+// ---------------------------------------------------------------- PoD
+
+interface PodDesign {
+  netlistId: string
+  cost: number | null
+  passes: boolean
+  failedVector: number | null
+  error: string | null
+  firstStart: number
+  firstId: number
+  firstMiner: string
+}
+
+/** Every distinct design mined for a task, with its FabX-vector result and first start. */
+function podDesigns(db: DatabaseSync, taskId: number): PodDesign[] {
+  const rows = db
+    .prepare(
+      `SELECT d.netlist_id, d.cost, d.passes, d.failed_vector, d.error, pc.start_block, pc.circuit_id, pc.miner
+       FROM pod_designs d JOIN circuits c ON c.netlist_id = d.netlist_id
+       JOIN pod_circuits pc ON pc.processor = c.processor AND pc.circuit_id = c.id AND pc.task_id = d.task_id
+       WHERE d.task_id = ? AND pc.processor = ? ORDER BY pc.start_block, pc.circuit_id`,
+    )
+    .all(taskId, POD_PROCESSOR) as unknown as {
+    netlist_id: string
+    cost: number | null
+    passes: number
+    failed_vector: number | null
+    error: string | null
+    start_block: number
+    circuit_id: number
+    miner: string
+  }[]
+  const byNetlist = new Map<string, PodDesign>()
+  for (const r of rows) {
+    if (byNetlist.has(r.netlist_id)) continue
+    byNetlist.set(r.netlist_id, {
+      netlistId: r.netlist_id,
+      cost: r.cost,
+      passes: r.passes === 1,
+      failedVector: r.failed_vector,
+      error: r.error,
+      firstStart: r.start_block,
+      firstId: r.circuit_id,
+      firstMiner: r.miner,
+    })
+  }
+  return [...byNetlist.values()]
+}
+
+function taskRow(db: DatabaseSync, taskId: number): { name: string; degenerate: boolean } {
+  const t = db.prepare('SELECT name, degenerate FROM pod_tasks WHERE id = ?').get(taskId) as { name: string; degenerate: number } | undefined
+  return { name: t?.name ?? `task ${taskId}`, degenerate: t?.degenerate === 1 }
+}
+
+/** Rank a design (by netlist or by claimed cost) among designs that pass the task's FabX vectors. */
+function podFinding(db: DatabaseSync, taskId: number, netlistId: string | undefined, cost: number | undefined): Finding | undefined {
+  const task = taskRow(db, taskId)
+  const all = podDesigns(db, taskId)
+  const mine = netlistId ? all.find((d) => d.netlistId === netlistId) : undefined
+  if (mine && !mine.passes) {
+    return {
+      code: 'POD_FAILS_VECTORS',
+      severity: 'danger',
+      title: `Fails FabX's test vectors for ${task.name}`,
+      detail: mine.error ?? `First failing vector: #${mine.failedVector}. It earns no task bonus.`,
+      data: { taskId, task: task.name, failedVector: mine.failedVector, error: mine.error },
+    }
+  }
+  if (task.degenerate) {
+    return {
+      code: 'POD_WEAK_VECTORS',
+      severity: 'caution',
+      title: `FabX's test vectors for ${task.name} cannot tell real designs from fakes`,
+      detail: 'Every vector expects the same output, so a constant circuit passes. Cost rankings for this task mean nothing.',
+      data: { taskId, task: task.name },
+    }
+  }
+  const designs = all.filter((d) => d.passes && d.cost !== null)
+  const c = mine?.cost ?? cost
+  if (c == null || designs.length === 0) return undefined
+  const best = Math.min(...designs.map((d) => d.cost!))
+  const bestFirst = designs.filter((d) => d.cost === best)[0]! // designs are ordered by first start
+  const rank = new Set(designs.map((d) => d.cost!).filter((x) => x < c)).size + 1
+  const data = { taskId, task: task.name, designs: designs.length, cost: c, bestCost: best, rank, leader: bestFirst, claimed: !mine }
+  if (c > best) {
+    return {
+      code: 'POD_NOT_BEST',
+      severity: 'caution',
+      title: `Not the best design for ${data.task}: rank ${rank} of ${designs.length}`,
+      detail: `Its cost C = ${c.toLocaleString('en-US')}; the best known is ${best.toLocaleString('en-US')}. Only the lowest-cost design earns the task bonus.`,
+      data,
+    }
+  }
+  if (mine && bestFirst.netlistId === mine.netlistId) {
+    return {
+      code: 'POD_LEADER',
+      severity: 'info',
+      title: `Leading design for ${data.task}`,
+      detail: `Lowest cost (C = ${best.toLocaleString('en-US')}) and first started at block ${bestFirst.firstStart.toLocaleString('en-US')}.`,
+      data,
+    }
+  }
+  return {
+    code: 'POD_TIE_LOST',
+    severity: 'danger',
+    title: `Equal-cost design for ${data.task} was started first`,
+    detail: `Circuit #${bestFirst.firstId} by ${short(bestFirst.firstMiner)} reached C = ${best.toLocaleString('en-US')} at block ${bestFirst.firstStart.toLocaleString('en-US')}. On an equal score the earlier one wins.`,
+    data,
+  }
+}
+
+// ---------------------------------------------------------------- verdicts
+
+const severityRank: Record<Severity, number> = { info: 0, caution: 1, danger: 2 }
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined)
+    return `{${entries.sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(',')}}`
+  }
+  return JSON.stringify(value)
+}
+
+function finish(db: DatabaseSync, subject: Subject, findings: Finding[]): Verdict {
+  const checkedAtBlock = Number(getMeta(db, 'last_sync_block') ?? 0)
+  const worst = Math.max(0, ...findings.map((f) => severityRank[f.severity]))
+  const level: Level = worst === 2 ? 'danger' : worst === 1 ? 'caution' : 'clear'
+  const signed = { v: 1, subject, level, checkedAtBlock, findings: findings.map((f) => ({ code: f.code, severity: f.severity, data: f.data })) }
+  return { subject, level, checkedAtBlock, findings, verdictHash: bytesToHex(keccak_256(new TextEncoder().encode(canonical(signed)))) }
+}
+
+export function checkCircuit(db: DatabaseSync, processor: string, id: number): Verdict {
+  const p = processor.toLowerCase()
+  const row = db
+    .prepare(
+      `SELECT c.netlist_id, c.missing, n.fp_hash, n.fp_kind, n.has_ref FROM circuits c LEFT JOIN netlists n ON n.netlist_id = c.netlist_id
+       WHERE c.processor = ? AND c.id = ?`,
+    )
+    .get(p, id) as { netlist_id: string | null; missing: string | null; fp_hash: string | null; fp_kind: string | null; has_ref: number } | undefined
+  if (!row) throw new NotIndexedError(`circuit ${p}#${id} is not indexed`)
+  if (!row.netlist_id) throw new NotIndexedError(`circuit ${p}#${id} does not exist (${row.missing})`)
+  const findings: Finding[] = [copyFindingForCircuit(db, p, id, row.netlist_id)]
+  const pod = db.prepare('SELECT task_id FROM pod_circuits WHERE processor = ? AND circuit_id = ?').get(p, id) as { task_id: number } | undefined
+  if (pod) {
+    if (row.has_ref) {
+      findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'danger', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
+    } else {
+      const f = podFinding(db, pod.task_id, row.netlist_id, undefined)
+      if (f) findings.push(f)
+    }
+  } else {
+    const twin = twinFinding(db, row.netlist_id, row.fp_hash, row.fp_kind)
+    if (twin) findings.push(twin)
+  }
+  findings.push(...processorFindings(db, p))
+  return finish(db, { kind: 'circuit', processor: p, id }, findings)
+}
+
+export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind: 'netlist' }>): Verdict {
+  const netlistId = subject.netlistId.toLowerCase()
+  const exact = holdersOf(db, netlistId)
+  const findings: Finding[] = []
+  if (exact.length > 0) {
+    const data = summary(exact)
+    findings.push({
+      code: 'ALREADY_TAPED_OUT',
+      severity: 'danger',
+      title: `Already taped out ${plural(exact.length, 'time')}`,
+      detail: `First indexed copy: ${short(exact[0]!.processor)} #${exact[0]!.id}. ${plural(data.wallets as number, 'wallet')} hold it. Anyone can copy a public netlist.`,
+      data,
+    })
+  }
+  const fp = subject.fpHash?.toLowerCase()
+  if (fp && exact.length === 0) {
+    const kind = (db.prepare('SELECT fp_kind FROM netlists WHERE fp_hash = ? LIMIT 1').get(fp) as { fp_kind: string } | undefined)?.fp_kind ?? null
+    const twin = twinFinding(db, netlistId, fp, kind)
+    if (twin) findings.push(twin)
+  }
+  // Same behaviour as a design that passes a task's vectors => this netlist solves that task too.
+  const podTask = fp
+    ? (db
+        .prepare(
+          `SELECT d.task_id FROM netlists n JOIN pod_designs d ON d.netlist_id = n.netlist_id
+           WHERE n.fp_hash = ? AND d.passes = 1 LIMIT 1`,
+        )
+        .get(fp) as { task_id: number } | undefined)
+    : undefined
+  if (podTask) {
+    const f = podFinding(db, podTask.task_id, exact.length > 0 ? netlistId : undefined, subject.cost)
+    if (f) findings.push(f)
+  }
+  if (findings.length === 0) {
+    const total = Number((db.prepare('SELECT COUNT(*) AS n FROM circuits WHERE missing IS NULL').get() as { n: number }).n)
+    findings.push({
+      code: 'NO_MATCH',
+      severity: 'info',
+      title: 'No exact or functional match on X Layer',
+      detail: `Compared with ${plural(total, 'circuit')}${fp ? '' : ' (exact bytes only; no fingerprint given)'}.`,
+      data: { circuits: total },
+    })
+  }
+  return finish(db, { ...subject, netlistId, ...(fp ? { fpHash: fp } : {}) }, findings)
+}
+
+export function checkProcessor(db: DatabaseSync, address: string): Verdict {
+  const a = address.toLowerCase()
+  return finish(db, { kind: 'processor', address: a }, processorFindings(db, a))
+}
+
+export function check(db: DatabaseSync, subject: Subject): Verdict {
+  if (subject.kind === 'circuit') return checkCircuit(db, subject.processor, subject.id)
+  if (subject.kind === 'processor') return checkProcessor(db, subject.address)
+  return checkNetlist(db, subject)
+}

@@ -5,6 +5,7 @@ import {
   beat,
   bytesToHex,
   decodeNetlist,
+  designCost,
   encodeNetlist,
   functionalFingerprint,
   hexToBytes,
@@ -74,6 +75,32 @@ describe('functionalFingerprint', () => {
   it('falls back to sampling above maxExhaustiveInputs and refuses past maxWork', () => {
     expect(functionalFingerprint(popCircuit, { maxExhaustiveInputs: 4 }).kind).toBe('sampled')
     expect(functionalFingerprint(popCircuit, { maxWork: 10 })).toEqual({ kind: 'too-large', gateCount: popCircuit.gateCount })
+  })
+})
+
+describe('designCost (FabX C = A · max(d,1)^3)', () => {
+  it('counts NAND area and depth', () => {
+    expect(designCost(linkCircuit(hexToBytes('0x00000002000003'), 2, 1))).toEqual({ nand: 1, latch: 0, area: 1, depth: 1, cost: 1 })
+    // AND = NAND then NAND-as-inverter: 2 gates, depth 2 -> C = 2 * 8
+    expect(designCost(linkCircuit(hexToBytes('0x0000000200000300000004000004'), 2, 1))?.cost).toBe(16)
+  })
+
+  it('weights LATCH area by 6 and ends paths at register inputs', () => {
+    const toggle = fixtures.valid.find((f) => f.name === 'toggle')!
+    const c = designCost(linkCircuit(hexToBytes(toggle.netlist), toggle.nIn, toggle.nOut))!
+    expect(c.latch).toBe(1)
+    expect(c.area).toBe(c.nand + 6)
+    expect(c.cost).toBe(c.area * Math.max(c.depth, 1) ** 3)
+  })
+
+  it('returns undefined for REF circuits (not PoD-eligible)', () => {
+    const refCase = JSON.parse(readFileSync(new URL('./fixtures/tap02-vectors.json', import.meta.url), 'utf8')).valid.find(
+      (f: { refs: unknown[] }) => f.refs.length > 0,
+    )
+    const target = refCase.refs[0]
+    const sub = linkCircuit(hexToBytes(target.netlist), target.nIn, target.nOut)
+    const c = linkCircuit(hexToBytes(refCase.netlist), refCase.nIn, refCase.nOut, () => sub)
+    expect(designCost(c)).toBeUndefined()
   })
 })
 

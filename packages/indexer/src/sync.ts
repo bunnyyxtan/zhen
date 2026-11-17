@@ -5,16 +5,19 @@ import type { DatabaseSync } from 'node:sqlite'
 import {
   IllFormedNetlistError,
   decodeNetlist,
+  designCost,
+  firstFailingVector,
   functionalFingerprint,
+  hexToBytes,
   linkCircuit,
   loadCircuit,
   netlistId,
   normalizeName,
 } from '@zhen/core'
-import type { Circuit, CircuitCache, StoredCircuit } from '@zhen/core'
+import type { Circuit, CircuitCache, StoredCircuit, TestVector } from '@zhen/core'
 import { setMeta, transaction } from './db.js'
 import type { NetlistRow, ProcessorRow } from './db.js'
-import { fetchMinerRecords, fetchTasks } from './fabx.js'
+import { fetchMinerRecords, fetchTasks, fetchVectors } from './fabx.js'
 import { POD_PROCESSOR, XLAYER_CHAIN_ID } from './tapeout.js'
 import type { TapeOutReader } from './tapeout.js'
 
@@ -153,19 +156,85 @@ export async function syncFingerprints(db: DatabaseSync, reader: TapeOutReader, 
   return done
 }
 
+/** True when one fixed output word matches every cycle of every vector, i.e. a constant circuit passes. */
+function constantPasses(vectors: readonly { expected: Uint8Array }[], nOut: number): boolean {
+  const chunk = Math.ceil(nOut / 8)
+  const first = vectors[0]?.expected.subarray(0, chunk)
+  if (!first || chunk === 0) return false
+  return vectors.every((v) => {
+    for (let off = 0; off < v.expected.length; off += chunk) {
+      for (let i = 0; i < chunk; i++) if (v.expected[off + i] !== first[i]) return false
+    }
+    return true
+  })
+}
+
 export async function syncPod(db: DatabaseSync, fetcher: typeof fetch = fetch): Promise<number> {
   const [tasks, miners] = await Promise.all([fetchTasks(XLAYER_CHAIN_ID, fetcher), fetchMinerRecords(XLAYER_CHAIN_ID, fetcher)])
-  const insTask = db.prepare('INSERT INTO pod_tasks(id, name, kind, n_in, n_out, cycles, cref, raw) VALUES(?, ?, ?, ?, ?, ?, ?, ?)')
+  const vectors = new Map<number, { input: Uint8Array; expected: Uint8Array }[]>()
+  for (const t of tasks) {
+    const list = await fetchVectors(XLAYER_CHAIN_ID, t.id, fetcher)
+    vectors.set(t.id, list.sort((a, b) => a.index - b.index).map((v) => ({ input: hexToBytes(v.input), expected: hexToBytes(v.expectedOut) })))
+  }
+  const insTask = db.prepare(
+    'INSERT INTO pod_tasks(id, name, kind, n_in, n_out, cycles, cref, raw, degenerate) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+  const insVec = db.prepare('INSERT INTO pod_vectors(task_id, idx, input, expected) VALUES(?, ?, ?, ?)')
   const insRec = db.prepare(
     'INSERT OR REPLACE INTO pod_circuits(processor, circuit_id, task_id, start_block, miner) VALUES(?, ?, ?, ?, ?)',
   )
   transaction(db, () => {
-    db.exec('DELETE FROM pod_tasks; DELETE FROM pod_circuits;')
-    for (const t of tasks) insTask.run(t.id, t.name, t.kind, t.nIn, t.nOut, t.cycles, t.Cref, JSON.stringify(t))
+    db.exec('DELETE FROM pod_tasks; DELETE FROM pod_circuits; DELETE FROM pod_vectors; DELETE FROM pod_designs;')
+    for (const t of tasks) {
+      const v = vectors.get(t.id) ?? []
+      const degenerate = constantPasses(v, t.nOut) ? 1 : 0
+      insTask.run(t.id, t.name, t.kind, t.nIn, t.nOut, t.cycles, t.Cref, JSON.stringify(t), degenerate)
+      v.forEach((x, i) => insVec.run(t.id, i, x.input, x.expected))
+    }
     for (const r of miners.records) insRec.run(r.processor, r.circuitId, r.taskId, r.block, r.owner)
     setMeta(db, 'pod_block', String(miners.block))
   })
+  syncPodDesigns(db)
   return miners.records.filter((r) => r.processor === POD_PROCESSOR).length
+}
+
+/** Cost and FabX-vector result for every distinct (netlist, task) mined on the PoD processor. */
+export function syncPodDesigns(db: DatabaseSync): number {
+  const pairs = db
+    .prepare(
+      `SELECT DISTINCT c.netlist_id, pc.task_id, n.bytes, n.n_in, n.n_out, n.has_ref, t.cycles
+       FROM pod_circuits pc JOIN circuits c ON c.processor = pc.processor AND c.id = pc.circuit_id
+       JOIN netlists n ON n.netlist_id = c.netlist_id JOIN pod_tasks t ON t.id = pc.task_id
+       WHERE pc.processor = ?`,
+    )
+    .all(POD_PROCESSOR) as unknown as {
+    netlist_id: string
+    task_id: number
+    bytes: Uint8Array
+    n_in: number
+    n_out: number
+    has_ref: number
+    cycles: number
+  }[]
+  const vecQ = db.prepare('SELECT input, expected FROM pod_vectors WHERE task_id = ? ORDER BY idx')
+  const vecCache = new Map<number, TestVector[]>()
+  const ins = db.prepare(
+    'INSERT OR REPLACE INTO pod_designs(netlist_id, task_id, cost, passes, failed_vector, error) VALUES(?, ?, ?, ?, ?, ?)',
+  )
+  transaction(db, () => {
+    for (const p of pairs) {
+      if (!vecCache.has(p.task_id)) vecCache.set(p.task_id, vecQ.all(p.task_id) as unknown as TestVector[])
+      try {
+        if (p.has_ref) throw new Error('contains REF (not PoD-eligible)')
+        const c = linkCircuit(p.bytes, p.n_in, p.n_out)
+        const failed = firstFailingVector(c, vecCache.get(p.task_id)!, p.cycles)
+        ins.run(p.netlist_id, p.task_id, designCost(c)?.cost ?? null, failed === -1 ? 1 : 0, failed === -1 ? null : failed, null)
+      } catch (e) {
+        ins.run(p.netlist_id, p.task_id, null, 0, null, e instanceof Error ? e.message : String(e))
+      }
+    }
+  })
+  return pairs.length
 }
 
 export async function sync(o: SyncOptions): Promise<SyncReport> {

@@ -62,6 +62,20 @@ const MIGRATIONS: readonly string[] = [
 
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `,
+  `
+  -- FabX test vectors and per-design results, so PoD ranking only counts designs that pass.
+  CREATE TABLE pod_vectors (
+    task_id INTEGER NOT NULL, idx INTEGER NOT NULL, input BLOB NOT NULL, expected BLOB NOT NULL,
+    PRIMARY KEY (task_id, idx)
+  );
+  -- 1 when every vector expects the same output: the vectors cannot tell real designs from constants.
+  ALTER TABLE pod_tasks ADD COLUMN degenerate INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE pod_designs (
+    netlist_id TEXT NOT NULL, task_id INTEGER NOT NULL,
+    cost INTEGER, passes INTEGER NOT NULL, failed_vector INTEGER, error TEXT,
+    PRIMARY KEY (netlist_id, task_id)
+  );
+  `,
 ]
 
 export interface ProcessorRow {
