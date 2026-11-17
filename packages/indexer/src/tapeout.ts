@@ -50,7 +50,7 @@ export class TapeOutReader {
   private readonly tag: string
 
   constructor(
-    private readonly rpc: JsonRpc,
+    readonly rpc: JsonRpc,
     readonly block: number,
   ) {
     this.tag = `0x${block.toString(16)}`

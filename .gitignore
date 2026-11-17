@@ -6,3 +6,5 @@ dist/
 .next/
 .vercel/
 packages/core/dist/
+graphify-out/
+apps/web/data/

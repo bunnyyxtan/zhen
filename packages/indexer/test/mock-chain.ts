@@ -18,7 +18,10 @@ export interface MockProcessor {
   name: string
   createdAt: number
   circuits: MockCircuit[]
+  /** Wallet that sent the factory transaction creating this processor. */
+  creator?: string
 }
+const DEFAULT_CREATOR = '0x00000000000000000000000000000000000000c0'
 
 const w = (n: bigint | number): string => BigInt(n).toString(16).padStart(64, '0')
 const addrWord = (a: string): string => a.slice(2).toLowerCase().padStart(64, '0')
@@ -51,12 +54,27 @@ export class MockChain {
       const p = this.processors.find((x) => x.address === (params[0] as string).toLowerCase())
       return { result: p && p.createdAt <= blockOf(params[1]) ? '0x6080' : '0x' }
     }
+    if (method === 'eth_getTransactionByHash') {
+      const m = /^0xcreate(\d+)$/.exec(params[0] as string)
+      const p = m ? this.processors[Number(m[1])] : undefined
+      return { result: p ? { from: p.creator ?? DEFAULT_CREATOR } : null }
+    }
     if (method === 'eth_getLogs') {
-      const f = params[0] as { address: string; fromBlock: string; toBlock: string }
+      const f = params[0] as { address?: string; fromBlock: string; toBlock: string }
       const from = Number(BigInt(f.fromBlock))
       const to = Number(BigInt(f.toBlock))
       if (to - from > 99) return { error: { code: -32602, message: 'block range greater than 100 max' } }
-      const pi = this.processors.findIndex((x) => x.address === f.address.toLowerCase())
+      if (!f.address) {
+        // Factory creation events in range; topics[1] carries the new processor.
+        const created = this.processors.flatMap((p, i) =>
+          p.createdAt >= from && p.createdAt <= to
+            ? [{ address: PROCESSOR_FACTORY, topics: [`0x${w(1)}`, `0x${addrWord(p.address)}`], transactionHash: `0xcreate${i}` }]
+            : [],
+        )
+        return { result: created }
+      }
+      const addr = f.address.toLowerCase()
+      const pi = this.processors.findIndex((x) => x.address === addr)
       const p = this.processors[pi]
       const logs = (p?.circuits ?? []).flatMap((c, i) =>
         c.tapedAt >= from && c.tapedAt <= to

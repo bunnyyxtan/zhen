@@ -15,6 +15,7 @@ import {
   normalizeName,
 } from '@zhen/core'
 import type { Circuit, CircuitCache, StoredCircuit, TestVector } from '@zhen/core'
+import { processorCreator } from './attribution.js'
 import { setMeta, transaction } from './db.js'
 import type { NetlistRow, ProcessorRow } from './db.js'
 import { fetchMinerRecords, fetchTasks, fetchVectors } from './fabx.js'
@@ -237,10 +238,26 @@ export function syncPodDesigns(db: DatabaseSync): number {
   return pairs.length
 }
 
+/** Deployer of every processor that shares a name with another one (name findings depend on it). */
+export async function syncCreators(db: DatabaseSync, reader: TapeOutReader, log: (m: string) => void): Promise<number> {
+  const rows = db
+    .prepare(
+      `SELECT address FROM processors WHERE creator IS NULL AND name_norm IN
+       (SELECT name_norm FROM processors WHERE name_norm IS NOT NULL AND name_norm <> '' GROUP BY name_norm HAVING COUNT(*) > 1)`,
+    )
+    .all() as { address: string }[]
+  for (const [i, r] of rows.entries()) {
+    await processorCreator(db, reader.rpc, r.address, reader.block)
+    if ((i + 1) % 20 === 0) log(`creators ${i + 1}/${rows.length}`)
+  }
+  return rows.length
+}
+
 export async function sync(o: SyncOptions): Promise<SyncReport> {
   const log = o.log ?? (() => undefined)
   log(`snapshot block ${o.reader.block}`)
   const newProcessors = await syncProcessors(o.db, o.reader, log)
+  await syncCreators(o.db, o.reader, log)
   const { added, missing } = await syncCircuits(o.db, o.reader, log, o.only, o.circuitsPerChunk)
   const fingerprinted = await syncFingerprints(o.db, o.reader, log)
   const podRecords = o.fabx === false ? 0 : await syncPod(o.db, o.fetch)

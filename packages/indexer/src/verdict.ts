@@ -51,62 +51,88 @@ interface ProcessorInfo {
   name: string | null
   name_norm: string | null
   next_id: number
+  /** Deployer wallet; null until syncCreators has looked it up. */
+  creator: string | null
 }
 
 function processorRow(db: DatabaseSync, address: string): ProcessorInfo {
-  const row = db.prepare('SELECT address, idx, name, name_norm, next_id FROM processors WHERE address = ?').get(address)
+  const row = db.prepare('SELECT address, idx, name, name_norm, next_id, creator FROM processors WHERE address = ?').get(address)
   if (!row) throw new NotIndexedError(`processor ${address} is not indexed`)
   return row as unknown as ProcessorInfo
 }
 
+/** Name findings. Only processors from a different, known deployer count as look-alikes. */
+function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
+  const out: Finding[] = []
+  const mine = (s: ProcessorInfo): boolean => p.creator !== null && s.creator === p.creator
+  const others = same.filter((s) => !mine(s))
+  const ours = same.filter(mine)
+  const unsure = p.creator === null || others.some((s) => s.creator === null)
+  const from = unsure ? 'other or unconfirmed deployers' : 'other deployers'
+  const data = {
+    name: p.name,
+    deployer: p.creator,
+    others: same.map((s) => ({ address: s.address, index: s.idx, deployer: s.creator, circuits: Math.max(0, s.next_id - 1) })),
+  }
+  const official = others.find((s) => KNOWN_PROCESSORS[s.address])
+  const earlier = others.filter((s) => s.idx < p.idx)
+  if (KNOWN_PROCESSORS[p.address]) {
+    out.push({
+      code: 'OFFICIAL_PROCESSOR',
+      severity: 'info',
+      title: `This is the ${KNOWN_PROCESSORS[p.address]}`,
+      detail: others.length > 0 ? `${plural(others.length, 'processor')} from ${from} share its name: ${others.map((s) => short(s.address)).join(', ')}.` : 'No other processor shares its name.',
+      data,
+    })
+  } else if (official) {
+    const proven = p.creator !== null && official.creator !== null
+    out.push({
+      code: 'IMPERSONATES_KNOWN',
+      severity: proven ? 'danger' : 'caution',
+      title: proven ? `Not the ${KNOWN_PROCESSORS[official.address]}: same name, different deployer` : `Shares its name with the ${KNOWN_PROCESSORS[official.address]}`,
+      detail: proven
+        ? `The real one is ${official.address}, deployed by ${short(official.creator!)}. This one was deployed by ${short(p.creator!)}.`
+        : `The real one is ${official.address}. The deployer of this one is not confirmed yet.`,
+      data: { ...data, official: official.address },
+    })
+  } else if (earlier.length > 0) {
+    out.push({
+      code: 'NAME_SHARED_EARLIER',
+      severity: 'caution',
+      title: `Shares its name with ${plural(earlier.length, 'earlier processor')} from ${from}`,
+      detail: `The first is ${earlier[0]!.address} (processor #${earlier[0]!.idx}). Names can repeat on TapeOut; check the address.`,
+      data,
+    })
+  } else if (others.length > 0) {
+    out.push({
+      code: 'NAME_SHARED_LATER',
+      severity: 'info',
+      title: `First to use this name; ${plural(others.length, 'later processor')} from ${from} share it`,
+      detail: `Others: ${others.map((s) => short(s.address)).join(', ')}.`,
+      data,
+    })
+  }
+  if (ours.length > 0) {
+    out.push({
+      code: 'SAME_DEPLOYER',
+      severity: 'info',
+      title: `The same deployer runs ${plural(ours.length, 'other processor')} with this name`,
+      detail: `Redeploys by ${short(p.creator!)}: ${ours.map((s) => short(s.address)).join(', ')}.`,
+      data,
+    })
+  }
+  return out
+}
+
 export function processorFindings(db: DatabaseSync, address: string): Finding[] {
   const p = processorRow(db, address.toLowerCase())
-  const out: Finding[] = []
   const circuits = Math.max(0, p.next_id - 1) // nextId() is 0 on processors that were never initialized
-  if (p.name_norm) {
-    const same = db
-      .prepare('SELECT address, idx, name, next_id FROM processors WHERE name_norm = ? AND address <> ? ORDER BY idx')
-      .all(p.name_norm, p.address) as unknown as ProcessorInfo[]
-    const official = same.find((s) => KNOWN_PROCESSORS[s.address])
-    const earlier = same.filter((s) => s.idx < p.idx)
-    const data = {
-      name: p.name,
-      others: same.map((s) => ({ address: s.address, index: s.idx, name: s.name, circuits: Math.max(0, s.next_id - 1) })),
-    }
-    if (KNOWN_PROCESSORS[p.address]) {
-      out.push({
-        code: 'OFFICIAL_PROCESSOR',
-        severity: 'info',
-        title: `This is the ${KNOWN_PROCESSORS[p.address]}`,
-        detail: same.length > 0 ? `${plural(same.length, 'look-alike')} use the same name: ${same.map((s) => short(s.address)).join(', ')}.` : 'No look-alikes.',
-        data,
-      })
-    } else if (official) {
-      out.push({
-        code: 'IMPERSONATES_KNOWN',
-        severity: 'danger',
-        title: `Uses the name of the ${KNOWN_PROCESSORS[official.address]}`,
-        detail: `The real one is ${official.address}. This processor is a different contract with the same name.`,
-        data: { ...data, official: official.address },
-      })
-    } else if (earlier.length > 0) {
-      out.push({
-        code: 'NAME_USED_EARLIER',
-        severity: 'danger',
-        title: `${plural(earlier.length, 'earlier processor')} already used this name`,
-        detail: `The first was ${earlier[0]!.address} (processor #${earlier[0]!.idx}). Names can repeat on TapeOut; check the address.`,
-        data,
-      })
-    } else if (same.length > 0) {
-      out.push({
-        code: 'NAME_COPIED_LATER',
-        severity: 'caution',
-        title: `This is the original; ${plural(same.length, 'later processor')} copied the name`,
-        detail: `Pay only to ${p.address}. Look-alikes: ${same.map((s) => short(s.address)).join(', ')}.`,
-        data,
-      })
-    }
-  }
+  const same = p.name_norm
+    ? (db
+        .prepare('SELECT address, idx, name, name_norm, next_id, creator FROM processors WHERE name_norm = ? AND address <> ? ORDER BY idx')
+        .all(p.name_norm, p.address) as unknown as ProcessorInfo[])
+    : []
+  const out = nameFindings(p, same)
   if (circuits === 0) {
     out.push({ code: 'NO_CIRCUITS', severity: 'info', title: 'No circuits taped out yet', detail: 'Nothing on this processor has been built.', data: {} })
   }
@@ -236,7 +262,8 @@ function podDesigns(db: DatabaseSync, taskId: number): PodDesign[] {
 
 function taskRow(db: DatabaseSync, taskId: number): { name: string; degenerate: boolean } {
   const t = db.prepare('SELECT name, degenerate FROM pod_tasks WHERE id = ?').get(taskId) as { name: string; degenerate: number } | undefined
-  return { name: t?.name ?? `task ${taskId}`, degenerate: t?.degenerate === 1 }
+  // FabX names read "GC-048 <Chinese title>"; titles use the code, data keeps the full name.
+  return { name: t?.name.split(' ')[0] ?? `task ${taskId}`, degenerate: t?.degenerate === 1 }
 }
 
 /** Rank a design (by netlist or by claimed cost) among designs that pass the task's FabX vectors. */
