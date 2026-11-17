@@ -70,6 +70,10 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
     error ZeroAddress();
     error NothingToRevoke();
     error TransferFailed();
+    error SubjectRevoked();
+    error StaleVerdict();
+    error FutureBlock();
+    error RenounceDisabled();
 
     constructor(address initialOwner, address initialSigner, uint256 initialFee)
         Ownable(initialOwner)
@@ -105,8 +109,17 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
         if (block.timestamp > v.deadline) revert Expired();
         if (v.kind < KIND_CIRCUIT || v.kind > KIND_PROCESSOR) revert UnknownKind();
         if (v.level >= LEVEL_DANGER) revert DangerNotBadged();
+        if (v.checkedAtBlock > block.number) revert FutureBlock();
         if (nonceUsed[msg.sender][v.nonce]) revert NonceUsed();
         if (ECDSA.recover(verdictDigest(v), signature) != signer) revert BadSignature();
+
+        // A revoked badge stays revoked, and only a strictly newer check may replace a badge. A different
+        // seller may replace it (circuits change hands); the Zhen API signs only for the current holder.
+        Badge storage current = _badges[v.subject];
+        if (current.seller != address(0)) {
+            if (current.revoked) revert SubjectRevoked();
+            if (v.checkedAtBlock <= current.checkedAtBlock) revert StaleVerdict();
+        }
 
         nonceUsed[msg.sender][v.nonce] = true;
         _badges[v.subject] = Badge({
@@ -137,6 +150,11 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
         if (b.seller == address(0) || b.revoked) revert NothingToRevoke();
         b.revoked = true;
         emit Revoked(subject, reason);
+    }
+
+    /// @dev Disabled: without an owner, badges could never be revoked and fees would be locked.
+    function renounceOwnership() public view override onlyOwner {
+        revert RenounceDisabled();
     }
 
     function setSigner(address next) external onlyOwner {
