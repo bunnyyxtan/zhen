@@ -81,6 +81,10 @@ describe.skipIf(!process.env.ZHEN_LIVE)('live X Layer processors', () => {
     [FAB_GENISIS, 310n], // 3,088-byte design copied 212 times
     [MY4004, 1n],
     [MY4004, 50n],
+    // Real REF circuits found by the full index (with state inside REF targets).
+    [FAB_GENISIS, 6147n],
+    ['0x99081e1d0ce916cd5b2c53e769dfc3b000bfe9a4', 16n],
+    ['0xb00f10bb4b2f32c561bf90e205e543d0a2395971', 5n],
   ]
   for (const [cpu, id] of cases) {
     it(`${cpu.slice(0, 8)} #${id} matches circuitInfo and onchain beats`, async () => {

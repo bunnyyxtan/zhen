@@ -18,6 +18,19 @@ Decisions (2026-11-18):
 | Who taped it out first, and when? | Binary search of `nextId()` with historical `eth_call` (about 22 calls), then the logs of that one block: `TapedOut` topic0 `0xc11215e417669c143c8a07aeb778034c0a0a85ebdf305d64a629b19a7a9ce031` (topics[1] = id), plus the ERC-721 mint `Transfer` (to = taper) | Live test on My4004 #1 |
 | Commitments | `commitDesign(address,bytes32)` is sealed; it can be matched only after `start` reveals it | Mining contract `0x4F6A2312D80753BdAFd35DDB1Bf4BB14C43F8265` |
 
+## Full index (first sync, block 76,172,791)
+
+Built by `packages/indexer` from `node packages/indexer/dist/cli.js sync`, in about 25 minutes on public RPC.
+
+- **Coverage:** 426 processors, 11,582 circuits, and 2,070 unique netlists. No circuits are missing and none are ill-formed.
+- **Exact copies:** 9,853 circuits sit in duplicate groups, and 38 netlists were copied across more than one processor.
+- **Functional twins:** 162 behaviour fingerprints are shared by more than one distinct netlist (rewired twins). Fingerprints split into 987 exhaustive and 1,083 sampled.
+- **REF:** 49 netlists use REF. Three real REF circuits match onchain `step`/`eval` exactly (`packages/core/test/live.test.ts`).
+- **Name clones:** 33 groups.
+  - Five processors are named "FAB-Genisis", the name of the real FabX PoD processor.
+  - Others: "My4004" ×4, "XDOG" ×6, "TapeAI" ×4.
+- **PoD records:** 7,028 from FabX.
+
 ## Verdict model
 
 For a target that is either a taped circuit `(processor, id)` or a raw netlist (hex, hashed in the browser):
