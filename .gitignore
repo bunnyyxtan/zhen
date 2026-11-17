@@ -8,3 +8,6 @@ dist/
 packages/core/dist/
 graphify-out/
 apps/web/data/
+contracts/artifacts/
+contracts/cache/
+contracts/types/
