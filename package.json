@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "contracts"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
