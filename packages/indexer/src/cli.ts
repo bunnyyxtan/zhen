@@ -3,7 +3,8 @@
 // Options: --db <path> (default data/zhen.db), --rpc <url> (default ZHEN_RPC or rpc.xlayer.tech),
 //          --only <addr,addr>, --no-fabx
 
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { firstTaper } from './attribution.js'
@@ -66,6 +67,17 @@ async function main(): Promise<void> {
     if (!processor || !id) throw new Error('usage: zhen-index taper <processor> <id>')
     const t = await firstTaper(db, rpc, processor, Number(id), await head())
     process.stdout.write(`${JSON.stringify(t ?? null, null, 2)}\n`)
+  } else if (command === 'snapshot') {
+    // Read-only copy for the web app: compacted, rollback journal (not WAL), so it opens from read-only storage.
+    const [out] = args
+    if (!out) throw new Error('usage: zhen-index snapshot <out.db>')
+    mkdirSync(dirname(out), { recursive: true })
+    rmSync(out, { force: true })
+    db.prepare('VACUUM INTO ?').run(out)
+    const copy = new DatabaseSync(out)
+    copy.exec('PRAGMA journal_mode = DELETE')
+    copy.close()
+    process.stdout.write(`snapshot written: ${out}\n`)
   } else if (command === 'verdict') {
     // verdict <processor> [id]  |  verdict netlist <netlistId> [fpHash] [cost]
     const [a, b, c, d] = args

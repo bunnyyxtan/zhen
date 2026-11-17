@@ -10,6 +10,7 @@ const AND_SLOW = '0x00000002000003000000040000040000000500000500000006000006' //
 const NAND = '0x00000002000003'
 const IMPOSTOR = '0x00000000000000000000000000000000000000ee'
 const OTHER = '0x00000000000000000000000000000000000000dd'
+const REDEPLOY = '0x00000000000000000000000000000000000000de'
 const owner = (n: number): string => `0x${n.toString(16).padStart(40, '0')}`
 const codes = (v: Verdict): string[] => v.findings.map((f) => f.code)
 
@@ -24,8 +25,9 @@ async function indexed() {
       createdAt: 5,
       circuits: [c(AND, 2, 1, 10), c(AND, 2, 2, 11), c(AND_SLOW, 4, 3, 12), c(AND_REWIRED, 2, 4, 13), c(NAND, 1, 6, 14), c(ZERO, 1, 7, 15)],
     },
-    { address: IMPOSTOR, name: 'FAB Genisis', createdAt: 20, circuits: [] },
+    { address: IMPOSTOR, name: 'FAB Genisis', createdAt: 20, circuits: [], creator: owner(66) },
     { address: OTHER, name: 'Gates', createdAt: 30, circuits: [c(NAND, 1, 5, 40)] },
+    { address: REDEPLOY, name: 'Gates', createdAt: 35, circuits: [] }, // same default deployer as OTHER
   ])
   const and = ['00', '01', '02', '03'].map((input, index) => ({ index, input: `0x${input}`, expectedOut: input === '03' ? '0x01' : '0x00' }))
   const allZero = ['00', '01', '02', '03'].map((input, index) => ({ index, input: `0x${input}`, expectedOut: '0x00' }))
@@ -101,10 +103,17 @@ describe('circuit verdicts on the PoD processor', () => {
 })
 
 describe('processor verdicts', () => {
-  it('flags a processor that reuses the PoD processor name', async () => {
+  it('flags a processor from another deployer that reuses the PoD processor name', async () => {
     const v = check(await indexed(), { kind: 'processor', address: IMPOSTOR })
     expect(codes(v)).toEqual(['IMPERSONATES_KNOWN', 'NO_CIRCUITS'])
+    expect(v.findings[0]!.severity).toBe('danger')
     expect(v.findings[0]!.data.official).toBe(POD_PROCESSOR)
+  })
+
+  it('treats same-name processors from the same deployer as redeploys, not look-alikes', async () => {
+    const v = check(await indexed(), { kind: 'processor', address: REDEPLOY })
+    expect(codes(v)).toEqual(['SAME_DEPLOYER', 'NO_CIRCUITS'])
+    expect(v.level).toBe('clear')
   })
 })
 

@@ -45,6 +45,23 @@ export async function processorCreatedBlock(db: DatabaseSync, rpc: JsonRpc, proc
   return hi
 }
 
+/** Wallet that deployed the processor (sender of the factory transaction that created it), cached on the row. */
+export async function processorCreator(db: DatabaseSync, rpc: JsonRpc, processor: string, head: number): Promise<string | undefined> {
+  const p = processor.toLowerCase()
+  const row = db.prepare('SELECT creator FROM processors WHERE address = ?').get(p) as { creator: string | null } | undefined
+  if (row?.creator) return row.creator
+  const block = await processorCreatedBlock(db, rpc, p, head)
+  const logs = await rpc.call<(Log & { address: string; data?: string })[]>('eth_getLogs', [{ fromBlock: hexBlock(block), toBlock: hexBlock(block) }])
+  const needle = p.slice(2)
+  const log = logs.find((l) => l.address.toLowerCase() === p || l.topics.some((t) => t.toLowerCase().endsWith(needle)) || (l.data ?? '').toLowerCase().includes(needle))
+  if (!log) return undefined
+  const tx = await rpc.call<{ from: string } | null>('eth_getTransactionByHash', [log.transactionHash])
+  if (!tx) return undefined
+  const creator = tx.from.toLowerCase()
+  db.prepare('UPDATE processors SET creator = ? WHERE address = ?').run(creator, p)
+  return creator
+}
+
 async function nextIdAt(rpc: JsonRpc, processor: string, block: number): Promise<number> {
   try {
     return Number(decodeUint(await rpc.call<string>('eth_call', [{ to: processor, data: SEL.nextId }, hexBlock(block)])))
