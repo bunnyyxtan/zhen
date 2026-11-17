@@ -31,6 +31,27 @@ Built by `packages/indexer` from `node packages/indexer/dist/cli.js sync`, in ab
   - Others: "My4004" ×4, "XDOG" ×6, "TapeAI" ×4.
 - **PoD records:** 7,028 from FabX.
 
+## Verdict engine (implemented: `packages/indexer/src/verdict.ts`, CLI `zhen-index verdict`)
+
+PoD cost follows fabx.tech/en/pod/formula: `A = NAND + 6·LATCH`, `d` = longest combinational path to an output or latch input, `C = A·max(d,1)^3`. REF is not eligible.
+
+Rankings count only designs that pass the task's FabX test vectors. Each vector covers `cycles` beats from the zero state, with `ceil(nIn/8)` input bytes and `ceil(nOut/8)` output bytes per cycle. This layout was inferred, then confirmed by 1,311 of 1,314 mined designs passing and a wrong circuit failing.
+
+Live findings at block 76,178,827:
+- **GC-098's vectors are degenerate.** All 256 expected outputs are 0, because a 3-stage pipeline is checked over only 2 cycles. A constant-0 circuit with C = 17 passes and leads the task, so Zhen flags `POD_WEAK_VECTORS` and does not rank that task. **Report this to FabX privately before any public demo.**
+- 3 mined designs (11 circuits) fail their own task's vectors, on tasks 13, 14 and 94.
+
+Finding codes:
+
+| Area | Codes |
+|---|---|
+| Copies | `COPY_OF_EARLIER` (danger), `COPIED_LATER`, `UNIQUE_NETLIST`, `ALREADY_TAPED_OUT` (netlist, danger) |
+| Twins | `SAME_FUNCTION` (truth-table or sampled proof) |
+| PoD | `POD_LEADER`, `POD_NOT_BEST`, `POD_TIE_LOST` (danger), `POD_FAILS_VECTORS` (danger), `POD_WEAK_VECTORS`, `POD_INELIGIBLE_REF` (danger) |
+| Processor | `OFFICIAL_PROCESSOR`, `IMPERSONATES_KNOWN` (danger), `NAME_USED_EARLIER` (danger), `NAME_COPIED_LATER`, `NO_CIRCUITS` |
+
+Level is the worst severity (`clear` / `caution` / `danger`). `verdictHash` = keccak256 of the canonical JSON of {v, subject, level, checkedAtBlock, findings(code, severity, data)}.
+
 ## Verdict model
 
 For a target that is either a taped circuit `(processor, id)` or a raw netlist (hex, hashed in the browser):

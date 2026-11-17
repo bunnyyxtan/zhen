@@ -11,6 +11,8 @@ import { getMeta, openDb } from './db.js'
 import { JsonRpc } from './rpc.js'
 import { sync } from './sync.js'
 import { TapeOutReader } from './tapeout.js'
+import { check } from './verdict.js'
+import type { Subject } from './verdict.js'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -64,8 +66,19 @@ async function main(): Promise<void> {
     if (!processor || !id) throw new Error('usage: zhen-index taper <processor> <id>')
     const t = await firstTaper(db, rpc, processor, Number(id), await head())
     process.stdout.write(`${JSON.stringify(t ?? null, null, 2)}\n`)
+  } else if (command === 'verdict') {
+    // verdict <processor> [id]  |  verdict netlist <netlistId> [fpHash] [cost]
+    const [a, b, c, d] = args
+    if (!a) throw new Error('usage: zhen-index verdict <processor> [id] | verdict netlist <netlistId> [fpHash] [cost]')
+    const subject: Subject =
+      a === 'netlist'
+        ? { kind: 'netlist', netlistId: b ?? '', ...(c ? { fpHash: c } : {}), ...(d ? { cost: Number(d) } : {}) }
+        : b
+          ? { kind: 'circuit', processor: a, id: Number(b) }
+          : { kind: 'processor', address: a }
+    process.stdout.write(`${JSON.stringify(check(db, subject), null, 2)}\n`)
   } else {
-    throw new Error('usage: zhen-index <sync|stats|taper> [--db path] [--rpc url] [--only a,b] [--no-fabx]')
+    throw new Error('usage: zhen-index <sync|stats|taper|verdict> [--db path] [--rpc url] [--only a,b] [--no-fabx]')
   }
   db.close()
 }

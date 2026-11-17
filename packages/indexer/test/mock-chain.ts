@@ -32,7 +32,7 @@ export class MockChain {
   requests = 0
   /** Fail every n-th HTTP request with a rate-limit error (0 = never). */
   failEvery = 0
-  fabx: { taskbank: unknown; miners: unknown } | undefined
+  fabx: { taskbank: unknown; miners: unknown; vectors?: Record<number, { index: number; input: string; expectedOut: string }[]> } | undefined
 
   constructor(
     public head: number,
@@ -95,6 +95,8 @@ export class MockChain {
     const url = String(input)
     if (url.startsWith('https://api.fabx.tech')) {
       if (!this.fabx) return new Response('not found', { status: 404 })
+      const vec = /\/tasks\/(\d+)\/vectors/.exec(url)
+      if (vec) return Response.json({ vectors: this.fabx.vectors?.[Number(vec[1])] ?? [] })
       return Response.json(url.includes('/taskbank') ? this.fabx.taskbank : this.fabx.miners)
     }
     this.requests++
