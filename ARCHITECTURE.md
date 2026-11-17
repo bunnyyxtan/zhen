@@ -1,0 +1,81 @@
+# Zhen architecture (v1)
+
+Zhen tells a buyer, before paying, whether a TapeOut circuit, processor or netlist on X Layer is what the seller says it is.
+
+Decisions (2026-11-18):
+- Revenue: checks are free; sellers pay OKB for a "Zhen Verified" badge.
+- Onchain: a ZhenRegistry contract on X Layer.
+- Hosting: Vercel first, DeWEB mirror later.
+- Scope: all 426 processors.
+
+## What the spikes proved (read-only, X Layer 196)
+
+| Question | Answer | Source |
+|---|---|---|
+| Can we read every circuit? | Yes. `netlist(id)`, `circuitInfo(id)`, `ownerOf(id)` per processor; factory `cpuCount`/`cpuAt` | rpc.xlayer.tech, batches of at most 10 |
+| How common are copies? | FAB-Genisis: 7,021 circuits, 1,352 unique netlists, 252 duplicate groups. Top: 1,492 copies / 52 wallets (task 48); 212 copies / 65 wallets (task 98) | `scripts/spike-pod-snapshot.mjs` |
+| Is "same function" a clone signal on the PoD processor? | No. Every circuit solves a FabX task, so functional equality means same task. Up to 64 distinct designs compete per task. On PoD, ranking is by task + cost + order, not "same logic" | FabX `/v1/pod/miners` gives circuitId, taskId, start block, owner |
+| Who taped it out first, and when? | Binary search of `nextId()` with historical `eth_call` (about 22 calls), then the logs of that one block: `TapedOut` topic0 `0xc11215e417669c143c8a07aeb778034c0a0a85ebdf305d64a629b19a7a9ce031` (topics[1] = id), plus the ERC-721 mint `Transfer` (to = taper) | Live test on My4004 #1 |
+| Commitments | `commitDesign(address,bytes32)` is sealed; it can be matched only after `start` reveals it | Mining contract `0x4F6A2312D80753BdAFd35DDB1Bf4BB14C43F8265` |
+
+## Verdict model
+
+For a target that is either a taped circuit `(processor, id)` or a raw netlist (hex, hashed in the browser):
+
+1. **Exact copies**: keccak256 of the netlist bytes. Count, wallets, first circuit, first taper and block.
+2. **Functional twins**: a truth-table or state-table fingerprint for nIn + nState ≤ 20. Same behaviour with different wiring is the "rewired clone".
+3. **PoD context** (FAB-Genisis only):
+   - which task it solves;
+   - its rank by cost among the task's distinct designs;
+   - whether an equal-or-cheaper design was used earlier ("you would be second; earlier wins ties").
+4. **Processor identity**:
+   - the name, and other processors sharing a normalized name ("My4004" / "My 4004");
+   - the creator, the creation block, and the circuit count.
+5. **Freshness**: every verdict carries `checkedAtBlock`. The UI re-checks live, so a badge older than the latest index shows "re-check".
+
+Privacy rule: a raw netlist never leaves the browser. Fingerprints are computed client-side by `@zhen/core`; only the hashes go to the API.
+
+## Badge (ZhenRegistry)
+
+The badge binds to one of:
+- a taped circuit `(processor, circuitId)`;
+- a netlist hash, for designs sold before tape-out. The buyer can verify the delivered netlist against this hash.
+
+Flow:
+1. The seller requests a check.
+2. The Zhen API signs an EIP-712 verdict over chainId 196, the registry address, the seller (`msg.sender`), the subject, the verdictHash, `checkedAtBlock`, a nonce and a deadline.
+3. The seller calls `attest(...)` with the fee.
+4. The registry stores the badge and emits `Attested`. The owner can rotate the signer, set the fee, revoke a badge and withdraw.
+
+Keys (deployer, signer) are created and held by the user. Deployment runs as steps the user executes.
+
+## Repo layout
+
+```
+zhen/
+  packages/core      TS: TAP-02 decode, validate, bit-sliced eval, fingerprints. Runs in browser and node. vitest.
+  packages/indexer   node: factory -> processors -> circuits snapshot, incremental by nextId, FabX miners join, lazy first-taper lookup.
+  contracts/         ZhenRegistry + tests (Foundry if forge.exe runs here, else Hardhat + viem).
+  apps/web           Next.js on Vercel: check page, processor search, seller badge flow (wagmi, OKX Wallet), /api/v1/check.
+  scripts/           spikes and one-off tools.
+```
+
+Storage: Postgres (Neon) once the snapshot verdicts are proven correct. Until then, JSON snapshots in `data/` (gitignored).
+
+## Build order
+
+1. `core` with tests against TAP-02 vectors and live `eval`/`step`.
+2. A full 426-processor snapshot, and correct verdicts for three real cases:
+   - the 1,492-copy group on task 48;
+   - the My4004 / My 4004 name clones;
+   - a unique design.
+3. The web check page on the snapshot.
+4. Postgres + cron, ZhenRegistry + security review, the badge flow.
+5. The DeWEB mirror, the demo video, the submission.
+
+## RPC limits to respect
+
+- `eth_getLogs` is limited to 100 blocks.
+- JSON-RPC batches are limited to about 10 calls.
+- Parallel bursts get rate-limited, so the indexer keeps a persisted cursor and backs off.
+- Blocks are about 1 s apart.
