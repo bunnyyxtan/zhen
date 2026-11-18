@@ -1,31 +1,38 @@
 # Zhen web design brief
 
-The source is the approved promo (`../../zhen-video/src/ui.tsx`). The website must look like the same brand.
+The site no longer follows the promo video. The dark field, rising glow and grain were rejected, so none of them return.
 
-## Look
+## Direction (unslop)
 
-| Element | Choice |
-|---|---|
-| Field | Dark `#08070A`. One vermilion light field rising from the bottom (radial `#FF4B2B` → `#D62814` → `#780A0A` → transparent), plus film grain (`public/grain.png`, 5%, screen blend). |
-| Ink | `#F5F2EE` for text, `#8E8882` for secondary. Card `rgba(28,24,26,0.72)` with a 20px backdrop blur, hairline `rgba(255,255,255,0.09)`. |
-| Accent | Vermilion `#FF4B2B` is the only hue. `#FF8A4C` and `#FFC9A8` are tints of it, not new colours. No violet, no gradients on text. |
-| Severity | `danger` vermilion, `caution` `#FF8A4C`, `info`/`clear` ink with a hairline. Colour is never the only signal: each finding also carries its word. |
-| Type | Geist (400/500/600) for UI and headings, Geist Mono for addresses, ids, hashes and labels. Tight tracking on large sizes (-0.03em). |
-| Mark | 真 in Noto Sans SC 700, white, on a vermilion tile (`#FF8A4C` → `#FF4B2B` → `#E0331A`), radius 26%, beside the lowercase wordmark "zhen". |
+- **Product:** Zhen checks a TapeOut circuit or processor on X Layer for copies, look-alikes and losing mining designs before someone pays for it.
+- **Character:** forensic, exact, a little hot.
+- **World:** a lab datasheet on white smoke, with heat readings on it.
+- **Moments:** the verdict window (live checker and case browser) and the copies bar in the statement section.
+- **Signature:** a five-step heat scale beside every verdict level, filled to how hot the verdict is (clear 1, closer look 3, issues 5).
+
+## Palette (the client's board, through `start.mjs brand`)
+
+| Token | Hex | Job |
+|---|---|---|
+| White smoke | `#F4F4F5` | page ground |
+| Peach orange | `#FFB957` | heat step 1, highlighted values in code and panels |
+| Coral | `#FF8C40` | heat step 2 |
+| Red orange | `#FF5B32` | the one accent: main button (black text, 6.8:1), the copies bar, heat step 3 |
+| Firebrick | `#B31D00` | issue labels and danger tags, heat step 4 |
+| Pure black | `#000000` | ink, links, focus ring, the API band, heat step 5 |
+
+Red orange, coral and peach fail as text on white smoke, so text is never set in them. Colour is never the only signal: every state also carries its word.
+
+## Type and system
+
+- Funnel Display and Funnel Sans with DM Mono, dealt by the taste skill (it bans Inter, so the board's Inter Display was not adopted).
+- Layout, buttons, nav, sections and motion come from the design-taste-frontend kit in `public/assets`; `public/assets/page.css` holds the palette and the visuals only.
+- The lit frame and the closing slab carry a faint 32px datasheet grid. No glow, gradient or grain anywhere.
 
 ## Product rules
 
-- The home page is the tool. The first screen holds the h1, the check box, three real example chips and the result card.
-- Results are real API data from the index snapshot and show `checkedAtBlock`.
-- Never print "safe" or "don't pay". The worst level reads "Issues found"; clear reads "No issues found in these checks".
-- A seller's netlist never leaves the browser; only hashes are sent.
-- Name findings come from deployer evidence. Never claim which same-named processor is "real" beyond the known FabX processor.
+- The home page is the tool. The hero window is the live checker; the case browser shows twelve real verdicts from the snapshot.
+- Results are real API data and show `checkedAtBlock`.
+- Never print "safe" or "don't pay". Levels read "Issues found", "Worth a closer look", "No issues found in these checks".
+- Name findings come from deployer evidence. Never claim which same-named processor is real beyond the known FabX processor.
 - Keep GC-098 / `POD_WEAK_VECTORS` out of public copy until the user decides on disclosure to FabX.
-
-## Motion
-
-- Use `motion` only.
-- The hero enters once on load. Result rows stagger in at 40ms each, eased out (`0.16, 1, 0.3, 1`), lasting 300ms.
-- Buttons step on hover and press to scale 0.97 on click. Chips lift 1px on hover.
-- No scroll-linked motion, smooth-scroll hijack or WebGL.
-- Respect `prefers-reduced-motion`.

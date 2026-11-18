@@ -1,0 +1,10 @@
+{
+ "page": null,
+ "dir": "C:\\Bunnyy\\Hackathons\\okx tapeout\\zhen\\apps\\web",
+ "kind": "software",
+ "start": "2026-11-18T07:06:44.369Z",
+ "by": "start.mjs",
+ "url": "http://localhost:3300/",
+ "category": "copy checks for TapeOut circuits",
+ "primary": "Check a circuit"
+}
