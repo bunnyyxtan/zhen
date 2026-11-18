@@ -1,6 +1,22 @@
 # Deploying ZhenRegistry to X Layer
 
-You run these steps yourself. No private key is ever written to this repo or shown to anyone.
+## Deployed (2026-11-18)
+
+| | |
+|---|---|
+| Network | X Layer mainnet, chain 196 |
+| ZhenRegistry | `0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819` |
+| Owner | `0x0b81DB635aC8ef39C470fB7431655A8d79BdB82c` (the deployer wallet) |
+| Signer | `0xf293520D4427E6E937E8b1C206b8ACBe26a3f045` (a wallet used only for Zhen badges) |
+| Fee | 0.001 OKB |
+
+Checked after deploy with `node scripts/verify-deploy.mjs <address>`: the owner, signer and fee read back as set, and `circuitSubject` matches the web API's. Ignition's record is in `ignition/deployments/chain-196`.
+
+The deployer key lives in `contracts/.env` and the signer key in `contracts/.env.signer`. Git ignores both. Copy `ZHEN_SIGNER_KEY` from `.env.signer` into Vercel when the site goes up, keep an offline backup of both, and never commit or paste either.
+
+## How it was deployed
+
+No private key is ever written to this repo or shown to anyone. `node scripts/deploy-preflight.mjs` checks `.env` and writes `ignition/parameters.json`; then `node --env-file=.env ../node_modules/hardhat/dist/src/cli.js ignition deploy ignition/modules/ZhenRegistry.ts --network xlayer --parameters ignition/parameters.json`. The older keystore steps below also work.
 
 ## Before you start
 
