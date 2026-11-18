@@ -8,6 +8,8 @@ export interface IndexStats {
   circuits: number
   uniqueNetlists: number
   copiedCircuits: number
+  /** Circuits that repeat a netlist an earlier circuit already carries (each group's first circuit excluded). */
+  copies: number
   twinGroups: number
   podDesigns: number
   podFailing: number
@@ -28,6 +30,7 @@ export function indexStats(): IndexStats {
     processors: one('SELECT COUNT(*) FROM processors'),
     circuits: one('SELECT COUNT(*) FROM circuits WHERE missing IS NULL'),
     uniqueNetlists: one('SELECT COUNT(*) FROM netlists'),
+    copies: one('SELECT COALESCE(SUM(n - 1), 0) FROM (SELECT COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL AND missing IS NULL GROUP BY netlist_id)'),
     copiedCircuits: one('SELECT COALESCE(SUM(n), 0) FROM (SELECT COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL GROUP BY netlist_id HAVING n > 1)'),
     twinGroups: one('SELECT COUNT(*) FROM (SELECT fp_hash FROM netlists WHERE fp_hash IS NOT NULL GROUP BY fp_hash HAVING COUNT(*) > 1)'),
     podDesigns: one('SELECT COUNT(*) FROM pod_designs'),

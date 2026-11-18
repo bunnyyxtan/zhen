@@ -88,7 +88,7 @@ export default function Home() {
             <div className="hero-text">
               <div className="hero__c">
                 <a className="pill" href="#cases">
-                  <span>Index read at X Layer block {fmt(s.block)}</span>
+                  <span>X Layer block {fmt(s.block)}</span>
                 </a>
                 <h1 id="hero-h">Copy checks for TapeOut circuits</h1>
                 <p className="hero__lead">
@@ -248,7 +248,7 @@ export default function Home() {
           <div className="wrap">
             <div data-moment="liquid-type" className="section-head statement__head">
               <h2 id="copies-h" className="mo-lt__type">
-                {fmt(s.copiedCircuits)} circuits are copies
+                {fmt(s.copies)} circuits are copies
               </h2>
               <p>
                 {fmt(s.circuits)} circuits on X Layer share {fmt(s.uniqueNetlists)} netlists. A listing never says which one was taped out
@@ -258,17 +258,17 @@ export default function Home() {
             <div
               className="share"
               role="img"
-              aria-label={`${fmt(s.copiedCircuits)} of ${fmt(s.circuits)} circuits carry a netlist that another circuit also carries`}
+              aria-label={`${fmt(s.copies)} of ${fmt(s.circuits)} circuits repeat a netlist an earlier circuit carries`}
             >
               <div className="share__bar" aria-hidden="true">
-                <i style={{ width: `${(s.copiedCircuits / s.circuits) * 100}%` }} />
+                <i style={{ width: `${(s.copies / s.circuits) * 100}%` }} />
               </div>
               <div className="share__legend" aria-hidden="true">
                 <span>
-                  <b>{fmt(s.copiedCircuits)}</b> share their netlist with another circuit
+                  <b>{fmt(s.copies)}</b> repeat an earlier circuit
                 </span>
                 <span>
-                  <b>{fmt(s.circuits - s.copiedCircuits)}</b> stand alone
+                  <b>{fmt(s.circuits - s.copies)}</b> came first with their netlist
                 </span>
               </div>
             </div>
@@ -286,7 +286,7 @@ export default function Home() {
                 </p>
               </div>
               <div className="span-6 start-7">
-                <div className="ui code-win" role="img" aria-label="A request to the Zhen check API and its JSON answer">
+                <div className="ui code-win" data-visual="" role="img" aria-label="A request to the Zhen check API and its JSON answer">
                   <div className="ck__bar" aria-hidden="true">
                     <span className="ui-dots">
                       <i />
@@ -305,11 +305,9 @@ export default function Home() {
                         <span key={f.code}>
                           {'      { "code": '}
                           <span className="c-str">&quot;{f.code}&quot;</span>
-                          {',\n        "severity": '}
+                          {', "severity": '}
                           <span className="c-str">&quot;{f.severity}&quot;</span>
-                          {',\n        "title": '}
-                          <span className="c-str">&quot;{f.title}&quot;</span>
-                          {i <first.verdict.findings.length - 1 ? ' },\n' : ' }\n'}
+                          {i < first.verdict.findings.length - 1 ? ' },\n' : ' }\n'}
                         </span>
                       ))}
                       {'    ],\n    "checkedAtBlock": '}
@@ -374,7 +372,7 @@ export default function Home() {
                 <Logo />
                 <p className="footer__lede">Copy checks for TapeOut circuits on X Layer.</p>
               </div>
-              <div className="span-2 start-7 footer__col">
+              <div className="span-2 footer__col">
                 <h3>Product</h3>
                 <ul>
                   <li>
@@ -408,6 +406,16 @@ export default function Home() {
                 <ul>
                   <li>
                     <a href="#questions">Questions</a>
+                  </li>
+                </ul>
+              </div>
+              <div className="span-2 footer__col">
+                <h3>Event</h3>
+                <ul>
+                  <li>
+                    <a href="https://web3.okx.com/xlayer/build-x-series" rel="noopener noreferrer">
+                      TapeOut Accelerate
+                    </a>
                   </li>
                 </ul>
               </div>
