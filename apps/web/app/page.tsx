@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 const EXAMPLES: readonly Example[] = [
   { label: 'A copied circuit', query: '1961.2.323' },
   { label: 'A look-alike processor', query: '0x00586a4c37039acbfc6ac135cadd49367abf390a' },
-  { label: 'An original design', query: '30.2.275' },
+  { label: 'No public copy', query: '30.2.275' },
 ]
 
 const MAIN = 'Check a circuit'
@@ -141,9 +141,9 @@ export default function Home() {
               </div>
               <div className="grid">
                 <article className="card card--open card--row span-6">
-                  <h3>Finds the first circuit with each netlist</h3>
+                  <h3>Finds the first public circuit with each netlist</h3>
                   <p>
-                    Circuit #{p.copies.first} came first. {fmt(p.copies.circuits)} circuits from {p.copies.wallets} wallets carry the same netlist.
+                    Circuit #{p.copies.first} was taped out first. {fmt(p.copies.circuits)} circuits from {p.copies.wallets} wallets carry the same netlist.
                   </p>
                   <div className="panel" role="img" aria-label={`Circuit #${p.copies.first} first, then copies with the same netlist`}>
                     <div className="stage stage--fade-b">
@@ -153,7 +153,7 @@ export default function Home() {
                           <div className="mini__row">
                             <b>#{p.copies.first}</b>
                             <span>Taped out first</span>
-                            <em data-tone="clear">Original</em>
+                            <em data-tone="clear">First public</em>
                           </div>
                           {p.copies.rows.map((id) => (
                             <div key={id} className="mini__row">
@@ -268,7 +268,7 @@ export default function Home() {
                   <b>{fmt(s.copies)}</b> repeat an earlier circuit
                 </span>
                 <span>
-                  <b>{fmt(s.circuits - s.copies)}</b> came first with their netlist
+                  <b>{fmt(s.circuits - s.copies)}</b> were the first public circuit with their netlist
                 </span>
               </div>
             </div>
@@ -335,7 +335,7 @@ export default function Home() {
                   ['Where does Zhen’s data come from?', 'From the TapeOut factory contract on X Layer and FabX’s public PoD task data. Nothing comes from the seller.'],
                   ['How fresh is Zhen’s index?', `This snapshot was read at X Layer block ${fmt(s.block)}. Every verdict shows the block it was checked at.`],
                   ['What does “No issues found” mean for a circuit?', 'It means none of these checks found a problem. Zhen does not judge what a circuit is worth.'],
-                  ['Which circuit counts as the original?', 'The earliest circuit on X Layer with the same netlist bytes. Zhen lists it beside the other holders.'],
+                  ['Can Zhen see designs that are not public yet?', 'No. FabX mining designs are committed as a sealed hash and revealed later. Zhen compares only taped-out circuits, so “no public copy” never means nobody submitted the design earlier.'],
                   ['Is Zhen part of TapeOut or FabX?', 'No. Zhen is an independent tool built for X Layer TapeOut Accelerate. It reads their public contracts and data.'],
                 ].map(([q, a]) => (
                   <div key={q} className="faq__item">

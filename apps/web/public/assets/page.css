@@ -170,8 +170,8 @@
 
 /* phone: the closing word is decoration (aria-hidden), so the close and footer keep to one screen */
 @media (max-width: 639px) { .close__word { display: none; } #api .code-win .ck__bar { display: none; } .code-win pre { padding: var(--s-4); }
-  /* five open answers run past one phone screen; the fourth (the original circuit) is in the case browser already */
-  .faq > .faq__item:nth-child(4) { display: none; } }
+  /* five open answers run past one phone screen; the last (not affiliated) is also in the footer line */
+  .faq > .faq__item:nth-child(5) { display: none; } }
 
 /* tablet, held upright: the API window and the open answers take more of the tall screen so the gaps
    between these sections match the rest of the page */

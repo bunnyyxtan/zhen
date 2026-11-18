@@ -1,0 +1,62 @@
+// Guards against overclaiming copy (see CLAIMS.md). Zhen sees only public, taped-out netlists: it cannot see FabX
+// designs still sealed in a commitment, so no user-facing text may say a design is original, unique, safe or the
+// first anywhere. Scans the verdict engine's finding text and the website's copy.
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { SEALED_NOTE } from '../src/verdict.js'
+
+const ROOT = new URL('../../../', import.meta.url)
+const read = (p: string): string => readFileSync(new URL(p, ROOT), 'utf8')
+
+/** Phrases that claim more than public chain data can show. */
+const BANNED: readonly RegExp[] = [
+  /\boriginal\b/i,
+  /\banywhere\b/i,
+  /\bunique\b/i,
+  /\bguarantee/i,
+  /\b(is|it'?s|are) safe\b/i,
+  /\bsafe to (buy|pay|use)\b/i,
+  /\bfirst ever\b/i,
+  /\bno one else\b/i,
+  /\bonly (one|copy) in existence\b/i,
+]
+
+/** User-facing strings in the engine: every title and detail template. */
+function engineText(): string[] {
+  return read('packages/indexer/src/verdict.ts')
+    .split('\n')
+    .filter((l) => /\b(title|detail):/.test(l))
+}
+
+/** User-facing copy on the site: JSX text and string literals in the page and components, comments removed. */
+function siteText(): string[] {
+  const files = ['apps/web/app/page.tsx', 'apps/web/components/VerdictView.tsx', 'apps/web/components/CaseBrowser.tsx', 'apps/web/components/Checker.tsx', 'apps/web/app/layout.tsx']
+  return files.flatMap((f) =>
+    read(f)
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split('\n')
+      .filter((l) => !/^\s*\/\//.test(l)),
+  )
+}
+
+describe('claims', () => {
+  it('keeps overclaiming words out of finding titles and details', () => {
+    const hits = engineText().filter((l) => BANNED.some((re) => re.test(l)))
+    expect(hits).toEqual([])
+  })
+
+  it('keeps overclaiming words out of the website copy', () => {
+    const hits = siteText().filter((l) => BANNED.some((re) => re.test(l)))
+    expect(hits).toEqual([])
+  })
+
+  it('attaches the sealed-commitment note to every originality and rank finding', () => {
+    const src = read('packages/indexer/src/verdict.ts')
+    for (const code of ['COPIED_LATER', 'UNIQUE_NETLIST', 'POD_LEADER', 'NO_MATCH']) {
+      const at = src.indexOf(`code: '${code}'`)
+      expect(at, code).toBeGreaterThan(-1)
+      expect(src.slice(at, at + 600), code).toContain('SEALED_NOTE')
+    }
+    expect(SEALED_NOTE).toMatch(/sealed/i)
+  })
+})

@@ -40,6 +40,13 @@ export class NotIndexedError extends Error {
 /** Processors whose name others must not reuse. */
 export const KNOWN_PROCESSORS: Readonly<Record<string, string>> = { [POD_PROCESSOR]: 'FabX PoD processor (FAB-Genisis)' }
 
+/**
+ * Zhen only sees taped-out (public) netlists. FabX PoD designs are committed as a sealed hash first and revealed
+ * later, so "no match" never means "nobody submitted this earlier". Every finding that speaks about originality or
+ * rank carries this note. See CLAIMS.md.
+ */
+export const SEALED_NOTE = 'Designs still sealed in a FabX commitment are not visible until revealed.'
+
 const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
 const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
@@ -182,12 +189,18 @@ function copyFindingForCircuit(db: DatabaseSync, processor: string, id: number, 
     return {
       code: 'COPIED_LATER',
       severity: 'caution',
-      title: `Original on this processor, copied ${plural(others.length, 'time')}`,
-      detail: `${plural(data.wallets as number, 'wallet')} hold exact copies on ${plural(data.processors as number, 'processor')}. Owning it is not exclusive.`,
+      title: `First public taper on this processor, copied ${plural(others.length, 'time')}`,
+      detail: `${plural(data.wallets as number, 'wallet')} hold exact copies on ${plural(data.processors as number, 'processor')}. Owning it is not exclusive. ${SEALED_NOTE}`,
       data,
     }
   }
-  return { code: 'UNIQUE_NETLIST', severity: 'info', title: 'No exact copy anywhere on X Layer', detail: 'No other circuit has these bytes.', data: {} }
+  return {
+    code: 'UNIQUE_NETLIST',
+    severity: 'info',
+    title: 'No public copy on X Layer yet',
+    detail: `No other taped-out circuit has these bytes at this block. ${SEALED_NOTE}`,
+    data: {},
+  }
 }
 
 function twinFinding(db: DatabaseSync, netlistId: string, fpHash: string | null, fpKind: string | null): Finding | undefined {
@@ -309,8 +322,8 @@ function podFinding(db: DatabaseSync, taskId: number, netlistId: string | undefi
     return {
       code: 'POD_LEADER',
       severity: 'info',
-      title: `Leading design for ${data.task}`,
-      detail: `Lowest cost (C = ${best.toLocaleString('en-US')}) and first started at block ${bestFirst.firstStart.toLocaleString('en-US')}.`,
+      title: `Leading revealed design for ${data.task}`,
+      detail: `Lowest cost among revealed designs (C = ${best.toLocaleString('en-US')}), first started at block ${bestFirst.firstStart.toLocaleString('en-US')}. ${SEALED_NOTE}`,
       data,
     }
   }
@@ -409,8 +422,8 @@ export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind:
     findings.push({
       code: 'NO_MATCH',
       severity: 'info',
-      title: 'No exact or functional match on X Layer',
-      detail: `Compared with ${plural(total, 'circuit')}${fp ? '' : ' (exact bytes only; no fingerprint given)'}.`,
+      title: 'No public exact or functional match on X Layer yet',
+      detail: `Compared with ${plural(total, 'taped-out circuit')}${fp ? '' : ' (exact bytes only; no fingerprint given)'}. ${SEALED_NOTE}`,
       data: { circuits: total },
     })
   }
