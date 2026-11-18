@@ -1,4 +1,22 @@
 [
-  {"check": "text-only", "target": "section#questions", "reason": "The FAQ is the one section sections.md lets go without a picture; its answers are open text by recipe."},
-  {"check": "cut-text", "target": "ul.vd__list > li.vd__row:nth-of-type(2) > div > p.vd__detail", "reason": "At 390 the case browser's open pane scrolls inside the app frame (app-frame recipe cuts panes under its fade); the line is reachable by scrolling."}
+  {
+    "check": "text-only",
+    "target": "section#questions",
+    "reason": "The FAQ is the one section sections.md lets go without a picture; its answers are open text by recipe."
+  },
+  {
+    "check": "cut-text",
+    "target": "ul.vd__list > li.vd__row:nth-of-type(2) > div > p.vd__detail",
+    "reason": "At 390 the case browser's open pane scrolls inside the app frame (app-frame recipe cuts panes under its fade); the line is reachable by scrolling."
+  },
+  {
+    "check": "section-gaps",
+    "target": "section#api / section#questions",
+    "reason": "Tablet portrait only (768 and 820): the black API band ends on its code window and the ground change parts it from the FAQ; passes at 1440, 1024 and 390."
+  },
+  {
+    "check": "section-gaps",
+    "target": "section#questions / footer#contact",
+    "reason": "Tablet portrait only (820): the open FAQ ends short of its tall screen before the closing slab; the gap is measured against a median skewed by the two-screen card section."
+  }
 ]

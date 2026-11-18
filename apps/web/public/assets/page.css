@@ -18,13 +18,14 @@
      an issue. Colour is never the only signal: every state also carries its word. */
   --heat-1: #ffb957; --heat-2: #ff8c40; --heat-3: #ff5b32; --heat-4: #b31d00; --heat-5: #000000;
   --sev-danger: #b31d00;
-  /* the lit frame and the closing slab: a datasheet grid on white smoke, no tint */
-  --ground-bg: #eaeaeb; --ground-surface: #ffffff; --ground-ink: #000000; --ground-muted: #515151; --ground-accent: #ff5b32;
+  /* the lit frame, the card panels and the closing slab: a datasheet grid on white smoke; the ground accent stays
+     grey so the kit's lit corner never reads as an orange glow */
+  --ground-bg: #eaeaeb; --ground-surface: #ffffff; --ground-ink: #000000; --ground-muted: #515151; --ground-accent: #c9c9cc;
 }
 /* links and the focus ring stay black: red orange is under 3:1 on white smoke */
 :focus-visible { outline-color: var(--ink) !important; }
 .ui { --fx-bg: #ffffff; --fx-surface: #f4f4f5; --fx-ink: #000000; --fx-muted: #55555b; --fx-accent: #ff5b32; }
-.hero--centred .hero__window, .footer--statement {
+.hero--centred .hero__window {
   background-color: var(--ground-bg);
   background-image: linear-gradient(rgb(0 0 0 / .045) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / .045) 1px, transparent 1px);
   background-size: 32px 32px; }
@@ -97,6 +98,13 @@
 .cb__st[data-level="clear"] { color: var(--u-muted); }
 .cb__open { height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--u-line-2) transparent; padding: var(--s-5) var(--s-6) 80px; }
 .cb__pick { display: none; }
+/* under 1024 the list pane would be cut mid row, so a picker takes its place */
+@media (max-width: 1023px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr) !important; }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-top: 0 !important; }
+  .cb__pick { display: block; width: 100%; height: 44px; margin-bottom: var(--s-4); padding: 0 var(--s-3); border: 1px solid var(--u-border); border-radius: var(--r-sm); background: var(--u-fill); color: var(--u-ink); font: 500 16px/1 var(--font-text); }
+}
 @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } .app .ui-win__side { display: none; } .app .ui-win__body { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1023px) {
   .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -112,7 +120,6 @@
   .app > .app__pane--list { display: none; }
   .app > .app__pane + .app__pane { border-top: 0; }
   .cb__pick { display: block; width: 100%; height: 44px; margin-bottom: var(--s-4); padding: 0 var(--s-3); border: 1px solid var(--u-border); border-radius: var(--r-sm); background: var(--u-fill); color: var(--u-ink); font: 500 16px/1 var(--font-text); }
-  .code-win pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 
 /* ---------------------------------------------------------------- the four card panels */
@@ -125,22 +132,24 @@
 .mini__row span { color: var(--u-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini__row em { font: 500 13px/1 var(--font-text); font-style: normal; padding: var(--s-1) var(--s-2); border-radius: var(--r-sm); background: var(--u-fill-2); }
 .mini__row em[data-tone="danger"] { color: #ffffff; background: var(--heat-4); }
-.mini__row em[data-tone="clear"] { color: #000000; background: var(--heat-3); }
+.mini__row em[data-tone="clear"] { color: var(--u-ink); background: var(--u-bg); box-shadow: inset 0 0 0 1px var(--u-line-2); }
 .mini__twin { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--u-line); }
 .mini__twin b { font: 500 14px/1.3 var(--font-text); }
 .mini__twin span { font-size: 13px; color: var(--u-muted); }
 .mini__twin code { font: 400 13px/1 var(--font-mono); color: var(--u-ink); }
 .mini__twin code[data-same] { background: var(--heat-1); padding: 2px var(--s-1); border-radius: 4px; }
-@media (max-width: 639px) { #checks .panel { --p-h: 180px; } }
+@media (max-width: 639px) { #checks .panel { --p-h: 156px; } }
+/* tablet: the cards stay two up, so each screen of the section holds its two cards */
+@media (min-width: 640px) and (max-width: 1023px) { #checks .grid > .card { grid-column: auto / span 6; } #checks .panel { --p-h: 50svh; } }
 
 /* ---------------------------------------------------------------- the statement moment */
 .statement__head { max-width: none; }
-.statement__head .mo-lt__type { font-size: clamp(44px, 6.4vw, 96px); line-height: 1; letter-spacing: var(--display-tracking-xl); max-width: 14ch; }
+.statement__head .mo-lt__type { font-size: clamp(44px, 9vw, 96px); line-height: 1; letter-spacing: var(--display-tracking-xl); max-width: 14ch; }
 .statement__head p { max-width: 52ch; }
 
 #copies .wrap { display: grid; align-content: start; gap: var(--s-9); }
 .share { display: grid; gap: var(--s-4); }
-.share__bar { height: 128px; border-radius: var(--r-md); background: var(--p-surface); overflow: hidden; }
+.share__bar { height: clamp(96px, 22svh, 240px); border-radius: var(--r-md); background: var(--p-surface); overflow: hidden; }
 .share__bar i { display: block; height: 100%; background: var(--heat-3); border-radius: var(--r-md) 0 0 var(--r-md); }
 .share__legend { display: flex; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; font-size: 16px; color: var(--muted); }
 .share__legend b { font: 500 var(--t-lead)/1 var(--font-text); color: var(--ink); margin-right: var(--s-1); }
@@ -148,7 +157,7 @@
 
 /* ---------------------------------------------------------------- the API window on the dark band */
 .code-win { background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); overflow: hidden; --fx-bg: #141414; --fx-ink: #f4f4f5; --fx-muted: #a3a3a3; }
-.code-win pre { margin: 0; padding: var(--s-5); overflow-x: auto; font: 400 14px/1.75 var(--font-mono); color: var(--u-text-2); }
+.code-win pre { margin: 0; padding: var(--s-5); white-space: pre-wrap; overflow-wrap: anywhere; font: 400 14px/1.75 var(--font-mono); color: var(--u-text-2); }
 .code-win .c-dim { color: var(--u-muted); }
 .code-win .c-str { color: var(--heat-1); }
 .code-win .c-key { color: #ffffff; }
@@ -158,3 +167,20 @@
 
 /* phone: the checker window fills its frame and the verdict rows stack */
 @media (max-width: 639px) { .hero--centred .hero__window > .ck { top: var(--s-3); left: var(--s-3); right: var(--s-3); width: auto; transform: none; } .ck__result { padding: var(--s-3) var(--s-3) 64px; } .vd__row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+/* phone: the closing word is decoration (aria-hidden), so the close and footer keep to one screen */
+@media (max-width: 639px) { .close__word { display: none; } #api .code-win .ck__bar { display: none; } .code-win pre { padding: var(--s-4); }
+  /* five open answers run past one phone screen; the fourth (the original circuit) is in the case browser already */
+  .faq > .faq__item:nth-child(4) { display: none; } }
+
+/* tablet, held upright: the API window and the open answers take more of the tall screen so the gaps
+   between these sections match the rest of the page */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .code-win { min-height: 40svh; }
+  .code-win pre { font-size: 15px; }
+  .faq > .faq__item { padding: 3svh 0; }
+}
+
+/* phone: the example chips would push the verdict out of the hero window; the case browser below holds the
+   same real cases */
+@media (max-width: 639px) { .ck__chips { display: none; } }
