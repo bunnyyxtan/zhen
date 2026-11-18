@@ -34,13 +34,16 @@ const TYPES = {
   ],
 } as const
 
-const PROCESSOR: Address = '0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6'
+let PROCESSOR: Address
 const circuitSubject = (processor: Address, id: bigint): Hex =>
   keccak256(encodeAbiParameters([{ type: 'uint8' }, { type: 'address' }, { type: 'uint256' }], [1, processor, id]))
 
 async function deploy() {
   return viem.deployContract('ZhenRegistry', [owner!.account.address, zhenSigner!.account.address, FEE])
 }
+
+/** attest arguments for circuit `id` on the mock processor (the verdict's subject must match). */
+const at = (v: Verdict, sig: Hex, id = 1648n) => [v, sig, PROCESSOR, id] as const
 
 type Registry = Awaited<ReturnType<typeof deploy>>
 
@@ -72,8 +75,12 @@ const asSeller = (registry: Registry) => viem.getContractAt('ZhenRegistry', regi
 
 describe('ZhenRegistry', () => {
   let registry: Registry
+  let processor: Awaited<ReturnType<typeof viem.deployContract<'MockProcessor'>>>
   beforeEach(async () => {
     registry = await deploy()
+    processor = await viem.deployContract('MockProcessor')
+    PROCESSOR = processor.address
+    for (const id of [1648n, 7n, 1961n]) await processor.write.setOwner([id, seller!.account.address])
   })
 
   it('matches the off-chain circuit subject', async () => {
@@ -84,7 +91,7 @@ describe('ZhenRegistry', () => {
     const v = await verdict()
     const sig = await sign(registry, v)
     const r = await asSeller(registry)
-    await viem.assertions.emitWithArgs(r.write.attest([v, sig], { value: FEE }), registry, 'Attested', [
+    await viem.assertions.emitWithArgs(r.write.attest(at(v, sig), { value: FEE }), registry, 'Attested', [
       v.subject,
       v.seller,
       v.kind,
@@ -103,67 +110,106 @@ describe('ZhenRegistry', () => {
   it('rejects the wrong fee', async () => {
     const v = await verdict()
     const r = await asSeller(registry)
-    await viem.assertions.revertWithCustomErrorWithArgs(r.write.attest([v, await sign(registry, v)], { value: FEE - 1n }), registry, 'WrongFee', [FEE - 1n, FEE])
+    await viem.assertions.revertWithCustomErrorWithArgs(r.write.attest(at(v, await sign(registry, v)), { value: FEE - 1n }), registry, 'WrongFee', [FEE - 1n, FEE])
   })
 
   it('rejects a verdict submitted by someone other than its seller', async () => {
     const v = await verdict()
     const sig = await sign(registry, v)
     const r = await viem.getContractAt('ZhenRegistry', registry.address, { client: { wallet: stranger! } })
-    await viem.assertions.revertWithCustomError(r.write.attest([v, sig], { value: FEE }), registry, 'NotSeller')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(v, sig), { value: FEE }), registry, 'NotSeller')
   })
 
   it('rejects a replayed nonce', async () => {
     const v = await verdict()
     const sig = await sign(registry, v)
     const r = await asSeller(registry)
-    await r.write.attest([v, sig], { value: FEE })
-    await viem.assertions.revertWithCustomError(r.write.attest([v, sig], { value: FEE }), registry, 'NonceUsed')
+    await r.write.attest(at(v, sig), { value: FEE })
+    await viem.assertions.revertWithCustomError(r.write.attest(at(v, sig), { value: FEE }), registry, 'NonceUsed')
   })
 
   it('rejects an expired verdict', async () => {
     const v = await verdict({ deadline: 1n })
     const r = await asSeller(registry)
-    await viem.assertions.revertWithCustomError(r.write.attest([v, await sign(registry, v)], { value: FEE }), registry, 'Expired')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(v, await sign(registry, v)), { value: FEE }), registry, 'Expired')
   })
 
   it('rejects a signature from anyone but the Zhen signer, or over different fields', async () => {
     const v = await verdict()
     const r = await asSeller(registry)
-    await viem.assertions.revertWithCustomError(r.write.attest([v, await sign(registry, v, stranger)], { value: FEE }), registry, 'BadSignature')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(v, await sign(registry, v, stranger)), { value: FEE }), registry, 'BadSignature')
     const tampered = { ...v, level: 0 }
-    await viem.assertions.revertWithCustomError(r.write.attest([tampered, await sign(registry, v)], { value: FEE }), registry, 'BadSignature')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(tampered, await sign(registry, v)), { value: FEE }), registry, 'BadSignature')
   })
 
   it('never badges a danger verdict or an unknown kind', async () => {
     const r = await asSeller(registry)
     const danger = await verdict({ level: 2 })
-    await viem.assertions.revertWithCustomError(r.write.attest([danger, await sign(registry, danger)], { value: FEE }), registry, 'DangerNotBadged')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(danger, await sign(registry, danger)), { value: FEE }), registry, 'DangerNotBadged')
     const odd = await verdict({ kind: 9 })
-    await viem.assertions.revertWithCustomError(r.write.attest([odd, await sign(registry, odd)], { value: FEE }), registry, 'UnknownKind')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(odd, await sign(registry, odd)), { value: FEE }), registry, 'UnknownKind')
   })
 
-  it('only lets a newer check replace a badge, from any current holder', async () => {
+  it('lets the same seller replace a badge only with a strictly newer check', async () => {
     const r = await asSeller(registry)
     const first = await verdict({ checkedAtBlock: 2n })
-    await r.write.attest([first, await sign(registry, first)], { value: FEE })
+    await r.write.attest(at(first, await sign(registry, first)), { value: FEE })
     const older = await verdict({ checkedAtBlock: 1n, nonce: 2n, level: 0 })
-    await viem.assertions.revertWithCustomError(r.write.attest([older, await sign(registry, older)], { value: FEE }), registry, 'StaleVerdict')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(older, await sign(registry, older)), { value: FEE }), registry, 'StaleVerdict')
+    const same = await verdict({ checkedAtBlock: 2n, nonce: 3n, level: 0 })
+    await viem.assertions.revertWithCustomError(r.write.attest(at(same, await sign(registry, same)), { value: FEE }), registry, 'StaleVerdict')
+    const newer = await verdict({ checkedAtBlock: 3n, nonce: 4n, level: 0 })
+    await r.write.attest(at(newer, await sign(registry, newer)), { value: FEE })
+    assert.equal((await registry.read.badgeOf([newer.subject])).level, 0)
+  })
+
+  it('refuses a circuit badge from someone who no longer holds it (sold after signing)', async () => {
+    const v = await verdict()
+    const sig = await sign(registry, v)
+    await processor.write.setOwner([1648n, stranger!.account.address])
+    const r = await asSeller(registry)
+    await viem.assertions.revertWithCustomError(r.write.attest(at(v, sig), { value: FEE }), registry, 'NotHolder')
+  })
+
+  it('drops a badge on sale and lets the buyer badge at the same block', async () => {
+    const r = await asSeller(registry)
+    const v = await verdict({ checkedAtBlock: 2n })
+    await r.write.attest(at(v, await sign(registry, v)), { value: FEE })
+    assert.equal(await registry.read.isVerified([v.subject]), true)
+
+    await processor.write.setOwner([1648n, stranger!.account.address])
+    assert.equal(await registry.read.isVerified([v.subject]), false)
+
     const buyer = await viem.getContractAt('ZhenRegistry', registry.address, { client: { wallet: stranger! } })
-    const newer = await verdict({ checkedAtBlock: 3n, seller: stranger!.account.address })
-    await buyer.write.attest([newer, await sign(registry, newer)], { value: FEE })
-    assert.equal((await registry.read.badgeOf([newer.subject])).seller.toLowerCase(), stranger!.account.address.toLowerCase())
+    const theirs = await verdict({ checkedAtBlock: 2n, seller: stranger!.account.address })
+    await buyer.write.attest(at(theirs, await sign(registry, theirs)), { value: FEE })
+    assert.equal((await registry.read.badgeOf([v.subject])).seller.toLowerCase(), stranger!.account.address.toLowerCase())
+    assert.equal(await registry.read.isVerified([v.subject]), true)
+
+    const older = await verdict({ checkedAtBlock: 1n, seller: stranger!.account.address, nonce: 9n })
+    await viem.assertions.revertWithCustomError(buyer.write.attest(at(older, await sign(registry, older)), { value: FEE }), registry, 'StaleVerdict')
+  })
+
+  it('binds a circuit badge to the processor and id it names, and other kinds to none', async () => {
+    const r = await asSeller(registry)
+    const v = await verdict()
+    await viem.assertions.revertWithCustomError(r.write.attest(at(v, await sign(registry, v), 7n), { value: FEE }), registry, 'SubjectMismatch')
+    const proc = await verdict({ kind: 3, subject: `0x${'0'.repeat(24)}${PROCESSOR.slice(2)}` as Hex })
+    const psig = await sign(registry, proc)
+    await viem.assertions.revertWithCustomError(r.write.attest(at(proc, psig, 1n), { value: FEE }), registry, 'SubjectMismatch')
+    await r.write.attest([proc, psig, zeroAddress, 0n], { value: FEE })
+    assert.equal(await registry.read.isVerified([proc.subject]), true)
   })
 
   it('keeps a revoked badge revoked and rejects future blocks', async () => {
     const r = await asSeller(registry)
     const v = await verdict()
-    await r.write.attest([v, await sign(registry, v)], { value: FEE })
+    await r.write.attest(at(v, await sign(registry, v)), { value: FEE })
     await registry.write.revoke([v.subject, 'copied after the check'])
     const again = await verdict({ checkedAtBlock: 2n, nonce: 2n })
-    await viem.assertions.revertWithCustomError(r.write.attest([again, await sign(registry, again)], { value: FEE }), registry, 'SubjectRevoked')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(again, await sign(registry, again)), { value: FEE }), registry, 'SubjectRevoked')
     const future = await verdict({ subject: circuitSubject(PROCESSOR, 7n), checkedAtBlock: 10n ** 12n, nonce: 3n })
-    await viem.assertions.revertWithCustomError(r.write.attest([future, await sign(registry, future)], { value: FEE }), registry, 'FutureBlock')
+    await viem.assertions.revertWithCustomError(r.write.attest(at(future, await sign(registry, future), 7n), { value: FEE }), registry, 'FutureBlock')
   })
 
   it('cannot renounce ownership', async () => {
@@ -173,7 +219,7 @@ describe('ZhenRegistry', () => {
   it('lets only the owner revoke, rotate the signer, set the fee and withdraw', async () => {
     const v = await verdict()
     const r = await asSeller(registry)
-    await r.write.attest([v, await sign(registry, v)], { value: FEE })
+    await r.write.attest(at(v, await sign(registry, v)), { value: FEE })
 
     await viem.assertions.revertWithCustomError(r.write.revoke([v.subject, 'test']), registry, 'OwnableUnauthorizedAccount')
     await registry.write.revoke([v.subject, 'copied after the check'])
@@ -182,8 +228,8 @@ describe('ZhenRegistry', () => {
 
     await registry.write.setSigner([newSigner!.account.address])
     const next = await verdict({ subject: circuitSubject(PROCESSOR, 1961n), nonce: 2n })
-    await viem.assertions.revertWithCustomError(r.write.attest([next, await sign(registry, next)], { value: FEE }), registry, 'BadSignature')
-    await r.write.attest([next, await sign(registry, next, newSigner)], { value: FEE })
+    await viem.assertions.revertWithCustomError(r.write.attest(at(next, await sign(registry, next), 1961n), { value: FEE }), registry, 'BadSignature')
+    await r.write.attest(at(next, await sign(registry, next, newSigner), 1961n), { value: FEE })
     await viem.assertions.revertWithCustomError(registry.write.setSigner([zeroAddress]), registry, 'ZeroAddress')
 
     await registry.write.setFee([0n])

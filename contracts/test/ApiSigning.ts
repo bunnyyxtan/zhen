@@ -17,9 +17,11 @@ const apiSigner = privateKeyToAccount(generatePrivateKey())
 
 async function setup() {
   const registry = await viem.deployContract('ZhenRegistry', [owner!.account.address, apiSigner.address, FEE])
+  const processor = await viem.deployContract('MockProcessor')
+  for (const id of [30n, 31n]) await processor.write.setOwner([id, seller!.account.address])
   const block = await publicClient.getBlockNumber()
   const now = (await publicClient.getBlock()).timestamp
-  return { registry, block, now }
+  return { registry, cpu: processor.address, block, now }
 }
 
 describe('API signing module against ZhenRegistry', () => {
@@ -31,9 +33,9 @@ describe('API signing module against ZhenRegistry', () => {
   })
 
   it('signs a verdict the contract recovers and badges', async () => {
-    const { registry, block, now } = await setup()
+    const { registry, cpu, block, now } = await setup()
     const v: BadgeVerdict = {
-      subject: circuitSubject('0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6', 30),
+      subject: circuitSubject(cpu, 30),
       kind: KIND.circuit,
       verdictHash: `0x${'ab'.repeat(32)}`,
       level: LEVEL.clear,
@@ -44,7 +46,7 @@ describe('API signing module against ZhenRegistry', () => {
     }
     const sig = await signVerdict(apiSigner, registryDomain(chainId, registry.address), v)
     const r = await viem.getContractAt('ZhenRegistry', registry.address, { client: { wallet: seller! } })
-    await r.write.attest([v, sig], { value: FEE })
+    await r.write.attest([v, sig, cpu, 30n], { value: FEE })
     assert.equal(await registry.read.isVerified([v.subject]), true)
     const badge = await registry.read.badgeOf([v.subject])
     assert.equal(badge.seller.toLowerCase(), seller!.account.address.toLowerCase())
@@ -52,10 +54,10 @@ describe('API signing module against ZhenRegistry', () => {
   })
 
   it('is rejected under another contract address (domain binding)', async () => {
-    const { registry, block, now } = await setup()
+    const { registry, cpu, block, now } = await setup()
     const other = await setup()
     const v: BadgeVerdict = {
-      subject: circuitSubject('0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6', 31),
+      subject: circuitSubject(cpu, 31),
       kind: KIND.circuit,
       verdictHash: `0x${'cd'.repeat(32)}`,
       level: LEVEL.caution,
@@ -66,6 +68,6 @@ describe('API signing module against ZhenRegistry', () => {
     }
     const sig = await signVerdict(apiSigner, registryDomain(chainId, other.registry.address), v)
     const r = await viem.getContractAt('ZhenRegistry', registry.address, { client: { wallet: seller! } })
-    await viem.assertions.revertWithCustomError(r.write.attest([v, sig], { value: FEE }), registry, 'BadSignature')
+    await viem.assertions.revertWithCustomError(r.write.attest([v, sig, cpu, 31n], { value: FEE }), registry, 'BadSignature')
   })
 })

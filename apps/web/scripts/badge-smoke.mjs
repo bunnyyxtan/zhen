@@ -2,7 +2,7 @@
 // Usage: node scripts/badge-smoke.mjs <base url> <expected signer address>
 // Needs network: it reads the live holder of circuit 30.2.275 from X Layer to build the passing request.
 import assert from 'node:assert/strict'
-import { recoverTypedDataAddress } from 'viem'
+import { getAddress, recoverTypedDataAddress } from 'viem'
 
 const [base = 'http://localhost:3301', expectedSigner] = process.argv.slice(2)
 const url = `${base}/api/v1/badge/sign`
@@ -31,12 +31,18 @@ const cases = [
   ['bad seller', JSON.stringify({ processor: PROCESSOR_275, seller: '0xbeef' }), 400],
   ['bare netlist', JSON.stringify({ netlistId: `0x${'11'.repeat(32)}`, seller: stranger }), 400],
   ['not json', 'not json', 400],
+  ['checksummed processor, not the holder', JSON.stringify({ processor: getAddress(PROCESSOR_275), id: 30, seller: stranger }), 403],
+  ['oversized body', JSON.stringify({ name: '30.2.275', seller: stranger, pad: 'x'.repeat(4096) }), 413],
 ]
 for (const [name, body, status] of cases) {
   const r = await post(body)
   assert.equal(r.status, status, `${name}: ${JSON.stringify(r.json)}`)
   console.log(`ok  ${name} -> ${r.status} ${r.json.error}`)
 }
+
+const mixed = await fetch(`${base}/api/v1/check?processor=${getAddress(PROCESSOR_275)}&id=30`)
+assert.equal(mixed.status, 200, 'check route must accept a checksummed processor')
+console.log('ok  check route, checksummed processor -> 200')
 
 const holder = await holderOf(PROCESSOR_275, 30)
 const r = await post(JSON.stringify({ name: '30.2.275', seller: holder }))
@@ -63,5 +69,6 @@ const signer = await recoverTypedDataAddress({
 })
 if (expectedSigner) assert.equal(signer.toLowerCase(), expectedSigner.toLowerCase())
 assert.equal(v.seller, holder.toLowerCase())
+assert.deepEqual(r.json.attest, { processor: PROCESSOR_275, id: '30' })
 assert.ok(Number(v.deadline) - Date.now() / 1000 <= 15 * 60 + 5)
 console.log(`ok  holder ${holder} -> 200, signed by ${signer}, level ${v.level}, kind ${v.kind}, block ${v.checkedAtBlock}`)

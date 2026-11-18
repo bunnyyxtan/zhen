@@ -16,8 +16,9 @@ export function parseSubject(q: URLSearchParams): Subject | string {
     if (!row) return `no processor with index ${m[2]}`
     return { kind: 'circuit', processor: row.address, id: Number(m[1]) }
   }
-  const processor = q.get('processor')
-  const netlistId = q.get('netlistId')
+  // The index stores lowercase hex; a checksummed or mixed-case paste must find the same row.
+  const processor = q.get('processor')?.toLowerCase() ?? null
+  const netlistId = q.get('netlistId')?.toLowerCase() ?? null
   if (processor) {
     if (!ADDRESS.test(processor)) return 'processor must be a 0x-prefixed 20-byte address'
     const id = q.get('id')
@@ -27,7 +28,7 @@ export function parseSubject(q: URLSearchParams): Subject | string {
   }
   if (netlistId) {
     if (!HASH.test(netlistId)) return 'netlistId must be a 32-byte hex hash'
-    const fpHash = q.get('fpHash')
+    const fpHash = q.get('fpHash')?.toLowerCase() ?? null
     if (fpHash !== null && !HASH.test(fpHash)) return 'fpHash must be a 32-byte hex hash'
     const cost = q.get('cost')
     if (cost !== null && !/^\d{1,15}$/.test(cost)) return 'cost must be a non-negative integer'

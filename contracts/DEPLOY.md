@@ -72,10 +72,16 @@ Set these as server environment variables on the host (Vercel: Project Settings,
 
 Check it after deploy with `node apps/web/scripts/badge-smoke.mjs <site url> <signer address>`.
 
+How a circuit badge works onchain:
+
+- The response carries `attest: { processor, id }`. The seller calls `attest(verdict, signature, processor, id)`; for a processor badge both are zero.
+- `attest` checks the processor's live `ownerOf(id)` against the caller, so a seller who sold the circuit after getting a signature is refused (`NotHolder`).
+- `isVerified` turns false as soon as the circuit changes hands. A badge never carries over to a buyer; the new holder records a fresh one (and pays the fee), at the same checked block or newer.
+
 Limits today:
 
-- Processor badges need the deployer in the index. The snapshot has it for 83 of 426 processors (the ones that share a name), so most processor requests are refused until the index fills deployers.
-- Every signature carries the snapshot's `checkedAtBlock`. After a circuit changes hands, the new holder gets `StaleVerdict` until the index is refreshed to a newer block.
+- Processor badges need the deployer in the index. The snapshot has it for 83 of 426 processors (the ones that share a name), so most processor requests are refused until the index fills deployers. A processor badge trusts the indexed deployer; it has no onchain holder check.
+- The rate limit lives in server memory, keyed on `x-forwarded-for`. On serverless hosting it does little.
 
 ## Security review (2026-11-18)
 
@@ -90,3 +96,18 @@ Accepted, with the reason:
 
 - **The fee must be exact.** If the owner changes the fee while a seller's transaction is pending, that transaction reverts and the seller loses only gas.
 - **Nonces are tracked per seller.** The API must never reuse one.
+
+## Security review of the signing endpoint (2026-11-18)
+
+Fixed before deploy:
+
+- **HIGH:** a badge outlived a sale and blocked the buyer. `attest` now takes the circuit's `processor` and `id`, checks the live `ownerOf`, and `isVerified` is false once the circuit changes hands. A new holder may badge at the same checked block.
+- **HIGH:** a seller could sell after getting a signature and still record the badge. The live holder check in `attest` refuses it.
+- **MEDIUM:** `holderOf` now gives the processor a fixed 50,000 gas and reads only 32 bytes back, so a hostile processor cannot make `isVerified` expensive.
+- **MEDIUM:** the RPC URL must be https, the request body is capped at 2 KB, and the rate-limit map is bounded.
+
+Accepted, with the reason:
+
+- **Badges can return.** If a circuit is sold and bought back, the earlier holder's badge counts again, with its old `checkedAtBlock`. Readers should compare that block with the chain head.
+- **Processor badges trust the index.** The deployer comes from the snapshot; there is no onchain holder check for processors.
+- **The `attest` ABI changed** (two new arguments, two new trailing `Badge` fields). Nothing was deployed with the old one.
