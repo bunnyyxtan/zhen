@@ -18,5 +18,10 @@
     "check": "section-gaps",
     "target": "section#questions / footer#contact",
     "reason": "Tablet portrait only (820): the open FAQ ends short of its tall screen before the closing slab; the gap is measured against a median skewed by the two-screen card section."
+  },
+  {
+    "check": "cut-text",
+    "target": "ul.vd__list > li.vd__row:nth-of-type(1) > div > p.vd__detail",
+    "reason": "At 390 the hero checker shows its verdict in a scroll area inside the frame; the first finding scrolls into view, nothing is lost."
   }
 ]
