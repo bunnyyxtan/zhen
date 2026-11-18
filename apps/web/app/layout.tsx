@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
+  // Absolute share-image URLs need the site origin; set ZHEN_SITE_URL once the Vercel domain exists.
+  metadataBase: new URL(process.env.ZHEN_SITE_URL ?? 'http://localhost:3300'),
   title: 'Zhen: copy checks for TapeOut circuits on X Layer',
   description:
     'Before you buy a TapeOut circuit or processor, Zhen tells you if it is a copy, a look-alike or a losing mining design, from the whole X Layer index.',
@@ -8,6 +10,7 @@ export const metadata: Metadata = {
     title: 'Zhen: copy checks for TapeOut circuits on X Layer',
     description: 'Copies, look-alike processors and losing PoD designs, read from all of TapeOut on X Layer.',
     type: 'website',
+    images: [{ url: '/share.jpg', width: 1440, height: 900, alt: 'The Zhen checker showing a copied TapeOut circuit' }],
   },
   twitter: { card: 'summary_large_image' },
   icons: { icon: '/favicon.svg' },
