@@ -1,30 +1,56 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono, Noto_Sans_SC } from 'next/font/google'
-import './globals.css'
-
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist', weight: ['400', '500', '600'] })
-const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', weight: ['400', '500'] })
-// Only the 真 glyph is used; unicode-range splitting downloads just its slice.
-const notoSC = Noto_Sans_SC({ subsets: ['latin'], variable: '--font-noto-sc', weight: '700', preload: false })
 
 export const metadata: Metadata = {
-  title: 'Zhen: check a TapeOut design before you pay',
+  title: 'Zhen: copy checks for TapeOut circuits on X Layer',
   description:
-    'Zhen reads every processor and circuit on X Layer and tells you if a TapeOut circuit, processor or netlist is a copy, a look-alike or a losing design.',
+    'Before you buy a TapeOut circuit or processor, Zhen tells you if it is a copy, a look-alike or a losing mining design, from the whole X Layer index.',
   openGraph: {
-    title: 'Zhen: check a TapeOut design before you pay',
-    description: 'Copies, look-alike processors and losing PoD designs, checked against the whole of TapeOut on X Layer.',
+    title: 'Zhen: copy checks for TapeOut circuits on X Layer',
+    description: 'Copies, look-alike processors and losing PoD designs, read from all of TapeOut on X Layer.',
     type: 'website',
   },
+  twitter: { card: 'summary_large_image' },
+  icons: { icon: '/favicon.svg' },
+  other: { 'site-kind': 'software', 'page-type': 'software' },
 }
 
-export const viewport: Viewport = { themeColor: '#08070A' }
+export const viewport: Viewport = { themeColor: '#f4f4f5', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+
+// Kit stylesheets in the order the design kit requires; page.css last, after the palette.
+const CSS = [
+  '/assets/system.css',
+  '/assets/ui/cards.css',
+  '/assets/motion/motion.css',
+  '/assets/backgrounds/backgrounds.css',
+  '/assets/layout/layout.css',
+  '/assets/icons/icon.css',
+  '/assets/ui/base.css',
+  '/assets/ui/window/fragment.css',
+  '/assets/moments/liquid-type/moment.css',
+  '/assets/page.css',
+]
+
+const BOOT =
+  "document.documentElement.classList.add('m-enter');setTimeout(function(){document.documentElement.classList.add('m-enter-done')},700);" +
+  "document.documentElement.classList.add('mo-js');setTimeout(function(){document.documentElement.classList.add('mo-safe')},2500);"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${notoSC.variable}`}>
-      <body>
-        <div className="field" aria-hidden />
+    <html lang="en" data-type="software" data-radius="soft" data-buttons="solid" data-motion="" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..700&family=Funnel+Sans:wght@400..600&family=DM+Mono:wght@400;500&display=swap"
+        />
+        {CSS.map((href) => (
+          <link key={href} rel="stylesheet" href={href} precedence="default" />
+        ))}
+        <script dangerouslySetInnerHTML={{ __html: BOOT }} />
+        <script src="/assets/backgrounds/backgrounds.js" async={false} />
+      </head>
+      <body suppressHydrationWarning>
         {children}
       </body>
     </html>

@@ -1,0 +1,4 @@
+[
+  {"check": "text-only", "target": "section#questions", "reason": "The FAQ is the one section sections.md lets go without a picture; its answers are open text by recipe."},
+  {"check": "cut-text", "target": "ul.vd__list > li.vd__row:nth-of-type(2) > div > p.vd__detail", "reason": "At 390 the case browser's open pane scrolls inside the app frame (app-frame recipe cuts panes under its fade); the line is reachable by scrolling."}
+]

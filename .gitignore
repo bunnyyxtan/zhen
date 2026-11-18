@@ -13,3 +13,10 @@ contracts/cache/
 contracts/types/
 contracts/ignition/parameters.json
 contracts/ignition/deployments/chain-31337/
+
+# design kit check output
+apps/web/.taste-skill/chrome-*
+apps/web/.taste-skill/shots
+apps/web/.taste-skill/q
+apps/web/.taste-skill/gate
+apps/web/.taste-skill/page.html
