@@ -51,16 +51,31 @@ Run these from `zhen/contracts`.
 
 5. Send the deployed address back here. It goes into the hackathon form and the web app.
 
-## After deploy (done in this repo)
+## After deploy: turn on badge signing
 
-The web app gets the signing endpoint, which:
+The web app's signing endpoint is `POST /api/v1/badge/sign` (`apps/web/app/api/v1/badge/sign/route.ts`). It:
 
-- signs only for the current holder of a circuit (`ownerOf`), or the deployer of a processor;
-- never signs a `danger` verdict;
-- uses a fresh nonce every time;
-- uses a short deadline, about 15 minutes.
+- signs only for the current holder of a circuit (`ownerOf`, read live at the latest block), or the recorded deployer of a processor;
+- never signs a `danger` verdict or a bare netlist;
+- uses a fresh random 256-bit nonce every time;
+- uses a 15-minute deadline;
+- answers `503 Badges are not open yet` until both settings below exist.
 
-The signer key is held as a server environment secret, never in the browser or the repo.
+Set these as server environment variables on the host (Vercel: Project Settings, Environment Variables). Never put them in the repo or the browser:
+
+| Variable | Value |
+|---|---|
+| `ZHEN_SIGNER_KEY` | The private key of the signer wallet you chose at deploy. You paste it into the host's secret settings yourself. |
+| `ZHEN_REGISTRY_ADDRESS` | The deployed ZhenRegistry address. |
+| `ZHEN_RPC` | Optional. An X Layer RPC URL; defaults to `https://rpc.xlayer.tech`. |
+| `ZHEN_SITE_URL` | The site's public origin, for share-image links. |
+
+Check it after deploy with `node apps/web/scripts/badge-smoke.mjs <site url> <signer address>`.
+
+Limits today:
+
+- Processor badges need the deployer in the index. The snapshot has it for 83 of 426 processors (the ones that share a name), so most processor requests are refused until the index fills deployers.
+- Every signature carries the snapshot's `checkedAtBlock`. After a circuit changes hands, the new holder gets `StaleVerdict` until the index is refreshed to a newer block.
 
 ## Security review (2026-11-18)
 
