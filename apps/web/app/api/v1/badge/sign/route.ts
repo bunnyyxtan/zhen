@@ -11,6 +11,8 @@ export const runtime = 'nodejs'
 
 const fail = (status: number, error: string): NextResponse => NextResponse.json({ ok: false, error }, { status })
 
+const MAX_BODY_BYTES = 2048
+
 /**
  * Sign a Zhen verdict so its seller can record a Verified badge on ZhenRegistry.
  * Body: { name } | { processor, id } | { processor }, plus { seller }.
@@ -24,9 +26,12 @@ export async function POST(req: Request): Promise<NextResponse> {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
   if (rateLimited(ip)) return fail(429, 'Too many requests. Try again in a minute')
 
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return fail(413, 'Request body is too large')
   let body: Record<string, unknown>
   try {
-    const parsed: unknown = await req.json()
+    const text = await req.text()
+    if (text.length > MAX_BODY_BYTES) return fail(413, 'Request body is too large')
+    const parsed: unknown = JSON.parse(text)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return fail(400, 'Send a JSON object')
     body = parsed as Record<string, unknown>
   } catch {
@@ -55,6 +60,8 @@ export async function POST(req: Request): Promise<NextResponse> {
   if (verdict.level === 'danger') return fail(422, 'This verdict found issues, so it cannot be badged')
 
   let subjectId
+  // What attest needs beside the signed verdict: the circuit's processor and id (zero for a processor badge).
+  let attestArgs = { processor: '0x0000000000000000000000000000000000000000', id: '0' }
   if (subject.kind === 'circuit') {
     let holder: string
     try {
@@ -64,6 +71,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     }
     if (holder !== seller) return fail(403, 'Only the current holder of this circuit can badge it')
     subjectId = circuitSubject(subject.processor as Address, subject.id)
+    attestArgs = { processor: subject.processor, id: String(subject.id) }
   } else {
     const row = indexDb().prepare('SELECT creator FROM processors WHERE address = ?').get(subject.address.toLowerCase()) as
       | { creator: string | null }
@@ -96,5 +104,6 @@ export async function POST(req: Request): Promise<NextResponse> {
       deadline: message.deadline.toString(),
     },
     signature,
+    attest: attestArgs,
   })
 }

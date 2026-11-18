@@ -10,7 +10,9 @@ import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 /// A seller pays the fee and submits a verdict signed by the Zhen signer. The signature is bound to this
 /// chain and contract (EIP-712 domain), to the seller (msg.sender), to a one-time nonce and to a deadline.
 /// A badge records what Zhen found at `checkedAtBlock`; readers should compare that block with the chain
-/// head and re-check stale badges. Danger verdicts are never badged.
+/// head and re-check stale badges. Danger verdicts are never badged. A circuit badge belongs to the holder
+/// who recorded it: `attest` checks the processor's live `ownerOf`, and `isVerified` turns false once the
+/// circuit changes hands, so a badge never carries over to a buyer.
 contract ZhenRegistry is Ownable2Step, EIP712 {
     /// @dev Subject kinds, matching the Zhen API.
     uint8 public constant KIND_CIRCUIT = 1;
@@ -21,6 +23,9 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
     uint8 public constant LEVEL_CLEAR = 0;
     uint8 public constant LEVEL_CAUTION = 1;
     uint8 public constant LEVEL_DANGER = 2;
+
+    /// @dev Gas given to a processor's ownerOf; a TapeOut processor needs a few thousand.
+    uint256 public constant HOLDER_CALL_GAS = 50_000;
 
     bytes32 public constant VERDICT_TYPEHASH = keccak256(
         "Verdict(bytes32 subject,uint8 kind,bytes32 verdictHash,uint8 level,uint64 checkedAtBlock,address seller,uint256 nonce,uint64 deadline)"
@@ -45,6 +50,8 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
         uint8 kind;
         uint8 level;
         bool revoked;
+        address processor; // circuit badges only: where the circuit lives, for the live holder check
+        uint256 id; // circuit badges only
     }
 
     address public signer;
@@ -74,6 +81,8 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
     error StaleVerdict();
     error FutureBlock();
     error RenounceDisabled();
+    error SubjectMismatch();
+    error NotHolder();
 
     constructor(address initialOwner, address initialSigner, uint256 initialFee)
         Ownable(initialOwner)
@@ -102,8 +111,30 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
         );
     }
 
-    /// @notice Record a badge for a Zhen-signed verdict. The caller must be the seller named in it.
-    function attest(Verdict calldata v, bytes calldata signature) external payable {
+    /// @notice Current holder of circuit `id` on a TapeOut processor (`ownerOf`), or zero when the call fails
+    /// or returns something that is not an address (a burned circuit, a non-processor address).
+    /// The call gets a fixed gas budget and only 32 bytes of returndata are copied, so a hostile processor cannot
+    /// make `attest` or `isVerified` expensive.
+    function holderOf(address processor, uint256 id) public view returns (address) {
+        if (processor.code.length == 0) return address(0);
+        bool ok;
+        uint256 word;
+        assembly ("memory-safe") {
+            let ptr := mload(0x40)
+            mstore(ptr, shl(224, 0x6352211e)) // ownerOf(uint256)
+            mstore(add(ptr, 4), id)
+            ok := staticcall(HOLDER_CALL_GAS, processor, ptr, 36, ptr, 32)
+            if lt(returndatasize(), 32) { ok := 0 }
+            word := mload(ptr)
+        }
+        if (!ok || word >> 160 != 0) return address(0);
+        return address(uint160(word));
+    }
+
+    /// @notice Record a badge for a Zhen-signed verdict. The caller must be the seller named in it. For a
+    /// circuit, `processor` and `id` must give `v.subject`, and the caller must hold the circuit right now;
+    /// for other kinds both must be zero.
+    function attest(Verdict calldata v, bytes calldata signature, address processor, uint256 id) external payable {
         if (msg.value != fee) revert WrongFee(msg.value, fee);
         if (v.seller != msg.sender) revert NotSeller();
         if (block.timestamp > v.deadline) revert Expired();
@@ -112,13 +143,23 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
         if (v.checkedAtBlock > block.number) revert FutureBlock();
         if (nonceUsed[msg.sender][v.nonce]) revert NonceUsed();
         if (ECDSA.recover(verdictDigest(v), signature) != signer) revert BadSignature();
+        if (v.kind == KIND_CIRCUIT) {
+            if (circuitSubject(processor, id) != v.subject) revert SubjectMismatch();
+            if (holderOf(processor, id) != msg.sender) revert NotHolder();
+        } else if (processor != address(0) || id != 0) {
+            revert SubjectMismatch();
+        }
 
-        // A revoked badge stays revoked, and only a strictly newer check may replace a badge. A different
-        // seller may replace it (circuits change hands); the Zhen API signs only for the current holder.
+        // A revoked badge stays revoked. The same seller may replace a badge only with a strictly newer check.
+        // A new holder (who just passed the holder check) may replace the old holder's badge at the same block
+        // or newer, so a sale never locks the buyer out; an older verdict still never replaces a newer one.
         Badge storage current = _badges[v.subject];
         if (current.seller != address(0)) {
             if (current.revoked) revert SubjectRevoked();
-            if (v.checkedAtBlock <= current.checkedAtBlock) revert StaleVerdict();
+            bool newHolder = v.kind == KIND_CIRCUIT && current.seller != msg.sender;
+            if (newHolder ? v.checkedAtBlock < current.checkedAtBlock : v.checkedAtBlock <= current.checkedAtBlock) {
+                revert StaleVerdict();
+            }
         }
 
         nonceUsed[msg.sender][v.nonce] = true;
@@ -129,7 +170,9 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
             issuedAtBlock: uint64(block.number),
             kind: v.kind,
             level: v.level,
-            revoked: false
+            revoked: false,
+            processor: processor,
+            id: id
         });
         emit Attested(v.subject, msg.sender, v.kind, v.level, v.verdictHash, v.checkedAtBlock);
     }
@@ -139,10 +182,11 @@ contract ZhenRegistry is Ownable2Step, EIP712 {
         return _badges[subject];
     }
 
-    /// @notice True when the subject has an unrevoked badge.
+    /// @notice True when the subject has an unrevoked badge and, for a circuit, its recorder still holds it.
     function isVerified(bytes32 subject) external view returns (bool) {
         Badge storage b = _badges[subject];
-        return b.seller != address(0) && !b.revoked;
+        if (b.seller == address(0) || b.revoked) return false;
+        return b.kind != KIND_CIRCUIT || holderOf(b.processor, b.id) == b.seller;
     }
 
     function revoke(bytes32 subject, string calldata reason) external onlyOwner {
