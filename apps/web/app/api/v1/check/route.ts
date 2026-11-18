@@ -1,46 +1,12 @@
 import { NextResponse } from 'next/server'
 import { check, NotIndexedError } from '@zhen/indexer'
-import type { Subject } from '@zhen/indexer'
 import { indexDb } from '@/lib/index-db'
+import { parseSubject } from '@/lib/subject'
 
 export const runtime = 'nodejs'
 
-const ADDRESS = /^0x[0-9a-fA-F]{40}$/
-const HASH = /^0x[0-9a-fA-F]{64}$/
-
-/** Parse ?processor=&id= | ?processor= | ?netlistId=&fpHash=&cost= into a Subject, or an error message. */
-function parse(q: URLSearchParams): Subject | string {
-  const name = q.get('name')
-  if (name) {
-    // TapeOut circuit name on X Layer: <circuit id>.2.<processor index> (TapeKit, area code 2).
-    const m = /^(\d{1,10})\.2\.(\d{1,6})$/.exec(name)
-    if (!m) return 'name must look like 1961.2.323 (circuit id . 2 . processor index)'
-    const row = indexDb().prepare('SELECT address FROM processors WHERE idx = ?').get(Number(m[2])) as { address: string } | undefined
-    if (!row) return `no processor with index ${m[2]}`
-    return { kind: 'circuit', processor: row.address, id: Number(m[1]) }
-  }
-  const processor = q.get('processor')
-  const netlistId = q.get('netlistId')
-  if (processor) {
-    if (!ADDRESS.test(processor)) return 'processor must be a 0x-prefixed 20-byte address'
-    const id = q.get('id')
-    if (id === null) return { kind: 'processor', address: processor }
-    if (!/^\d{1,10}$/.test(id) || Number(id) < 1) return 'id must be a positive circuit id'
-    return { kind: 'circuit', processor, id: Number(id) }
-  }
-  if (netlistId) {
-    if (!HASH.test(netlistId)) return 'netlistId must be a 32-byte hex hash'
-    const fpHash = q.get('fpHash')
-    if (fpHash !== null && !HASH.test(fpHash)) return 'fpHash must be a 32-byte hex hash'
-    const cost = q.get('cost')
-    if (cost !== null && !/^\d{1,15}$/.test(cost)) return 'cost must be a non-negative integer'
-    return { kind: 'netlist', netlistId, ...(fpHash ? { fpHash } : {}), ...(cost ? { cost: Number(cost) } : {}) }
-  }
-  return 'give name, processor (and optionally id) or netlistId'
-}
-
 export function GET(req: Request): NextResponse {
-  const subject = parse(new URL(req.url).searchParams)
+  const subject = parseSubject(new URL(req.url).searchParams)
   if (typeof subject === 'string') return NextResponse.json({ ok: false, error: subject }, { status: 400 })
   try {
     return NextResponse.json({ ok: true, verdict: check(indexDb(), subject) })
