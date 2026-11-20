@@ -5,6 +5,7 @@ import { Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
 import { LEVEL_TEXT } from '@/components/VerdictView'
 import { pathFor, verdictOrReason } from '@/lib/public-verdict'
 import { netlistCircuits, netlistInfo, PAGE_SIZE, pageParam } from '@/lib/records'
+import { pageMeta } from '@/lib/share'
 import { parseSubject } from '@/lib/subject'
 
 export const dynamic = 'force-dynamic'
@@ -26,11 +27,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!d) return {}
   const title = `Netlist ${short(d.subject.netlistId)}`
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
-  return {
-    title: `${title}: ${LEVEL_TEXT[d.verdict.level]} · Zhen`,
-    description: d.verdict.findings.map((f) => f.title).join('. ').slice(0, 200),
-    alternates: { canonical: pathFor(d.subject) },
-  }
+  return pageMeta(`${title}: ${LEVEL_TEXT[d.verdict.level]}`, d.verdict.findings.map((f) => f.title).join('. ').slice(0, 200), pathFor(d.subject))
 }
 
 export default async function NetlistPage({ params, searchParams }: { params: Params; searchParams: Search }) {

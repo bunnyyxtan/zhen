@@ -5,6 +5,7 @@ import { Addr, Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
 import { LEVEL_TEXT } from '@/components/VerdictView'
 import { pathFor, verdictOrReason } from '@/lib/public-verdict'
 import { PAGE_SIZE, pageParam, processorCircuits, processorInfo } from '@/lib/records'
+import { pageMeta } from '@/lib/share'
 import { parseSubject } from '@/lib/subject'
 
 export const dynamic = 'force-dynamic'
@@ -24,13 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!d) return {}
   const title = d.p?.name || 'Processor'
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
-  const description = d.verdict.findings.map((f) => f.title).join('. ').slice(0, 200)
-  return {
-    title: `${title} processor: ${LEVEL_TEXT[d.verdict.level]} · Zhen`,
-    description,
-    alternates: { canonical: pathFor(d.subject) },
-    openGraph: { title: `${title} processor: ${LEVEL_TEXT[d.verdict.level]}`, description },
-  }
+  return pageMeta(`${title} processor: ${LEVEL_TEXT[d.verdict.level]}`, d.verdict.findings.map((f) => f.title).join('. ').slice(0, 200), pathFor(d.subject))
 }
 
 export default async function ProcessorPage({ params, searchParams }: { params: Params; searchParams: Search }) {

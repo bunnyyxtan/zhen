@@ -4,7 +4,8 @@ import { cache } from 'react'
 import { Addr, VerdictPage } from '@/components/VerdictPage'
 import { LEVEL_TEXT } from '@/components/VerdictView'
 import { pathFor, verdictOrReason } from '@/lib/public-verdict'
-import { circuitInfo, processorInfo } from '@/lib/records'
+import { circuitInfo, holdersAsOf, processorInfo } from '@/lib/records'
+import { pageMeta } from '@/lib/share'
 import { parseSubject } from '@/lib/subject'
 
 export const dynamic = 'force-dynamic'
@@ -28,13 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!d) return {}
   const title = label(d.p?.name, d.subject.id)
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
-  const description = d.verdict.findings.map((f) => f.title).join('. ').slice(0, 200)
-  return {
-    title: `${title}: ${LEVEL_TEXT[d.verdict.level]} · Zhen`,
-    description,
-    alternates: { canonical: pathFor(d.subject) },
-    openGraph: { title: `${title}: ${LEVEL_TEXT[d.verdict.level]}`, description },
-  }
+  return pageMeta(`${title}: ${LEVEL_TEXT[d.verdict.level]}`, d.verdict.findings.map((f) => f.title).join('. ').slice(0, 200), pathFor(d.subject))
 }
 
 export default async function CircuitPage({ params }: { params: Params }) {
@@ -45,6 +40,7 @@ export default async function CircuitPage({ params }: { params: Params }) {
   const { subject, p, c } = d
   const name = label(p?.name, subject.id)
   const procHref = pathFor({ kind: 'processor', address: subject.processor })
+  const asOf = holdersAsOf()
 
   return (
     <VerdictPage
@@ -55,7 +51,17 @@ export default async function CircuitPage({ params }: { params: Params }) {
       apiHref={`/api/v1/check?processor=${subject.processor}&id=${subject.id}`}
       facts={[
         { label: 'Processor', value: <Addr value={subject.processor} href={procHref} /> },
-        { label: 'Holder', value: c?.owner ? <Addr value={c.owner} /> : 'Unknown' },
+        {
+          label: 'Holder',
+          value: c?.owner ? (
+            <>
+              <Addr value={c.owner} />
+              {asOf ? <span className="vp__note"> at block {asOf.toLocaleString('en-US')}</span> : null}
+            </>
+          ) : (
+            'Unknown'
+          ),
+        },
         {
           label: 'Netlist',
           value: c?.netlistId ? <Addr value={c.netlistId} href={pathFor({ kind: 'netlist', netlistId: c.netlistId })} /> : 'Not read',
