@@ -38,7 +38,7 @@ export default function OverviewPage() {
         </span>
       </header>
 
-      <section className="panel-app heat" aria-labelledby="heat-h">
+      <section className="panel-app heatmap" aria-labelledby="heat-h">
         <div className="heat__copy">
           <h2 id="heat-h" className="eyebrow">
             Shared netlists, by processor
