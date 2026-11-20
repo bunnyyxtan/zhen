@@ -43,7 +43,6 @@ function siteText(): string[] {
     'apps/web/app/(app)/pod/[task]/page.tsx',
     'apps/web/components/VerdictView.tsx',
     'apps/web/components/CaseBrowser.tsx',
-    'apps/web/components/CheckBox.tsx',
     'apps/web/components/SiteChrome.tsx',
     'apps/web/components/AppShell.tsx',
     'apps/web/components/SideNav.tsx',
