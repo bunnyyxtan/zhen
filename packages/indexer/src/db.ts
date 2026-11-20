@@ -76,6 +76,21 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (netlist_id, task_id)
   );
   `,
+  `
+  -- Circuit mints and transfers and factory events, from meta 'logs_from' (where holders were last read by sync) on.
+  -- Filled by scanLogs, resumable from meta 'logs_block'.
+  CREATE TABLE transfers (
+    processor TEXT NOT NULL, id INTEGER NOT NULL, from_addr TEXT NOT NULL, to_addr TEXT NOT NULL,
+    block INTEGER NOT NULL, tx TEXT NOT NULL, log_index INTEGER NOT NULL,
+    PRIMARY KEY (tx, log_index)
+  );
+  CREATE INDEX transfers_circuit ON transfers(processor, id, block);
+
+  CREATE TABLE factory_logs (
+    block INTEGER NOT NULL, tx TEXT NOT NULL, log_index INTEGER NOT NULL, topics TEXT NOT NULL, data TEXT NOT NULL,
+    PRIMARY KEY (tx, log_index)
+  );
+  `,
 ]
 
 export interface ProcessorRow {

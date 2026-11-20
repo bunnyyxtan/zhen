@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// zhen-index sync | stats | taper <processor> <id>
+// zhen-index sync | logs | creators | stats | taper <processor> <id>
 // Options: --db <path> (default data/zhen.db), --rpc <url> (default ZHEN_RPC or rpc.xlayer.tech),
 //          --only <addr,addr>, --no-fabx
 
@@ -7,8 +7,9 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
-import { firstTaper } from './attribution.js'
+import { firstTaper, processorCreator } from './attribution.js'
 import { getMeta, openDb } from './db.js'
+import { applyHolders, scanLogs } from './logscan.js'
 import { JsonRpc } from './rpc.js'
 import { sync } from './sync.js'
 import { TapeOutReader } from './tapeout.js'
@@ -36,7 +37,43 @@ async function main(): Promise<void> {
   const rpc = new JsonRpc({ url: values.rpc })
   const head = (): Promise<number> => rpc.call<string>('eth_blockNumber', []).then((h) => Number(BigInt(h)))
 
-  if (command === 'sync') {
+  if (command === 'logs') {
+    // Transfers and factory logs from where holders were last read (see scanLogs) to head, resumable; run `logs` again
+    // later to extend it to the new head.
+    // Several clients in parallel, split across two public providers so neither rate limit is hit: one 426-address log
+    // query takes 0.15 to 0.4 s, so a single serialized client needs hours for the full history.
+    const urls = [values.rpc, 'https://xlayerrpc.okx.com']
+    const workers = Array.from({ length: 3 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 400, maxRetries: 20 }))
+    const report = await scanLogs(db, workers, { to: await head(), log })
+    const holdersUpdated = applyHolders(db)
+    process.stdout.write(`${JSON.stringify({ ...report, holdersUpdated }, null, 2)}\n`)
+  } else if (command === 'creators') {
+    // Deployer of every processor still missing one: eth_getCode binary search for the creation block, then that
+    // block's logs and tx sender (about 28 calls each, cached on the row). Three workers across two providers.
+    const urls = [values.rpc, 'https://xlayerrpc.okx.com']
+    const workers = Array.from({ length: 3 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 400, maxRetries: 20 }))
+    const missing = (db.prepare('SELECT address FROM processors WHERE creator IS NULL').all() as { address: string }[]).map((r) => r.address)
+    const h = await head()
+    let next = 0
+    let filled = 0
+    let failed = 0
+    await Promise.all(
+      workers.map(async (w) => {
+        while (next < missing.length) {
+          const p = missing[next++]!
+          try {
+            if (await processorCreator(db, w, p, h)) filled++
+            else failed++
+          } catch (e) {
+            failed++
+            log(`creator ${p}: ${e instanceof Error ? e.message : String(e)}`)
+          }
+          if ((filled + failed) % 25 === 0) log(`creators: ${filled + failed}/${missing.length}`)
+        }
+      }),
+    )
+    log(`creators: ${filled} filled, ${failed} not found, of ${missing.length} missing`)
+  } else if (command === 'sync') {
     const reader = new TapeOutReader(rpc, await head())
     const only = values.only?.split(',').map((a) => a.trim().toLowerCase())
     const report = await sync({ db, reader, log, ...(only ? { only } : {}), fabx: !values['no-fabx'] })

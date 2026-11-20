@@ -21,3 +21,5 @@ export { KNOWN_PROCESSORS, NotIndexedError, check, checkCircuit, checkNetlist, c
 export type { Finding, Level, Severity, Subject, Verdict } from './verdict.js'
 export { fetchMinerRecords, fetchTasks } from './fabx.js'
 export type { FabxMinerRecord, FabxTask } from './fabx.js'
+export { FACTORY_CREATED_BLOCK, applyHolders, scanLogs } from './logscan.js'
+export type { ScanReport } from './logscan.js'
