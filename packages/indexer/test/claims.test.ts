@@ -48,6 +48,7 @@ function siteText(): string[] {
     'apps/web/components/AppShell.tsx',
     'apps/web/components/SideNav.tsx',
     'apps/web/components/VerdictPage.tsx',
+    'apps/web/components/Viz.tsx',
     'apps/web/lib/public-verdict.ts',
     'apps/web/app/layout.tsx',
   ]

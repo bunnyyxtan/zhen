@@ -50,6 +50,16 @@ export function podTasks(): PodTaskRow[] {
   return rows.map(({ name, ...r }) => ({ ...r, ...split(name, r.id) }))
 }
 
+/** Costs of the designs that pass each task's vectors, cheapest first, keyed by task id. */
+export function podCostSpreads(): Map<number, number[]> {
+  const rows = indexDb()
+    .prepare('SELECT task_id AS t, cost FROM pod_designs WHERE passes = 1 AND cost IS NOT NULL ORDER BY task_id, cost')
+    .all() as { t: number; cost: number }[]
+  const out = new Map<number, number[]>()
+  for (const r of rows) out.set(r.t, [...(out.get(r.t) ?? []), r.cost])
+  return out
+}
+
 /** One task's designs, ranked as the verdict engine ranks them; undefined for unknown or unrankable tasks. */
 export function podBoard(taskId: number): { task: PodTaskRow; rows: BoardRow[] } | undefined {
   if (taskRow(indexDb(), taskId).degenerate) return undefined

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { podTasks } from '@/lib/pod'
+import { CostStrip } from '@/components/Viz'
+import { podCostSpreads, podTasks } from '@/lib/pod'
 import { pageMeta } from '@/lib/share'
 import { fmt } from '@/lib/stats'
 
@@ -13,6 +14,7 @@ export const metadata: Metadata = pageMeta(
 
 export default function PodTasksPage() {
   const tasks = podTasks().filter((t) => t.designs > 0)
+  const spreads = podCostSpreads()
   return (
     <>
       <header className="pg-head">
@@ -28,7 +30,6 @@ export default function PodTasksPage() {
           <thead>
             <tr>
               <th scope="col">Task</th>
-              <th scope="col">Kind</th>
               <th scope="col" className="num">
                 In / out
               </th>
@@ -41,6 +42,7 @@ export default function PodTasksPage() {
               <th scope="col" className="num">
                 Lowest cost
               </th>
+              <th scope="col">Cost spread (log)</th>
               <th scope="col" className="num">
                 Circuits mined
               </th>
@@ -51,15 +53,20 @@ export default function PodTasksPage() {
               <tr key={t.id}>
                 <td>
                   <a href={`/pod/${t.id}`}>{t.code}</a>
-                  {t.title ? <span className="tbl__sub">{t.title}</span> : null}
+                  <span className="tbl__sub">
+                    {t.kind === 'comb' ? 'Combinational' : t.kind === 'seq' ? 'Sequential' : t.kind}
+                    {t.title ? ` · ${t.title}` : ''}
+                  </span>
                 </td>
-                <td>{t.kind === 'comb' ? 'Combinational' : t.kind === 'seq' ? 'Sequential' : t.kind}</td>
                 <td className="num">
                   {t.nIn} / {t.nOut}
                 </td>
                 <td className="num">{fmt(t.designs)}</td>
                 <td className="num">{fmt(t.passing)}</td>
                 <td className="num">{t.bestCost != null ? fmt(t.bestCost) : '—'}</td>
+                <td className="cs-cell">
+                  <CostStrip costs={spreads.get(t.id) ?? []} />
+                </td>
                 <td className="num">{fmt(t.circuits)}</td>
               </tr>
             ))}

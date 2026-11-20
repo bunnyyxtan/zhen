@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { KNOWN_PROCESSORS } from '@zhen/indexer'
+import { CostLadder } from '@/components/Viz'
 import { podBoard } from '@/lib/pod'
 import type { DesignStatus } from '@/lib/pod'
 import { pathFor } from '@/lib/public-verdict'
@@ -74,6 +75,18 @@ export default async function PodTaskPage({ params }: { params: Params }) {
           <p className="kpi__label">Circuits mined</p>
           <p className="kpi__value">{fmt(task.circuits)}</p>
         </div>
+      </section>
+
+      <section className="panel-app" aria-labelledby="ladder-h">
+        <header className="panel-app__head">
+          <h2 id="ladder-h">Cost ladder</h2>
+          <p>Every design that passes FabX’s vectors, on a log cost axis.</p>
+        </header>
+        <CostLadder
+          points={rows
+            .filter((r) => r.rank !== null && r.cost !== null)
+            .map((r) => ({ id: r.netlistId, cost: r.cost!, circuits: r.circuits, lead: r.status === 'leading', label: `Rank ${r.rank} · C ${fmt(r.cost!)} · ${fmt(r.circuits)} circuits` }))}
+        />
       </section>
 
       <section className="panel-app panel-app--flush" aria-label="Designs">

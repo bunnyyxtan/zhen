@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Pager } from '@/components/VerdictPage'
-import { PROCESSOR_SORTS, processorList } from '@/lib/explore'
+import { Bar, HeatCells } from '@/components/Viz'
+import { heatStep, PROCESSOR_SORTS, processorList } from '@/lib/explore'
 import type { ProcessorSort } from '@/lib/explore'
 import { pathFor } from '@/lib/public-verdict'
 import { pageParam } from '@/lib/records'
@@ -29,6 +30,7 @@ export default async function ProcessorsPage({ searchParams }: { searchParams: S
   const sort: ProcessorSort = (PROCESSOR_SORTS as readonly string[]).includes(sortRaw) ? (sortRaw as ProcessorSort) : 'circuits'
   const page = pageParam(sp.page)
   const { rows, total } = processorList(q, sort, page, SIZE)
+  const maxCircuits = Math.max(1, ...rows.map((r) => r.circuits))
   const base = `/p?${new URLSearchParams({ ...(q ? { q } : {}), sort }).toString()}`
 
   return (
@@ -73,6 +75,7 @@ export default async function ProcessorsPage({ searchParams }: { searchParams: S
                 <th scope="col" className="num">
                   Circuits
                 </th>
+                <th scope="col">Shared netlists</th>
                 <th scope="col">Deployer</th>
                 <th scope="col" className="num">
                   Created at block
@@ -88,7 +91,18 @@ export default async function ProcessorsPage({ searchParams }: { searchParams: S
                     <span className="tbl__sub">Index {r.idx}</span>
                   </td>
                   <td className="mono">{short(r.address)}</td>
-                  <td className="num">{fmt(r.circuits)}</td>
+                  <td className="num">
+                    <span className="num-bar">
+                      {fmt(r.circuits)}
+                      <Bar value={Math.log10(r.circuits + 1)} max={Math.log10(maxCircuits + 1)} />
+                    </span>
+                  </td>
+                  <td>
+                    <span className="heat-cell">
+                      <HeatCells step={heatStep(r.circuits, r.shared)} />
+                      <span className="muted">{r.circuits ? `${Math.round((r.shared / r.circuits) * 100)}%` : '—'}</span>
+                    </span>
+                  </td>
                   <td className="mono">{r.creator ? short(r.creator) : '—'}</td>
                   <td className="num">{r.createdBlock != null ? fmt(r.createdBlock) : '—'}</td>
                   <td>{r.namesakes > 0 ? <span className="tag">With {r.namesakes} more</span> : <span className="muted">No</span>}</td>
