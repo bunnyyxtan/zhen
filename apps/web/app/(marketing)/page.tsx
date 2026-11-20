@@ -1,6 +1,6 @@
 import { CaseBrowser } from '@/components/CaseBrowser'
-import { CheckBox, EXAMPLES } from '@/components/CheckBox'
 import { KitScripts } from '@/components/KitScripts'
+import { VerdictView } from '@/components/VerdictView'
 import { Arrow, Footer, MAIN, Nav } from '@/components/SiteChrome'
 import { cases, panels } from '@/lib/showcase'
 import { fmt, indexStats } from '@/lib/stats'
@@ -42,7 +42,24 @@ export default function Home() {
                 </div>
               </div>
               <div className="hero__window" data-visual="">
-                <CheckBox examples={EXAMPLES} value={first.query} verdict={first.verdict} />
+                <div className="ui ui-zhen ck ck--preview" role="figure" aria-label={`A Zhen verdict for ${first.name}, as the app shows it`}>
+                  <div className="ck__bar">
+                    <span className="ui-dots" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className="ck__crumb">
+                      Zhen <i>/</i> Check <i>/</i> <b>{first.name}</b>
+                    </span>
+                    <a className="ck__open" href={first.href}>
+                      Open in the app
+                    </a>
+                  </div>
+                  <div className="ck__result">
+                    <VerdictView verdict={first.verdict} />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
