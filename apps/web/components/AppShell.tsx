@@ -55,27 +55,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </form>
         <SideNav />
         <div className="as__status">
-          <p className="as__status-h">
-            <i aria-hidden="true" />
-            Index
+          <p>
+            Snapshot at block <span className="mono">{fmt(s.block)}</span>
           </p>
-          <dl>
-            <div>
-              <dt>Block</dt>
-              <dd>{fmt(s.block)}</dd>
-            </div>
-            <div>
-              <dt>Processors</dt>
-              <dd>{fmt(s.processors)}</dd>
-            </div>
-            <div>
-              <dt>Circuits</dt>
-              <dd>{fmt(s.circuits)}</dd>
-            </div>
-          </dl>
-          <a className="as__about" href="/">
-            About Zhen
-          </a>
+          <p>
+            {fmt(s.processors)} processors, {fmt(s.circuits)} circuits
+          </p>
+          <a href="/">About Zhen</a>
         </div>
       </aside>
       <label htmlFor="as-menu" className="as__scrim" aria-hidden="true" />
