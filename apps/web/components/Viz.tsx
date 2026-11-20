@@ -3,15 +3,26 @@
 
 import { heatStep } from '@/lib/explore'
 import type { HeatCell } from '@/lib/explore'
+import { localize, pick } from '@/lib/lang'
+import type { Lang } from '@/lib/lang'
 
 const fmt = (n: number): string => n.toLocaleString('en-US')
 
-export const HEAT_LABEL = ['No circuits', 'No shared netlists', 'Under a quarter shared', 'Under half shared', 'Under four fifths shared', 'Four fifths or more shared'] as const
+const HEAT_LABEL: readonly (readonly [string, string])[] = [
+  ['No circuits', '没有电路'],
+  ['No shared netlists', '没有共用网表'],
+  ['Under a quarter shared', '共用不到四分之一'],
+  ['Under half shared', '共用不到一半'],
+  ['Under four fifths shared', '共用不到五分之四'],
+  ['Four fifths or more shared', '共用五分之四以上'],
+]
+
+export const heatLabel = (step: number, lang: Lang): string => (HEAT_LABEL[step] ? pick(lang)(...HEAT_LABEL[step]) : '')
 
 /** Five cells filled up to `step` (0 to 5), the heat meter used in tables. */
-export function HeatCells({ step, label }: { step: number; label?: string }) {
+export function HeatCells({ step, lang }: { step: number; lang: Lang }) {
   return (
-    <span className="hc" data-h={step} role="img" aria-label={label ?? HEAT_LABEL[step] ?? ''}>
+    <span className="hc" data-h={step} role="img" aria-label={heatLabel(step, lang)}>
       {[1, 2, 3, 4, 5].map((i) => (
         <i key={i} data-on={i <= step || undefined} />
       ))}
@@ -20,24 +31,25 @@ export function HeatCells({ step, label }: { step: number; label?: string }) {
 }
 
 /** Every processor as one cell, largest first, coloured by the heat step of its shared netlists. */
-export function HeatField({ cells }: { cells: readonly HeatCell[] }) {
+export function HeatField({ cells, lang }: { cells: readonly HeatCell[]; lang: Lang }) {
+  const t = pick(lang)
   const counts = [0, 0, 0, 0, 0, 0]
   for (const c of cells) counts[heatStep(c.circuits, c.shared)]! += 1
   return (
     <div className="hf">
-      <div className="hf__grid" role="list" aria-label="Processors by circuits, coloured by shared netlists">
+      <div className="hf__grid" role="list" aria-label={t('Processors by circuits, coloured by shared netlists', '按电路数排列的处理器，颜色表示共用网表的比例')}>
         {cells.map((c) => {
           const h = heatStep(c.circuits, c.shared)
           const pct = c.circuits ? Math.round((c.shared / c.circuits) * 100) : 0
-          const tip = `${c.name || 'Unnamed processor'} · ${fmt(c.circuits)} circuits${c.circuits ? ` · ${pct}% share a netlist` : ''}`
-          return <a key={c.address} role="listitem" className="hf__cell" data-h={h} href={`/p/${c.address}`} title={tip} aria-label={tip} />
+          const tip = `${c.name || t('Unnamed processor', '未命名处理器')} · ${fmt(c.circuits)} ${t('circuits', '个电路')}${c.circuits ? ` · ${pct}% ${t('share a netlist', '共用网表')}` : ''}`
+          return <a key={c.address} role="listitem" className="hf__cell" data-h={h} href={localize(lang, `/p/${c.address}`)} title={tip} aria-label={tip} />
         })}
       </div>
-      <ul className="hf__legend" aria-label="Legend">
+      <ul className="hf__legend" aria-label={t('Legend', '图例')}>
         {[5, 4, 3, 2, 1, 0].map((h) => (
           <li key={h}>
             <i className="hf__cell" data-h={h} aria-hidden="true" />
-            <span>{HEAT_LABEL[h]}</span>
+            <span>{heatLabel(h, lang)}</span>
             <b>{fmt(counts[h] ?? 0)}</b>
           </li>
         ))}
@@ -59,13 +71,14 @@ export function Bar({ value, max, hot = false }: { value: number; max: number; h
 const log = (x: number): number => Math.log10(Math.max(1, x))
 
 /** A task's passing designs on a log cost axis, the cheapest (the leader) in the accent. */
-export function CostStrip({ costs }: { costs: readonly number[] }) {
+export function CostStrip({ costs, lang }: { costs: readonly number[]; lang: Lang }) {
+  const t = pick(lang)
   if (costs.length === 0) return <span className="muted">—</span>
   const lo = log(costs[0]!)
   const hi = log(costs[costs.length - 1]!)
   const x = (c: number): number => (hi === lo ? 50 : 4 + ((log(c) - lo) / (hi - lo)) * 92)
   return (
-    <svg className="cs" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label={`${costs.length} passing designs, cost ${fmt(costs[0]!)} to ${fmt(costs[costs.length - 1]!)}`}>
+    <svg className="cs" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label={t(`${costs.length} passing designs, cost ${fmt(costs[0]!)} to ${fmt(costs[costs.length - 1]!)}`, `${costs.length} 个通过的设计，成本 ${fmt(costs[0]!)} 到 ${fmt(costs[costs.length - 1]!)}`)}>
       <line x1="2" x2="98" y1="6" y2="6" />
       {costs.slice(1).map((c, i) => (
         <circle key={i} cx={x(c)} cy="6" r="2" />
@@ -87,7 +100,8 @@ export interface LadderPoint {
  * Every passing design of a task on one log cost axis. Dot area is the circuits carrying the design; the leading
  * revealed design is the accent. Lower cost is to the left, where the task bonus is.
  */
-export function CostLadder({ points }: { points: readonly LadderPoint[] }) {
+export function CostLadder({ points, lang }: { points: readonly LadderPoint[]; lang: Lang }) {
+  const t = pick(lang)
   if (points.length === 0) return null
   const W = 1000
   const H = 196
@@ -114,7 +128,7 @@ export function CostLadder({ points }: { points: readonly LadderPoint[] }) {
   const most = placed.reduce((m, p) => (p.circuits > m.circuits ? p : m), placed[0]!)
   return (
     <figure className="ladder">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${points.length} passing designs by cost${lead ? `, leader at cost ${fmt(lead.cost)}` : ''}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t(`${points.length} passing designs by cost${lead ? `, leader at cost ${fmt(lead.cost)}` : ''}`, `${points.length} 个通过的设计，按成本排列${lead ? `，领先者成本 ${fmt(lead.cost)}` : ''}`)}>
         <defs>
           <linearGradient id="ladder-heat" x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor="#ff5b32" stopOpacity=".16" />
@@ -139,21 +153,21 @@ export function CostLadder({ points }: { points: readonly LadderPoint[] }) {
           <g className="ladder__lead">
             <line x1={lead.px} x2={lead.px} y1="22" y2="34" />
             <text x={lead.px} y="16" textAnchor={lead.px > W / 2 ? 'end' : 'start'}>
-              Leading revealed design · C {fmt(lead.cost)}
+              {t('Leading revealed design', '已公开设计中的领先者')} · C {fmt(lead.cost)}
             </text>
           </g>
         ) : null}
         {most && !most.lead && most.circuits > 1 ? (
           <g className="ladder__most">
             <text x={most.px} y={most.py + r(most.circuits) + 16} textAnchor="middle">
-              {fmt(most.circuits)} circuits carry this design · C {fmt(most.cost)}
+              {t(`${fmt(most.circuits)} circuits carry this design`, `${fmt(most.circuits)} 个电路用这个设计`)} · C {fmt(most.cost)}
             </text>
           </g>
         ) : null}
       </svg>
       <figcaption>
-        <span>Lower cost earns the bonus</span>
-        <span>Dot size: circuits carrying the design</span>
+        <span>{t('Lower cost earns the bonus', '成本越低越能拿到奖励')}</span>
+        <span>{t('Dot size: circuits carrying the design', '圆点大小：用这个设计的电路数')}</span>
       </figcaption>
     </figure>
   )

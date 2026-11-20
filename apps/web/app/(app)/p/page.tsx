@@ -3,6 +3,7 @@ import { Pager } from '@/components/VerdictPage'
 import { Bar, HeatCells } from '@/components/Viz'
 import { heatStep, PROCESSOR_SORTS, processorList } from '@/lib/explore'
 import type { ProcessorSort } from '@/lib/explore'
+import { i18n } from '@/lib/i18n'
 import { pathFor } from '@/lib/public-verdict'
 import { pageParam } from '@/lib/records'
 import { pageMeta } from '@/lib/share'
@@ -10,20 +11,33 @@ import { fmt } from '@/lib/stats'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = pageMeta(
-  'TapeOut processors on X Layer',
-  'Every processor deployed through the TapeOut factory: its circuits, its deployer and the other processors that use its name.',
-  '/p',
-)
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang, t } = await i18n()
+  return pageMeta(
+    t('TapeOut processors on X Layer', 'X Layer 上的 TapeOut 处理器'),
+    t(
+      'Every processor deployed through the TapeOut factory: its circuits, its deployer and the other processors that use its name.',
+      '通过 TapeOut 工厂部署的每个处理器：它的电路、部署者，以及使用同一名称的其他处理器。',
+    ),
+    '/p',
+    lang,
+  )
+}
 
 const SIZE = 50
-const SORT_LABEL: Record<ProcessorSort, string> = { circuits: 'Most circuits', newest: 'Newest', oldest: 'Oldest', name: 'Name' }
+const SORT_LABEL: Record<ProcessorSort, readonly [string, string]> = {
+  circuits: ['Most circuits', '电路最多'],
+  newest: ['Newest', '最新'],
+  oldest: ['Oldest', '最早'],
+  name: ['Name', '名称'],
+}
 const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
 
 type Search = Promise<Record<string, string | string[] | undefined>>
 const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? v[0] : v) ?? ''
 
 export default async function ProcessorsPage({ searchParams }: { searchParams: Search }) {
+  const { lang, t, l } = await i18n()
   const sp = await searchParams
   const q = one(sp.q).slice(0, 80)
   const sortRaw = one(sp.sort)
@@ -36,59 +50,64 @@ export default async function ProcessorsPage({ searchParams }: { searchParams: S
   return (
     <>
       <header className="pg-head">
-        <h1>Processors</h1>
-        <p>Every processor deployed through the TapeOut factory. A name shared with other processors is worth checking against its deployer.</p>
+        <h1>{t('Processors', '处理器')}</h1>
+        <p>
+          {t(
+            'Every processor deployed through the TapeOut factory. A name shared with other processors is worth checking against its deployer.',
+            '通过 TapeOut 工厂部署的每个处理器。如果名称和其他处理器相同，值得核对一下部署者。',
+          )}
+        </p>
       </header>
 
-      <form className="toolbar" action="/p" method="get" role="search">
+      <form className="toolbar" action={l('/p')} method="get" role="search">
         <label htmlFor="p-q" className="sr-only">
-          Filter by name or address
+          {t('Filter by name or address', '按名称或地址筛选')}
         </label>
-        <input id="p-q" name="q" defaultValue={q} placeholder="Filter by name or 0x address" autoComplete="off" spellCheck={false} />
+        <input id="p-q" name="q" defaultValue={q} placeholder={t('Filter by name or 0x address', '按名称或 0x 地址筛选')} autoComplete="off" spellCheck={false} />
         <label htmlFor="p-sort" className="sr-only">
-          Sort
+          {t('Sort', '排序')}
         </label>
         <select id="p-sort" name="sort" defaultValue={sort}>
           {PROCESSOR_SORTS.map((k) => (
             <option key={k} value={k}>
-              {SORT_LABEL[k]}
+              {t(...SORT_LABEL[k])}
             </option>
           ))}
         </select>
         <button type="submit" className="btn btn--secondary">
-          Apply
+          {t('Apply', '应用')}
         </button>
         <span className="toolbar__count" aria-live="polite">
-          {fmt(total)} {total === 1 ? 'processor' : 'processors'}
+          {t(`${fmt(total)} ${total === 1 ? 'processor' : 'processors'}`, `${fmt(total)} 个处理器`)}
         </span>
       </form>
 
-      <section className="panel-app panel-app--flush" aria-label="Processors">
+      <section className="panel-app panel-app--flush" aria-label={t('Processors', '处理器')}>
         {rows.length === 0 ? (
-          <p className="empty">No processor matches “{q}”.</p>
+          <p className="empty">{t(`No processor matches “${q}”.`, `没有处理器匹配“${q}”。`)}</p>
         ) : (
           <table className="tbl tbl--dir">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Address</th>
+                <th scope="col">{t('Name', '名称')}</th>
+                <th scope="col">{t('Address', '地址')}</th>
                 <th scope="col" className="num">
-                  Circuits
+                  {t('Circuits', '电路')}
                 </th>
-                <th scope="col">Shared netlists</th>
-                <th scope="col">Deployer</th>
+                <th scope="col">{t('Shared netlists', '共用网表')}</th>
+                <th scope="col">{t('Deployer', '部署者')}</th>
                 <th scope="col" className="num">
-                  Created at block
+                  {t('Created at block', '创建区块')}
                 </th>
-                <th scope="col">Name shared</th>
+                <th scope="col">{t('Name shared', '名称重复')}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.address}>
                   <td>
-                    <a href={pathFor({ kind: 'processor', address: r.address })}>{r.name || 'Unnamed processor'}</a>
-                    <span className="tbl__sub">Index {r.idx}</span>
+                    <a href={l(pathFor({ kind: 'processor', address: r.address }))}>{r.name || t('Unnamed processor', '未命名处理器')}</a>
+                    <span className="tbl__sub">{t('Index', '编号')} {r.idx}</span>
                   </td>
                   <td className="mono">{short(r.address)}</td>
                   <td className="num">
@@ -99,20 +118,20 @@ export default async function ProcessorsPage({ searchParams }: { searchParams: S
                   </td>
                   <td>
                     <span className="heat-cell">
-                      <HeatCells step={heatStep(r.circuits, r.shared)} />
+                      <HeatCells step={heatStep(r.circuits, r.shared)} lang={lang} />
                       <span className="muted">{r.circuits ? `${Math.round((r.shared / r.circuits) * 100)}%` : '—'}</span>
                     </span>
                   </td>
                   <td className="mono">{r.creator ? short(r.creator) : '—'}</td>
                   <td className="num">{r.createdBlock != null ? fmt(r.createdBlock) : '—'}</td>
-                  <td>{r.namesakes > 0 ? <span className="tag">With {r.namesakes} more</span> : <span className="muted">No</span>}</td>
+                  <td>{r.namesakes > 0 ? <span className="tag">{t(`With ${r.namesakes} more`, `另有 ${r.namesakes} 个`)}</span> : <span className="muted">{t('No', '否')}</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </section>
-      <Pager base={base} page={page} total={total} size={SIZE} />
+      <Pager base={base} page={page} total={total} size={SIZE} lang={lang} />
     </>
   )
 }

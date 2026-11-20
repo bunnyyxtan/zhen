@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { i18n } from '@/lib/i18n'
 import { fmt, indexStats } from '@/lib/stats'
+import { LangSwitch } from './LangSwitch'
 import { SideNav } from './SideNav'
 
 function SearchIcon() {
@@ -11,9 +13,9 @@ function SearchIcon() {
   )
 }
 
-function Brand() {
+function Brand({ href }: { href: string }) {
   return (
-    <a className="as__brand" href="/app">
+    <a className="as__brand" href={href}>
       <span className="mark" data-mark="arc" aria-hidden="true" />
       Zhen
     </a>
@@ -25,50 +27,55 @@ function Brand() {
  * status, beside the page. No marketing links: "About Zhen" is the only way back to the landing page. On narrow
  * screens the sidebar becomes a drawer opened by a checkbox, so it works without JavaScript.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export async function AppShell({ children }: { children: ReactNode }) {
+  const { lang, t, l, here } = await i18n()
   const s = indexStats()
   return (
     <div className="as">
       <a className="skip-link" href="#main">
-        Skip to content
+        {t('Skip to content', '跳到正文')}
       </a>
       <input type="checkbox" id="as-menu" className="as__toggle sr-only" aria-hidden="true" tabIndex={-1} />
       <header className="as__top">
-        <Brand />
+        <Brand href={l('/app')} />
         <label htmlFor="as-menu" className="as__burger">
-          <span className="sr-only">Menu</span>
+          <span className="sr-only">{t('Menu', '菜单')}</span>
           <svg viewBox="0 0 18 18" aria-hidden="true">
             <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
         </label>
       </header>
-      <aside className="as__side" aria-label="App">
+      <aside className="as__side" aria-label={t('App', '应用')}>
         <div className="as__head">
-          <Brand />
+          <Brand href={l('/app')} />
         </div>
-        <form className="as__search" action="/check" method="get" role="search">
+        <form className="as__search" action={l('/check')} method="get" role="search">
           <label htmlFor="as-q" className="sr-only">
-            Check a circuit, processor or netlist
+            {t('Check a circuit, processor or netlist', '检查电路、处理器或网表')}
           </label>
           <SearchIcon />
-          <input id="as-q" name="q" placeholder="Name, address or 0x…#id" autoComplete="off" spellCheck={false} required />
+          <input id="as-q" name="q" placeholder={t('Name, address or 0x…#id', '名称、地址或 0x…#编号')} autoComplete="off" spellCheck={false} required />
         </form>
-        <SideNav />
+        <SideNav lang={lang} />
         <div className="as__status">
           <p>
-            Snapshot at block <span className="mono">{fmt(s.block)}</span>
+            {t('Snapshot at block', '快照区块')} <span className="mono">{fmt(s.block)}</span>
           </p>
-          <p>
-            {fmt(s.processors)} processors, {fmt(s.circuits)} circuits
+          <p>{t(`${fmt(s.processors)} processors, ${fmt(s.circuits)} circuits`, `${fmt(s.processors)} 个处理器，${fmt(s.circuits)} 个电路`)}</p>
+          <p className="as__links">
+            <a href={l('/')}>{t('About Zhen', '关于 Zhen')}</a>
+            <LangSwitch lang={lang} here={here} />
           </p>
-          <a href="/">About Zhen</a>
         </div>
       </aside>
       <label htmlFor="as-menu" className="as__scrim" aria-hidden="true" />
       <main id="main" className="as__main vp">
         {children}
         <footer className="as__foot">
-          Read from the TapeOut factory and FabX PoD data on X Layer at block {fmt(s.block)}. Not affiliated with TapeOut or FabX.
+          {t(
+            `Read from the TapeOut factory and FabX PoD data on X Layer at block ${fmt(s.block)}. Not affiliated with TapeOut or FabX.`,
+            `数据读取自 X Layer 上的 TapeOut 工厂合约和 FabX PoD 数据，区块 ${fmt(s.block)}。与 TapeOut 和 FabX 无关联。`,
+          )}
         </footer>
       </main>
     </div>

@@ -2,10 +2,12 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import { Addr, VerdictPage } from '@/components/VerdictPage'
-import { LEVEL_TEXT } from '@/components/VerdictView'
+import { findingText, levelText } from '@/components/VerdictView'
+import { i18n } from '@/lib/i18n'
 import { pathFor, verdictOrReason } from '@/lib/public-verdict'
 import { circuitInfo, holdersAsOf, processorInfo } from '@/lib/records'
 import { pageMeta } from '@/lib/share'
+import type { T } from '@/lib/lang'
 import { parseSubject } from '@/lib/subject'
 
 export const dynamic = 'force-dynamic'
@@ -19,54 +21,57 @@ const load = cache((processor: string, id: string) => {
   return { subject, p, c: p ? circuitInfo(subject.processor, subject.id) : undefined, verdict: verdictOrReason(subject) }
 })
 
-function label(name: string | null | undefined, id: number): string {
-  return `${name || 'Unnamed processor'} #${id}`
+function label(name: string | null | undefined, id: number, t: T): string {
+  return `${name || t('Unnamed processor', '未命名处理器')} #${id}`
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { processor, id } = await params
+  const { lang, t } = await i18n()
   const d = load(processor, id)
   if (!d) return {}
-  const title = label(d.p?.name, d.subject.id)
+  const title = label(d.p?.name, d.subject.id, t)
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
-  return pageMeta(`${title}: ${LEVEL_TEXT[d.verdict.level]}`, d.verdict.findings.map((f) => f.title).join('. ').slice(0, 200), pathFor(d.subject))
+  return pageMeta(`${title}${t(': ', '：')}${levelText(d.verdict.level, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
 }
 
 export default async function CircuitPage({ params }: { params: Params }) {
   const { processor, id } = await params
+  const { lang, t, l } = await i18n()
   const d = load(processor, id)
   if (!d) notFound()
-  if (`/c/${processor}/${id}` !== pathFor(d.subject)) permanentRedirect(pathFor(d.subject))
+  if (`/c/${processor}/${id}` !== pathFor(d.subject)) permanentRedirect(l(pathFor(d.subject)))
   const { subject, p, c } = d
-  const name = label(p?.name, subject.id)
+  const name = label(p?.name, subject.id, t)
   const procHref = pathFor({ kind: 'processor', address: subject.processor })
   const asOf = holdersAsOf()
 
   return (
     <VerdictPage
-      crumbs={[{ label: 'Check', href: '/check' }, { label: p?.name || 'Processor', href: procHref }, { label: `#${subject.id}` }]}
+      crumbs={[{ label: t('Check', '检查'), href: '/check' }, { label: p?.name || t('Processor', '处理器'), href: procHref }, { label: `#${subject.id}` }]}
       title={name}
-      sub={p ? `TapeOut name ${subject.id}.2.${p.idx} on X Layer` : `Circuit ${subject.id} on X Layer`}
+      sub={p ? t(`TapeOut name ${subject.id}.2.${p.idx} on X Layer`, `X Layer 上的 TapeOut 名称 ${subject.id}.2.${p.idx}`) : t(`Circuit ${subject.id} on X Layer`, `X Layer 上的电路 ${subject.id}`)}
       verdict={d.verdict}
       apiHref={`/api/v1/check?processor=${subject.processor}&id=${subject.id}`}
+      lang={lang}
       facts={[
-        { label: 'Processor', value: <Addr value={subject.processor} href={procHref} /> },
+        { label: t('Processor', '处理器'), value: <Addr value={subject.processor} href={procHref} lang={lang} /> },
         {
-          label: 'Holder',
+          label: t('Holder', '持有者'),
           value: c?.owner ? (
             <>
-              <Addr value={c.owner} />
-              {asOf ? <span className="vp__note"> at block {asOf.toLocaleString('en-US')}</span> : null}
+              <Addr value={c.owner} lang={lang} />
+              {asOf ? <span className="vp__note"> {t('at block', '截至区块')} {asOf.toLocaleString('en-US')}</span> : null}
             </>
           ) : (
-            'Unknown'
+            t('Unknown', '未知')
           ),
         },
         {
-          label: 'Netlist',
-          value: c?.netlistId ? <Addr value={c.netlistId} href={pathFor({ kind: 'netlist', netlistId: c.netlistId })} /> : 'Not read',
+          label: t('Netlist', '网表'),
+          value: c?.netlistId ? <Addr value={c.netlistId} href={pathFor({ kind: 'netlist', netlistId: c.netlistId })} lang={lang} /> : t('Not read', '未读取'),
         },
-        { label: 'Gates', value: c?.gateCount != null ? c.gateCount.toLocaleString('en-US') : 'Unknown' },
+        { label: t('Gates', '门数'), value: c?.gateCount != null ? c.gateCount.toLocaleString('en-US') : t('Unknown', '未知') },
       ]}
     />
   )
