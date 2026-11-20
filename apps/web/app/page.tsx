@@ -1,75 +1,11 @@
 import { CaseBrowser } from '@/components/CaseBrowser'
-import { Checker } from '@/components/Checker'
-import type { Example } from '@/components/Checker'
+import { CheckBox, EXAMPLES } from '@/components/CheckBox'
 import { KitScripts } from '@/components/KitScripts'
+import { Arrow, Footer, MAIN, Nav } from '@/components/SiteChrome'
 import { cases, panels } from '@/lib/showcase'
 import { fmt, indexStats } from '@/lib/stats'
 
 export const dynamic = 'force-dynamic'
-
-const EXAMPLES: readonly Example[] = [
-  { label: 'A copied circuit', query: '1961.2.323' },
-  { label: 'A look-alike processor', query: '0x00586a4c37039acbfc6ac135cadd49367abf390a' },
-  { label: 'No public copy', query: '30.2.275' },
-]
-
-const MAIN = 'Check a circuit'
-
-function Arrow() {
-  return (
-    <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
-      <path className="m-arrow__stem" d="M1 6h8" />
-      <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
-    </svg>
-  )
-}
-
-function Logo() {
-  return (
-    <a className="nav__logo" href="#top">
-      <span className="mark" data-mark="arc" aria-hidden="true" />
-      Zhen
-    </a>
-  )
-}
-
-function Nav() {
-  const words = [
-    ['#cases', 'Cases'],
-    ['#checks', 'Checks'],
-    ['#api', 'API'],
-    ['#questions', 'Questions'],
-  ] as const
-  return (
-    <header className="nav nav--centre">
-      <div className="wrap nav__bar">
-        <a className="skip-link" href="#top">
-          Skip to content
-        </a>
-        <Logo />
-        <nav className="nav__links" aria-label="Main">
-          {words.map(([href, label]) => (
-            <div key={href} className="nav__item">
-              <a className="nav__link" href={href}>
-                {label}
-              </a>
-            </div>
-          ))}
-        </nav>
-        <div className="nav__actions">
-          <a className="btn btn--primary" href="#check">
-            {MAIN}
-          </a>
-        </div>
-        <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-        </button>
-      </div>
-    </header>
-  )
-}
 
 export default function Home() {
   const s = indexStats()
@@ -96,7 +32,7 @@ export default function Home() {
                   copy, a look-alike or a losing mining design.
                 </p>
                 <div className="btn-row">
-                  <a className="btn btn--primary" href="#check">
+                  <a className="btn btn--primary" href="/check">
                     {MAIN}
                     <Arrow />
                   </a>
@@ -106,7 +42,7 @@ export default function Home() {
                 </div>
               </div>
               <div className="hero__window" data-visual="">
-                <Checker examples={EXAMPLES} initial={first.verdict} initialQuery={first.query} />
+                <CheckBox examples={EXAMPLES} value={first.query} verdict={first.verdict} />
               </div>
             </div>
           </div>
@@ -349,83 +285,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="footer closing footer--statement" id="contact" aria-labelledby="close-h">
-        <div className="wrap">
-          <div className="closing__cta close--word">
-            <div className="section-head--split">
-              <div>
-                <h2 id="close-h">Check a circuit before you pay</h2>
-                <p className="t-lead">Free, with no wallet and no sign-up.</p>
-              </div>
-              <a className="btn btn--primary" href="#check">
-                {MAIN}
-                <Arrow />
-              </a>
-            </div>
-            <p className="close__word" aria-hidden="true">
-              zhen
-            </p>
-          </div>
-          <div className="closing__links">
-            <div className="grid">
-              <div className="span-4 stack-4">
-                <Logo />
-                <p className="footer__lede">Copy checks for TapeOut circuits on X Layer.</p>
-              </div>
-              <div className="span-2 footer__col">
-                <h3>Product</h3>
-                <ul>
-                  <li>
-                    <a href="#cases">Cases</a>
-                  </li>
-                  <li>
-                    <a href="#checks">Checks</a>
-                  </li>
-                  <li>
-                    <a href="#api">API</a>
-                  </li>
-                </ul>
-              </div>
-              <div className="span-2 footer__col">
-                <h3>Sources</h3>
-                <ul>
-                  <li>
-                    <a href="https://www.okx.com/web3/explorer/xlayer/address/0x1f09daefa827f02cbb40967cc91b259763760761" rel="noopener noreferrer">
-                      TapeOut factory
-                    </a>
-                  </li>
-                  <li>
-                    <a href="https://fabx.tech" rel="noopener noreferrer">
-                      FabX PoD
-                    </a>
-                  </li>
-                </ul>
-              </div>
-              <div className="span-2 footer__col">
-                <h3>Help</h3>
-                <ul>
-                  <li>
-                    <a href="#questions">Questions</a>
-                  </li>
-                </ul>
-              </div>
-              <div className="span-2 footer__col">
-                <h3>Event</h3>
-                <ul>
-                  <li>
-                    <a href="https://web3.okx.com/xlayer/build-x-series" rel="noopener noreferrer">
-                      TapeOut Accelerate
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </div>
-            <div className="footer__legal">
-              <span>&copy; 2026 Zhen. Not affiliated with TapeOut or FabX.</span>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer closing />
       <KitScripts />
     </>
   )

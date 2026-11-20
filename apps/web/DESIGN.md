@@ -31,7 +31,9 @@ Red orange, coral and peach fail as text on white smoke, so text is never set in
 
 ## Product rules
 
-- The home page is the tool. The hero window is the live checker; the case browser shows twelve real verdicts from the snapshot.
+- Zhen is an app, not a one-page demo. Every subject has its own server-rendered page that can be linked and shared: `/c/<processor>/<id>` (circuit), `/p/<processor>` (processor, with its circuits), `/n/<netlistId>` (netlist, with every circuit carrying it). `/check?q=` takes what a buyer pastes and redirects to that page; it works without JavaScript.
+- The home page explains and routes: the hero window is the check form over a real sample verdict, the case browser shows twelve real verdicts, each linking to its page.
+- Hidden findings are stripped on the server (`lib/public-verdict.ts`) for every page and the public API, never in the browser.
 - Results are real API data and show `checkedAtBlock`.
 - Never print "safe" or "don't pay". Levels read "Issues found", "Worth a closer look", "No issues found in these checks".
 - Name findings come from deployer evidence. Never claim which same-named processor is real beyond the known FabX processor.

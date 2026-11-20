@@ -1,10 +1,8 @@
 import 'server-only'
 import { check, KNOWN_PROCESSORS } from '@zhen/indexer'
-import type { Verdict } from '@zhen/indexer'
+import type { Subject, Verdict } from '@zhen/indexer'
 import { indexDb } from './index-db'
-
-/** GC-098 disclosure is pending with FabX; this finding stays out of every public view until then. */
-export const HIDDEN_CODES: ReadonlySet<string> = new Set(['POD_WEAK_VECTORS'])
+import { pathFor, publicCheck } from './public-verdict'
 
 export const POD = Object.keys(KNOWN_PROCESSORS)[0]!
 
@@ -12,6 +10,8 @@ export interface Case {
   readonly query: string
   readonly name: string
   readonly kind: string
+  /** Canonical verdict page for this case. */
+  readonly href: string
   readonly verdict: Verdict
 }
 
@@ -37,23 +37,26 @@ function processorByIdx(idx: number): { address: string; name: string } {
   return indexDb().prepare('SELECT address, name FROM processors WHERE idx = ?').get(idx) as { address: string; name: string }
 }
 
-function strip(v: Verdict): Verdict {
-  return { ...v, findings: v.findings.filter((f) => !HIDDEN_CODES.has(f.code)) }
-}
-
 let casesCache: Case[] | undefined
 
 export function cases(): Case[] {
   if (casesCache) return casesCache
   const db = indexDb()
+  const row = (query: string, kind: string, name: string, subject: Subject): Case => ({
+    query,
+    kind,
+    name,
+    href: pathFor(subject),
+    verdict: publicCheck(subject),
+  })
   casesCache = CASES.map(({ query, kind }) => {
     if (query.startsWith('0x')) {
       const p = db.prepare('SELECT name FROM processors WHERE address = ?').get(query) as { name: string }
-      return { query, kind, name: `${p.name} · ${short(query)}`, verdict: strip(check(db, { kind: 'processor', address: query })) }
+      return row(query, kind, `${p.name} · ${short(query)}`, { kind: 'processor', address: query })
     }
     const [id, , idx] = query.split('.').map(Number) as [number, number, number]
     const p = processorByIdx(idx)
-    return { query, kind, name: `${p.name} #${id}`, verdict: strip(check(db, { kind: 'circuit', processor: p.address, id })) }
+    return row(query, kind, `${p.name} #${id}`, { kind: 'circuit', processor: p.address, id })
   })
   return casesCache
 }

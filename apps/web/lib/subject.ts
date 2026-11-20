@@ -37,4 +37,19 @@ export function parseSubject(q: URLSearchParams): Subject | string {
   return 'give name, processor (and optionally id) or netlistId'
 }
 
-export const isAddress = (s: unknown): s is `0x${string}` => typeof s === 'string' && ADDRESS.test(s)
+/**
+ * What a buyer types into the check box: a TapeOut name (1961.2.323), a processor address, an address with a circuit
+ * id (0x… #1961, 0x…/1961 or 0x… 1961) or a netlist hash. Returns a Subject or a message saying what is accepted.
+ */
+export function parseQuery(raw: string): Subject | string {
+  const s = raw.trim()
+  const accepted = 'Paste a processor address, an address with a circuit id (0x… #1961), or a TapeOut name like 1961.2.323.'
+  if (!s) return accepted
+  if (/^\d{1,10}\.2\.\d{1,6}$/.test(s)) return parseSubject(new URLSearchParams({ name: s }))
+  const circuit = /^(0x[0-9a-fA-F]{40})\s*(?:[#/\s]\s*(\d{1,10}))?$/.exec(s)
+  if (circuit) return parseSubject(new URLSearchParams(circuit[2] ? { processor: circuit[1]!, id: circuit[2] } : { processor: circuit[1]! }))
+  if (HASH.test(s)) return parseSubject(new URLSearchParams({ netlistId: s }))
+  return accepted
+}
+
+export const isAddress =(s: unknown): s is `0x${string}` => typeof s === 'string' && ADDRESS.test(s)
