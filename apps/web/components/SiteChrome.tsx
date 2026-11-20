@@ -19,7 +19,6 @@ export function Logo() {
 }
 
 const LINKS = [
-  ['/check', 'Check'],
   ['/#cases', 'Cases'],
   ['/#checks', 'How it works'],
   ['/#api', 'API'],
@@ -43,8 +42,8 @@ export function Nav() {
           ))}
         </nav>
         <div className="nav__actions">
-          <a className="btn btn--primary" href="/check">
-            {MAIN}
+          <a className="btn btn--primary" href="/app">
+            Open app
           </a>
         </div>
         <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
@@ -61,8 +60,9 @@ const COLUMNS: readonly { title: string; links: readonly (readonly [string, stri
   {
     title: 'Product',
     links: [
-      ['/check', 'Check'],
-      ['/#cases', 'Cases'],
+      ['/app', 'Open the app'],
+      ['/check', 'Check a circuit'],
+      ['/p', 'Processors'],
       ['/#api', 'API'],
     ],
   },

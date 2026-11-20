@@ -32,6 +32,7 @@ Red orange, coral and peach fail as text on white smoke, so text is never set in
 ## Product rules
 
 - Zhen is an app, not a one-page demo. Every subject has its own server-rendered page that can be linked and shared: `/c/<processor>/<id>` (circuit), `/p/<processor>` (processor, with its circuits), `/n/<netlistId>` (netlist, with every circuit carrying it). `/check?q=` takes what a buyer pastes and redirects to that page; it works without JavaScript.
+- Landing and app are separate. The landing page (`app/(marketing)`) has the marketing nav: section anchors and one "Open app" button. The app (`app/(app)`, styles in `public/assets/app.css`) has its own sidebar frame: brand, a search that works from every page, the app's sections (Overview, Processors, Check) and the index block; "About Zhen" is its only link back. App pages are dense: tables, not card grids; no window chrome, no display-size headings. A section joins the sidebar only once it works.
 - The home page explains and routes: the hero window is the check form over a real sample verdict, the case browser shows twelve real verdicts, each linking to its page.
 - Hidden findings are stripped on the server (`lib/public-verdict.ts`) for every page and the public API, never in the browser.
 - Results are real API data and show `checkedAtBlock`.

@@ -30,7 +30,24 @@ function engineText(): string[] {
 
 /** User-facing copy on the site: JSX text and string literals in the page and components, comments removed. */
 function siteText(): string[] {
-  const files = ['apps/web/app/page.tsx', 'apps/web/components/VerdictView.tsx', 'apps/web/components/CaseBrowser.tsx', 'apps/web/components/CheckBox.tsx', 'apps/web/components/SiteChrome.tsx', 'apps/web/components/VerdictPage.tsx', 'apps/web/app/check/page.tsx', 'apps/web/app/c/[processor]/[id]/page.tsx', 'apps/web/app/p/[processor]/page.tsx', 'apps/web/app/n/[netlist]/page.tsx', 'apps/web/lib/public-verdict.ts', 'apps/web/app/layout.tsx']
+  const files = [
+    'apps/web/app/(marketing)/page.tsx',
+    'apps/web/app/(app)/app/page.tsx',
+    'apps/web/app/(app)/check/page.tsx',
+    'apps/web/app/(app)/p/page.tsx',
+    'apps/web/app/(app)/c/[processor]/[id]/page.tsx',
+    'apps/web/app/(app)/p/[processor]/page.tsx',
+    'apps/web/app/(app)/n/[netlist]/page.tsx',
+    'apps/web/components/VerdictView.tsx',
+    'apps/web/components/CaseBrowser.tsx',
+    'apps/web/components/CheckBox.tsx',
+    'apps/web/components/SiteChrome.tsx',
+    'apps/web/components/AppShell.tsx',
+    'apps/web/components/SideNav.tsx',
+    'apps/web/components/VerdictPage.tsx',
+    'apps/web/lib/public-verdict.ts',
+    'apps/web/app/layout.tsx',
+  ]
   return files.flatMap((f) =>
     read(f)
       .replace(/\/\*[\s\S]*?\*\//g, '')
