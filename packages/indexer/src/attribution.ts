@@ -62,11 +62,12 @@ export async function processorCreator(db: DatabaseSync, rpc: JsonRpc, processor
   return creator
 }
 
+/** One past the last circuit id at `block` (nextId() returns the last id minted; see TapeOutReader.nextIds). */
 async function nextIdAt(rpc: JsonRpc, processor: string, block: number): Promise<number> {
   try {
-    return Number(decodeUint(await rpc.call<string>('eth_call', [{ to: processor, data: SEL.nextId }, hexBlock(block)])))
+    return Number(decodeUint(await rpc.call<string>('eth_call', [{ to: processor, data: SEL.nextId }, hexBlock(block)]))) + 1
   } catch {
-    return 0 // not initialized yet at this block
+    return 1 // not initialized yet at this block: no circuits
   }
 }
 

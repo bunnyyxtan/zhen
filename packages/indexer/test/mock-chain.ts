@@ -100,7 +100,8 @@ export class MockChain {
     if (!p || p.createdAt > block) return { result: '0x' }
     const taped = this.circuitsAt(p, block)
     if (sel === SEL.name) return { result: `0x${dyn(new TextEncoder().encode(p.name))}` }
-    if (sel === SEL.nextId) return { result: `0x${w(taped.length + 1)}` }
+    // As on X Layer: nextId() is the last id minted (ids run 1..nextId), not the next free one.
+    if (sel === SEL.nextId) return { result: `0x${w(taped.length)}` }
     const c = taped[arg - 1]
     if (!c) return { error: REVERT }
     if (sel === SEL.circuitInfo) return { result: `0x${w(c.nIn)}${w(c.nOut)}${w(c.nState ?? 0)}${w(c.gateCount)}` }
