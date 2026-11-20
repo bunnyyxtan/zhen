@@ -133,11 +133,11 @@ export function Pager({ base, page, total, size }: { base: string; page: number;
 
 const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
 
-/** An address shown short, with an X Layer explorer link and the full value on hover. */
+/** An address shown short, linking to its page in the app (or to href), with the full value on hover. */
 export function Addr({ value, href }: { value: string; href?: string }) {
-  const to = href ?? `https://www.okx.com/web3/explorer/xlayer/address/${value}`
+  const to = href ?? `/a/${value.toLowerCase()}`
   return (
-    <a className="vp__addr" href={to} title={value} {...(href ? {} : { rel: 'noopener noreferrer' })}>
+    <a className="vp__addr" href={to} title={value}>
       {short(value)}
     </a>
   )

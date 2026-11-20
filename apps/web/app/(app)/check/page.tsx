@@ -19,7 +19,7 @@ export const metadata: Metadata = pageMeta(
 
 const FORMATS: readonly (readonly [string, string, string])[] = [
   ['Circuit name', '1961.2.323', 'TapeOut’s name: circuit id, 2, processor index'],
-  ['Processor', '0x87bf…f9a6', 'A processor contract address'],
+  ['Address', '0x87bf…f9a6', 'A processor contract, or a wallet: what it holds and deployed'],
   ['Circuit by address', '0x87bf…f9a6 #1961', 'Processor address and circuit id'],
   ['Netlist', '0xfb11…9c8f (32 bytes)', 'The hash of a circuit’s bytes'],
 ]
