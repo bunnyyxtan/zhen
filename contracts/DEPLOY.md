@@ -96,7 +96,7 @@ How a circuit badge works onchain:
 
 Limits today:
 
-- Processor badges need the deployer in the index. The index has it for all 426 processors in the snapshot (`zhen-index creators` fills new ones from the creation block's transaction sender). A processor badge trusts the indexed deployer; it has no onchain holder check.
+- Processor badges need the deployer in the index. The index has it for every processor in the snapshot (`zhen-index creators` fills new ones from the creation block's transaction sender). A processor badge trusts the indexed deployer; it has no onchain holder check.
 - The rate limit lives in server memory, keyed on `x-forwarded-for`. On serverless hosting it does little.
 
 ## Security review (2026-11-18)
