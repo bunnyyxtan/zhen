@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound, permanentRedirect } from 'next/navigation'
+import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { cache } from 'react'
 import { Addr, Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
 import { LEVEL_TEXT } from '@/components/VerdictView'
@@ -35,6 +35,8 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
   const base = pathFor(d.subject)
   if (`/p/${processor}` !== base) permanentRedirect(base)
   const { subject, p } = d
+  // Not a processor: show what the address holds and deployed instead.
+  if (!p) redirect(`/a/${subject.address}`)
   const page = pageParam((await searchParams).page)
   const rows = p ? processorCircuits(subject.address, page) : []
 

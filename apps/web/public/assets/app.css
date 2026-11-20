@@ -159,3 +159,8 @@ tr[data-status="leading"] > td { background: rgb(47 158 68 / .05); }
   .tbl--dir :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(5)) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .as__side { transition: none; } }
+
+.mono-h { font-family: var(--font-mono) !important; letter-spacing: -0.01em !important; }
+.pg-head p a { color: var(--ink); }
+.as .vp__more-head h2 { font: 550 15px/1.3 var(--font-text); letter-spacing: 0; }
+.as .vp__more-head p { font-size: 13px; }

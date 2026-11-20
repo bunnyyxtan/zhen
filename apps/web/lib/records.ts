@@ -88,6 +88,37 @@ export function netlistCircuits(netlistId: string, page: number): CircuitRow[] {
     .all(netlistId, PAGE_SIZE, (page - 1) * PAGE_SIZE) as unknown as CircuitRow[]
 }
 
+export interface AddressSummary {
+  readonly circuits: number
+  readonly processors: number
+  readonly deployed: number
+}
+
+/** What an address holds and has deployed, from the snapshot. Addresses are stored lowercase. */
+export function addressSummary(address: string): AddressSummary {
+  const db = indexDb()
+  const held = db.prepare('SELECT COUNT(*) AS circuits, COUNT(DISTINCT processor) AS processors FROM circuits WHERE owner = ?').get(address) as {
+    circuits: number
+    processors: number
+  }
+  const deployed = (db.prepare('SELECT COUNT(*) AS n FROM processors WHERE creator = ?').get(address) as { n: number }).n
+  return { ...held, deployed }
+}
+
+/** One page of the circuits an address holds, by processor and id. */
+export function heldCircuits(address: string, page: number): CircuitRow[] {
+  return indexDb()
+    .prepare(`${ROW} WHERE c.owner = ? AND c.missing IS NULL ORDER BY p.idx, c.id LIMIT ? OFFSET ?`)
+    .all(address, PAGE_SIZE, (page - 1) * PAGE_SIZE) as unknown as CircuitRow[]
+}
+
+/** Processors an address deployed. */
+export function deployedProcessors(address: string): { address: string; idx: number; name: string | null; circuits: number }[] {
+  return indexDb()
+    .prepare('SELECT address, idx, name, next_id - 1 AS circuits FROM processors WHERE creator = ? ORDER BY idx')
+    .all(address) as unknown as { address: string; idx: number; name: string | null; circuits: number }[]
+}
+
 /** ?page= as a positive integer, 1 when absent or invalid. */
 export function pageParam(raw: string | string[] | undefined): number {
   const n = Number(Array.isArray(raw) ? raw[0] : raw)
