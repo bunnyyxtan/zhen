@@ -51,7 +51,7 @@ export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, child
                 <div className="ui ui-zhen vp__card">
                   {typeof verdict === 'string' ? (
                     <div className="vp__empty" role="status">
-                      <p className="vd__title">Not in the index yet</p>
+                      <p className="vd__title">Not in the index</p>
                       <p className="vd__detail">{verdict}</p>
                     </div>
                   ) : (

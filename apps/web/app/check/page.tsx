@@ -8,15 +8,16 @@ import { LEVEL_TEXT } from '@/components/VerdictView'
 import { pathFor } from '@/lib/public-verdict'
 import { cases } from '@/lib/showcase'
 import { fmt, indexStats } from '@/lib/stats'
+import { pageMeta } from '@/lib/share'
 import { parseQuery } from '@/lib/subject'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
-  title: 'Check a TapeOut circuit or processor · Zhen',
-  description: 'Paste a TapeOut name, a processor address or a circuit id. Zhen checks it against every circuit on X Layer.',
-  alternates: { canonical: '/check' },
-}
+export const metadata: Metadata = pageMeta(
+  'Check a TapeOut circuit or processor',
+  'Paste a TapeOut name, a processor address or a circuit id. Zhen checks it against every circuit on X Layer.',
+  '/check',
+)
 
 type Search = Promise<Record<string, string | string[] | undefined>>
 

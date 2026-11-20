@@ -36,6 +36,14 @@ export interface NetlistInfo {
 
 export const PAGE_SIZE = 50
 
+/** Block that circuit holders are current to: the transfer scan's end when it has run, else the last sync. */
+export function holdersAsOf(): number | undefined {
+  const row = indexDb()
+    .prepare("SELECT value FROM meta WHERE key IN ('logs_block', 'last_sync_block') ORDER BY CAST(value AS INTEGER) DESC LIMIT 1")
+    .get() as { value: string } | undefined
+  return row ? Number(row.value) : undefined
+}
+
 export function processorInfo(address: string): ProcessorInfo | undefined {
   return indexDb()
     .prepare(

@@ -229,3 +229,4 @@ main.vp > .vp__more { padding: 0 0 var(--s-9); }
 .footer--slim { padding-block: var(--s-8) var(--s-6); }
 @media (max-width: 1023px) { .vp__body > .span-8, .vp__body > .span-4 { grid-column: 1 / -1; } }
 @media (max-width: 639px) { .vp__card { padding: var(--s-4); } .vp__facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.vp__note { font: 400 12px/1.4 var(--font-text); color: var(--muted); }
