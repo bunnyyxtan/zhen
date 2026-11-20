@@ -1,5 +1,5 @@
 node_modules/
-data/
+/data/
 .env*
 !.env.example
 dist/
@@ -7,7 +7,9 @@ dist/
 .vercel/
 packages/core/dist/
 graphify-out/
-apps/web/data/
+# the app serves this read-only snapshot; refresh.yml updates it daily
+apps/web/data/*
+!apps/web/data/zhen.db
 contracts/artifacts/
 contracts/cache/
 contracts/types/
