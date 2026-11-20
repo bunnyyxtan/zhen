@@ -83,9 +83,13 @@ export class TapeOutReader {
     })
   }
 
+  /**
+   * One past the last circuit id of each processor (ids run 1..n-1). The contract's nextId() returns the last id
+   * minted, not the next free one, so this adds one; everything downstream treats next_id as exclusive.
+   */
   async nextIds(processors: readonly string[]): Promise<number[]> {
     const res = await this.rpc.batch(processors.map((p) => this.ethCall(p, SEL.nextId)))
-    return res.map((r) => Number(decodeUint(unwrap(r))))
+    return res.map((r) => Number(decodeUint(unwrap(r))) + 1)
   }
 
   /** circuitInfo + netlist + ownerOf for each id, three calls per circuit. */
