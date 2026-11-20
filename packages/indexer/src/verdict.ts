@@ -226,7 +226,7 @@ function twinFinding(db: DatabaseSync, netlistId: string, fpHash: string | null,
 
 // ---------------------------------------------------------------- PoD
 
-interface PodDesign {
+export interface PodDesign {
   netlistId: string
   cost: number | null
   passes: boolean
@@ -238,7 +238,7 @@ interface PodDesign {
 }
 
 /** Every distinct design mined for a task, with its FabX-vector result and first start. */
-function podDesigns(db: DatabaseSync, taskId: number): PodDesign[] {
+export function podDesigns(db: DatabaseSync, taskId: number): PodDesign[] {
   const rows = db
     .prepare(
       `SELECT d.netlist_id, d.cost, d.passes, d.failed_vector, d.error, pc.start_block, pc.circuit_id, pc.miner
@@ -273,7 +273,7 @@ function podDesigns(db: DatabaseSync, taskId: number): PodDesign[] {
   return [...byNetlist.values()]
 }
 
-function taskRow(db: DatabaseSync, taskId: number): { name: string; degenerate: boolean } {
+export function taskRow(db: DatabaseSync, taskId: number): { name: string; degenerate: boolean } {
   const t = db.prepare('SELECT name, degenerate FROM pod_tasks WHERE id = ?').get(taskId) as { name: string; degenerate: number } | undefined
   // FabX names read "GC-048 <Chinese title>"; titles use the code, data keeps the full name.
   return { name: t?.name.split(' ')[0] ?? `task ${taskId}`, degenerate: t?.degenerate === 1 }

@@ -15,6 +15,7 @@ const GROUPS: readonly { title: string; items: readonly Item[] }[] = [
     items: [
       { href: '/app', label: 'Overview', match: ['/app'] },
       { href: '/p', label: 'Processors', match: ['/p'] },
+      { href: '/pod', label: 'PoD tasks', match: ['/pod'] },
     ],
   },
   {
