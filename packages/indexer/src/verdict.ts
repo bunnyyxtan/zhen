@@ -43,7 +43,7 @@ export const KNOWN_PROCESSORS: Readonly<Record<string, string>> = { [POD_PROCESS
 /**
  * Zhen only sees taped-out (public) netlists. FabX PoD designs are committed as a sealed hash first and revealed
  * later, so "no match" never means "nobody submitted this earlier". Every finding that speaks about originality or
- * rank carries this note. See CLAIMS.md.
+ * rank carries this note. See docs/claims.md.
  */
 export const SEALED_NOTE = 'Designs still sealed in a FabX commitment are not visible until revealed.'
 

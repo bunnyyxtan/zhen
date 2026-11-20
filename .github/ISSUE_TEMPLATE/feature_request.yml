@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a check, a page or an API change.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What a buyer, seller or integrator cannot do today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you suggest
+  - type: textarea
+    id: data
+    attributes:
+      label: Data it needs
+      description: Which public X Layer or FabX data would back it. Zhen claims only what public data shows.

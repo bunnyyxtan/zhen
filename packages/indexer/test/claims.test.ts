@@ -1,4 +1,4 @@
-// Guards against overclaiming copy (see CLAIMS.md). Zhen sees only public, taped-out netlists: it cannot see FabX
+// Guards against overclaiming copy (see docs/claims.md). Zhen sees only public, taped-out netlists: it cannot see FabX
 // designs still sealed in a commitment, so no user-facing text may say a design is original, unique, safe or the
 // first anywhere. Scans the verdict engine's finding text and the website's copy.
 import { readFileSync } from 'node:fs'

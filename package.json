@@ -15,5 +15,19 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "description": "Copy checks for TapeOut circuits and processors on X Layer.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bunnyyxtan/zhen.git"
+  },
+  "keywords": [
+    "x-layer",
+    "tapeout",
+    "fabx",
+    "okx",
+    "circuits",
+    "verification"
+  ]
 }
