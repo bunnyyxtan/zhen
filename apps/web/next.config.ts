@@ -5,7 +5,8 @@ const config: NextConfig = {
   // The dev badge sits over the footer links on a phone and skews the design checks.
   devIndicators: false,
   serverExternalPackages: ['@zhen/indexer'],
-  outputFileTracingIncludes: { '/api/v1/check': ['./data/zhen.db'] },
+  // Every route that reads the index snapshot needs it in its serverless bundle.
+  outputFileTracingIncludes: { '/**': ['./data/zhen.db'] },
 }
 
 export default config

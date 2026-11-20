@@ -184,3 +184,48 @@
 /* phone: the example chips would push the verdict out of the hero window; the case browser below holds the
    same real cases */
 @media (max-width: 639px) { .ck__chips { display: none; } }
+
+/* ---------------------------------------------------------------- app pages: /check and each subject's verdict page */
+.ck__chip { display: inline-flex; align-items: center; text-decoration: none; }
+/* app pages size to their content: the kit's one-section-per-screen heights are for the landing page */
+main.vp > .section { height: auto; min-height: 0; }
+main.vp > .section > .wrap { height: auto; }
+main.vp > .vp__top { padding: calc(var(--nav-h, 72px) + var(--s-7)) 0 var(--s-8); }
+.vp__crumbs ol { list-style: none; margin: 0 0 var(--s-5); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); font: 400 13px/1.4 var(--font-text); color: var(--muted); }
+.vp__crumbs li + li::before { content: "/"; margin-right: var(--s-2); opacity: .5; }
+.vp__crumbs a { color: var(--muted); text-decoration: none; }
+.vp__crumbs a:hover { color: var(--ink); }
+.vp__crumbs [aria-current] { color: var(--ink); }
+.vp__head { display: grid; gap: var(--s-2); margin-bottom: var(--s-6); max-width: 60rem; }
+.vp__head h1 { margin: 0; font: var(--display-weight) clamp(2rem, 1.2rem + 3vw, 3.5rem)/1.05 var(--font-display); letter-spacing: var(--display-tracking); overflow-wrap: anywhere; }
+.vp__sub { margin: 0; font: 400 14px/1.5 var(--font-mono); color: var(--muted); }
+.vp__body { align-items: start; }
+.vp__card { padding: var(--s-5) var(--s-6); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.vp__empty { display: grid; gap: var(--s-2); }
+.vp__side { display: grid; gap: var(--s-5); }
+.vp__facts { margin: 0; display: grid; border-top: 1px solid var(--line); }
+.vp__facts > div { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.vp__facts dt { font: 400 13px/1.5 var(--font-text); color: var(--muted); }
+.vp__facts dd { margin: 0; font: 400 14px/1.5 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+.vp__addr { color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent); text-underline-offset: 3px; }
+.vp__addr:hover { text-decoration-color: var(--ink); }
+.vp__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
+.vp__check { max-width: 880px; }
+.vp__check .ck { border-bottom: 1px solid var(--u-border); border-radius: var(--u-r); }
+.vp__check .ck__form { border-bottom: 0; }
+main.vp > .vp__more { padding: 0 0 var(--s-9); }
+.vp__more-head { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); max-width: 44rem; }
+.vp__more-head h2 { margin: 0; font: var(--display-weight) var(--t-h3)/1.2 var(--font-display); letter-spacing: var(--display-tracking); }
+.vp__more-head p { margin: 0; }
+.vp__list { list-style: none; margin: 0; padding: var(--s-2); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 2px; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); }
+.vp__list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); min-height: 44px; padding: var(--s-2) var(--s-3); border-radius: var(--u-r2); color: var(--u-ink); text-decoration: none; transition: background-color .16s var(--ease); }
+.vp__list-label { font: 500 14px/1.35 var(--font-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vp__list-sub { grid-column: 1; font: 400 13px/1.35 var(--font-mono); color: var(--u-muted); }
+.vp__list em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 500 12px/1.3 var(--font-text); font-style: normal; color: var(--u-muted); text-align: right; max-width: 11rem; }
+@media (hover: hover) and (pointer: fine) { .vp__list a:hover { background: var(--u-fill); } }
+.vp__pager { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); margin-top: var(--s-4); font: 400 14px/1.4 var(--font-text); color: var(--muted); }
+.vp__pager a { color: var(--ink); }
+.cb__more { display: inline-block; margin-top: var(--s-4); }
+.footer--slim { padding-block: var(--s-8) var(--s-6); }
+@media (max-width: 1023px) { .vp__body > .span-8, .vp__body > .span-4 { grid-column: 1 / -1; } }
+@media (max-width: 639px) { .vp__card { padding: var(--s-4); } .vp__facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }

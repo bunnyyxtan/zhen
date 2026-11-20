@@ -8,6 +8,7 @@ export interface CaseRow {
   readonly query: string
   readonly name: string
   readonly kind: string
+  readonly href: string
   readonly verdict: Verdict
 }
 
@@ -73,6 +74,9 @@ export function CaseBrowser({ rows }: { rows: readonly CaseRow[] }) {
             ))}
           </select>
           <VerdictView key={current.query} verdict={current.verdict} title={current.name} />
+          <a className="link cb__more" href={current.href}>
+            Open this verdict
+          </a>
         </div>
       </div>
     </div>
