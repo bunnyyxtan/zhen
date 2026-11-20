@@ -20,3 +20,7 @@ apps/web/.taste-skill/shots
 apps/web/.taste-skill/q
 apps/web/.taste-skill/gate
 apps/web/.taste-skill/page.html
+
+# local tooling output
+*.tsbuildinfo
+apps/web/.taste-skill/
