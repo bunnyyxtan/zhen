@@ -1,0 +1,99 @@
+// Chinese for the verdict engine's finding text. The engine writes English titles and details; the signed verdict
+// hash covers only each finding's code, severity and data, so translating the words at display time changes nothing
+// a badge signs. Every English template in packages/indexer/src/verdict.ts has a pattern here
+// (packages/indexer/test/findings-zh.test.ts checks this against the snapshot). Text with no pattern stays English.
+// Wording follows docs/claims.md: "copy" is 副本 or 相同 (same bytes), never words that accuse the seller.
+
+const SEALED_EN = 'Designs still sealed in a FabX commitment are not visible until revealed.'
+const SEALED_ZH = '仍封存在 FabX 承诺中的设计，在公开前看不到。'
+
+const N = '([\\d,]+)'
+const ADDR = '(0x[0-9a-fA-F]{40})'
+const SHORT = '(0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4})'
+const LIST = '(.+)'
+
+/** Names the engine prints for known processors. */
+const NAMES: Readonly<Record<string, string>> = { 'FabX PoD processor (FAB-Genisis)': 'FabX PoD 处理器 (FAB-Genisis)' }
+const name = (s: string): string => NAMES[s] ?? s
+const from = (s: string): string => (s === 'other or unconfirmed deployers' ? '其他或未确认的部署者' : '其他部署者')
+const FROM = '(other deployers|other or unconfirmed deployers)'
+const KNOWN = '(.+?)'
+
+const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
+  // processor names
+  [new RegExp(`^This is the ${KNOWN}$`), (m) => `这是 ${name(m[1]!)}`],
+  [new RegExp(`^${N} processors? from ${FROM} share its name: ${LIST}\\.$`), (m) => `另有 ${m[1]} 个处理器使用同一名称，来自${from(m[2]!)}：${m[3]}。`],
+  [/^No other processor shares its name\.$/, () => '没有其他处理器使用这个名称。'],
+  [new RegExp(`^Not the ${KNOWN}: same name, different deployer$`), (m) => `不是 ${name(m[1]!)}：名称相同，部署者不同`],
+  [new RegExp(`^Shares its name with the ${KNOWN}$`), (m) => `与 ${name(m[1]!)} 同名`],
+  [new RegExp(`^The real one is ${ADDR}, deployed by ${SHORT}\\. This one was deployed by ${SHORT}\\.$`), (m) => `FabX 的处理器是 ${m[1]}，由 ${m[2]} 部署。这个由 ${m[3]} 部署。`],
+  [new RegExp(`^The real one is ${ADDR}\\. The deployer of this one is not confirmed yet\\.$`), (m) => `FabX 的处理器是 ${m[1]}。这个的部署者还未确认。`],
+  [new RegExp(`^Shares its name with ${N} earlier processors? from ${FROM}$`), (m) => `与 ${m[1]} 个更早的处理器同名，来自${from(m[2]!)}`],
+  [new RegExp(`^The first is ${ADDR} \\(processor #${N}\\)\\. Names can repeat on TapeOut; check the address\\.$`), (m) => `第一个是 ${m[1]}（处理器 #${m[2]}）。TapeOut 上的名称可以重复，请核对地址。`],
+  [new RegExp(`^First to use this name; ${N} later processors? from ${FROM} share it$`), (m) => `最先使用这个名称；之后有 ${m[1]} 个处理器同名，来自${from(m[2]!)}`],
+  [new RegExp(`^Others: ${LIST}\\.$`), (m) => `其他：${m[1]}。`],
+  [new RegExp(`^The same deployer runs ${N} other processors? with this name$`), (m) => `同一部署者还有 ${m[1]} 个同名处理器`],
+  [new RegExp(`^Redeploys by ${SHORT}: ${LIST}\\.$`), (m) => `${m[1]} 重新部署的：${m[2]}。`],
+  [/^No circuits taped out yet$/, () => '还没有流片的电路'],
+  [/^Nothing on this processor has been built\.$/, () => '这个处理器上还没有任何电路。'],
+  // copies
+  [new RegExp(`^Copy of circuit #${N}, taped out earlier$`), (m) => `与电路 #${m[1]} 相同，#${m[1]} 流片更早`],
+  [
+    new RegExp(`^#${N} on this processor has the exact same netlist\\. ${N} other circuits? from ${N} wallets? carry it\\.$`),
+    (m) => `这个处理器上的 #${m[1]} 网表完全相同。另有 ${m[2]} 个电路带有这个网表，来自 ${m[3]} 个钱包。`,
+  ],
+  [new RegExp(`^First public taper on this processor, copied ${N} times?$`), (m) => `这个处理器上最先公开流片，之后有 ${m[1]} 个相同副本`],
+  [
+    new RegExp(`^${N} wallets? hold exact copies on ${N} processors?\\. Owning it is not exclusive\\.$`),
+    (m) => `${m[1]} 个钱包在 ${m[2]} 个处理器上持有完全相同的副本。拥有它并不独占。`,
+  ],
+  [/^No public copy on X Layer yet$/, () => 'X Layer 上还没有公开的副本'],
+  [/^No other taped-out circuit has these bytes at this block\.$/, () => '在这个区块，没有其他已流片的电路有相同的字节。'],
+  // same logic, different wiring
+  [new RegExp(`^(Same function|Same behaviour) as ${N} other circuits? with different wiring$`), (m) => `与 ${m[2]} 个接线不同的电路${m[1] === 'Same function' ? '功能相同' : '行为相同'}`],
+  [/^Proved on the full truth table: a rewired copy, or an independent design of the same logic\.$/, () => '已在完整真值表上证明：可能是重新接线的副本，也可能是同一逻辑的独立设计。'],
+  [/^Matched on a fixed set of 16,384 test vectors: strong evidence, not proof\.$/, () => '在固定的 16,384 个测试向量上结果一致：证据很强，但不是证明。'],
+  // PoD
+  [/^Fails FabX's test vectors for (.+)$/, (m) => `没有通过 FabX 对 ${m[1]} 的测试向量`],
+  [new RegExp(`^First failing vector: #${N}\\. It earns no task bonus\\.$`), (m) => `第一个失败的向量：#${m[1]}。它拿不到任务奖励。`],
+  [new RegExp(`^Not the best design for (.+): rank ${N} of ${N}$`), (m) => `不是 ${m[1]} 的最佳设计：${m[3]} 个中排第 ${m[2]}`],
+  [
+    new RegExp(`^Its cost C = ${N}; the best known is ${N}\\. Only the lowest-cost design earns the task bonus\\.$`),
+    (m) => `它的成本 C = ${m[1]}；已知最低为 ${m[2]}。只有成本最低的设计能拿到任务奖励。`,
+  ],
+  [/^Leading revealed design for (.+)$/, (m) => `${m[1]} 已公开设计中的领先者`],
+  [
+    new RegExp(`^Lowest cost among revealed designs \\(C = ${N}\\), first started at block ${N}\\.$`),
+    (m) => `已公开设计中成本最低（C = ${m[1]}），最早在区块 ${m[2]} 开始。`,
+  ],
+  [/^Equal-cost design for (.+) was started first$/, (m) => `${m[1]} 有一个成本相同的设计更早开始`],
+  [
+    new RegExp(`^Circuit #${N} by ${SHORT} reached C = ${N} at block ${N}\\. On an equal score the earlier one wins\\.$`),
+    (m) => `${m[2]} 的电路 #${m[1]} 在区块 ${m[4]} 达到 C = ${m[3]}。成本相同时，更早的获胜。`,
+  ],
+  [/^Not eligible for PoD mining$/, () => '不能用于 PoD 挖矿'],
+  [/^FabX rejects circuits that contain REF\.$/, () => 'FabX 不接受包含 REF 的电路。'],
+  // netlists
+  [new RegExp(`^Already taped out ${N} times?$`), (m) => `已经流片过 ${m[1]} 次`],
+  [
+    new RegExp(`^First indexed copy: ${SHORT} #${N}\\. ${N} wallets? hold it\\. Anyone can copy a public netlist\\.$`),
+    (m) => `索引中的第一个：${m[1]} #${m[2]}。${m[3]} 个钱包持有它。公开的网表任何人都能复制。`,
+  ],
+  [/^No public exact or functional match on X Layer yet$/, () => 'X Layer 上还没有公开的完全相同或功能相同的电路'],
+  [
+    new RegExp(`^Compared with ${N} taped-out circuits?( \\(exact bytes only; no fingerprint given\\))?\\.$`),
+    (m) => `已与 ${m[1]} 个已流片电路比对${m[2] ? '（只比对字节，没有提供行为指纹）' : ''}。`,
+  ],
+]
+
+/** One finding title or detail in Chinese, or undefined when no pattern matches. */
+export function findingZh(en: string): string | undefined {
+  const sealed = en === SEALED_EN || en.endsWith(` ${SEALED_EN}`)
+  const body = sealed ? en.slice(0, -SEALED_EN.length).trimEnd() : en
+  if (!body) return sealed ? SEALED_ZH : undefined
+  for (const [re, out] of RULES) {
+    const m = re.exec(body)
+    if (m) return sealed ? `${out(m)}${SEALED_ZH}` : out(m)
+  }
+  return undefined
+}

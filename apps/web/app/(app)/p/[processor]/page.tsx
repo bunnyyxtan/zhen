@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { cache } from 'react'
 import { Addr, Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
-import { LEVEL_TEXT } from '@/components/VerdictView'
+import { findingText, levelText } from '@/components/VerdictView'
+import { i18n } from '@/lib/i18n'
 import { pathFor, verdictOrReason } from '@/lib/public-verdict'
 import { PAGE_SIZE, pageParam, processorCircuits, processorInfo } from '@/lib/records'
 import { pageMeta } from '@/lib/share'
@@ -21,52 +22,59 @@ const load = cache((processor: string) => {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { processor } = await params
+  const { lang, t } = await i18n()
   const d = load(processor)
   if (!d) return {}
-  const title = d.p?.name || 'Processor'
+  const title = d.p?.name || t('Processor', '处理器')
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
-  return pageMeta(`${title} processor: ${LEVEL_TEXT[d.verdict.level]}`, d.verdict.findings.map((f) => f.title).join('. ').slice(0, 200), pathFor(d.subject))
+  return pageMeta(`${title}${t(' processor', ' 处理器')}${t(': ', '：')}${levelText(d.verdict.level, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
 }
 
 export default async function ProcessorPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { processor } = await params
+  const { lang, t, l } = await i18n()
   const d = load(processor)
   if (!d) notFound()
   const base = pathFor(d.subject)
-  if (`/p/${processor}` !== base) permanentRedirect(base)
+  if (`/p/${processor}` !== base) permanentRedirect(l(base))
   const { subject, p } = d
   // Not a processor: show what the address holds and deployed instead.
-  if (!p) redirect(`/a/${subject.address}`)
+  if (!p) redirect(l(`/a/${subject.address}`))
   const page = pageParam((await searchParams).page)
   const rows = p ? processorCircuits(subject.address, page) : []
 
   return (
     <VerdictPage
-      crumbs={[{ label: 'Check', href: '/check' }, { label: p?.name || 'Processor' }]}
-      title={p?.name || 'Unnamed processor'}
-      sub={p ? `Processor ${p.idx} in the TapeOut factory on X Layer` : 'Processor on X Layer'}
+      crumbs={[{ label: t('Check', '检查'), href: '/check' }, { label: p?.name || t('Processor', '处理器') }]}
+      title={p?.name || t('Unnamed processor', '未命名处理器')}
+      sub={p ? t(`Processor ${p.idx} in the TapeOut factory on X Layer`, `X Layer 上 TapeOut 工厂的第 ${p.idx} 号处理器`) : t('Processor on X Layer', 'X Layer 上的处理器')}
       verdict={d.verdict}
       apiHref={`/api/v1/check?processor=${subject.address}`}
+      lang={lang}
       facts={[
-        { label: 'Address', value: <Addr value={subject.address} /> },
-        { label: 'Deployer', value: p?.creator ? <Addr value={p.creator} /> : 'Not indexed yet' },
-        { label: 'Created at block', value: p?.createdBlock != null ? p.createdBlock.toLocaleString('en-US') : 'Not indexed yet' },
-        { label: 'Circuits', value: p ? p.circuits.toLocaleString('en-US') : 'None indexed' },
+        { label: t('Address', '地址'), value: <Addr value={subject.address} lang={lang} /> },
+        { label: t('Deployer', '部署者'), value: p?.creator ? <Addr value={p.creator} lang={lang} /> : t('Not indexed yet', '还未索引') },
+        { label: t('Created at block', '创建区块'), value: p?.createdBlock != null ? p.createdBlock.toLocaleString('en-US') : t('Not indexed yet', '还未索引') },
+        { label: t('Circuits', '电路'), value: p ? p.circuits.toLocaleString('en-US') : t('None indexed', '未索引') },
       ]}
     >
       {p && p.circuits > 0 ? (
         <RecordList
           id="circuits-h"
-          title="Circuits on this processor"
-          note="Open a circuit for its own verdict. The count beside each one is how many other circuits in the index carry the same netlist."
+          title={t('Circuits on this processor', '这个处理器上的电路')}
+          note={t(
+            'Open a circuit for its own verdict. The count beside each one is how many other circuits in the index carry the same netlist.',
+            '打开一个电路查看它的检查结果。旁边的数字是索引中还有多少个电路带有相同的网表。',
+          )}
+          lang={lang}
           rows={rows.map((r) => ({
             key: String(r.id),
             href: pathFor({ kind: 'circuit', processor: r.processor, id: r.id }),
             label: `#${r.id}`,
             sub: `${r.id}.2.${r.idx}`,
-            ...(r.shared > 0 ? { tag: `Netlist shared by ${r.shared.toLocaleString('en-US')} more` } : {}),
+            ...(r.shared > 0 ? { tag: t(`Netlist shared by ${r.shared.toLocaleString('en-US')} more`, `另有 ${r.shared.toLocaleString('en-US')} 个电路网表相同`) } : {}),
           }))}
-          pager={<Pager base={base} page={page} total={p.circuits} size={PAGE_SIZE} />}
+          pager={<Pager base={base} page={page} total={p.circuits} size={PAGE_SIZE} lang={lang} />}
         />
       ) : null}
     </VerdictPage>

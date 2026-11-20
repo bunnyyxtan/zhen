@@ -19,6 +19,15 @@ const BANNED: readonly RegExp[] = [
   /\bfirst ever\b/i,
   /\bno one else\b/i,
   /\bonly (one|copy) in existence\b/i,
+  // Chinese: safe, genuine, original, unique, guaranteed, official, and words that accuse a seller (plagiarise,
+  // pirate, fake, scam). Copies are 副本 or 相同: the same bytes, nothing about intent.
+  /安全/,
+  /正品|真品/,
+  /原创/,
+  /独一无二|唯一/,
+  /保证|担保/,
+  /官方/,
+  /抄袭|盗版|假冒|骗局|骗子/,
 ]
 
 /** User-facing strings in the engine: every title and detail template. */
@@ -50,6 +59,8 @@ function siteText(): string[] {
     'apps/web/components/Viz.tsx',
     'apps/web/lib/public-verdict.ts',
     'apps/web/app/layout.tsx',
+    'apps/web/components/LangSwitch.tsx',
+    'apps/web/lib/findings-zh.ts',
   ]
   return files.flatMap((f) =>
     read(f)

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { Pager, RecordList } from '@/components/VerdictPage'
+import { i18n } from '@/lib/i18n'
 import { pathFor } from '@/lib/public-verdict'
 import { addressSummary, deployedProcessors, heldCircuits, holdersAsOf, PAGE_SIZE, pageParam } from '@/lib/records'
 import { pageMeta } from '@/lib/share'
@@ -17,15 +18,25 @@ const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { address } = await params
   if (!ADDRESS.test(address)) return {}
+  const { lang, t } = await i18n()
   const a = address.toLowerCase()
-  return { ...pageMeta(`Address ${short(a)}`, 'TapeOut circuits this address holds and processors it deployed on X Layer.', `/a/${a}`), robots: { index: false } }
+  return {
+    ...pageMeta(
+      `${t('Address', '地址')} ${short(a)}`,
+      t('TapeOut circuits this address holds and processors it deployed on X Layer.', '这个地址在 X Layer 上持有的 TapeOut 电路和部署的处理器。'),
+      `/a/${a}`,
+      lang,
+    ),
+    robots: { index: false },
+  }
 }
 
 export default async function AddressPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { address } = await params
+  const { lang, t, l } = await i18n()
   if (!ADDRESS.test(address)) notFound()
   const a = address.toLowerCase()
-  if (address !== a) permanentRedirect(`/a/${a}`)
+  if (address !== a) permanentRedirect(l(`/a/${a}`))
   const page = pageParam((await searchParams).page)
   const sum = addressSummary(a)
   const held = sum.circuits > 0 ? heldCircuits(a, page) : []
@@ -34,13 +45,13 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
 
   return (
     <>
-      <nav className="vp__crumbs" aria-label="Breadcrumb">
+      <nav className="vp__crumbs" aria-label={t('Breadcrumb', '位置')}>
         <ol>
           <li>
-            <a href="/check">Check</a>
+            <a href={l('/check')}>{t('Check', '检查')}</a>
           </li>
           <li>
-            <span aria-current="page">Address</span>
+            <span aria-current="page">{t('Address', '地址')}</span>
           </li>
         </ol>
       </nav>
@@ -49,44 +60,44 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
         <p>
           <span className="mono">{a}</span> ·{' '}
           <a href={`https://www.okx.com/web3/explorer/xlayer/address/${a}`} rel="noopener noreferrer">
-            View on the X Layer explorer
+            {t('View on the X Layer explorer', '在 X Layer 浏览器中查看')}
           </a>
         </p>
       </header>
 
-      <section className="kpis" aria-label="This address in the index">
+      <section className="kpis" aria-label={t('This address in the index', '索引中的这个地址')}>
         <div className="kpi">
-          <p className="kpi__label">Circuits held</p>
+          <p className="kpi__label">{t('Circuits held', '持有的电路')}</p>
           <p className="kpi__value">{fmt(sum.circuits)}</p>
-          <p className="kpi__note">{asOf ? `As of block ${fmt(asOf)}` : 'From the snapshot'}</p>
+          <p className="kpi__note">{asOf ? t(`As of block ${fmt(asOf)}`, `截至区块 ${fmt(asOf)}`) : t('From the snapshot', '来自快照')}</p>
         </div>
         <div className="kpi">
-          <p className="kpi__label">On processors</p>
+          <p className="kpi__label">{t('On processors', '所在处理器')}</p>
           <p className="kpi__value">{fmt(sum.processors)}</p>
-          <p className="kpi__note">Distinct processors among them</p>
+          <p className="kpi__note">{t('Distinct processors among them', '其中不同的处理器')}</p>
         </div>
         <div className="kpi">
-          <p className="kpi__label">Processors deployed</p>
+          <p className="kpi__label">{t('Processors deployed', '部署的处理器')}</p>
           <p className="kpi__value">{fmt(sum.deployed)}</p>
-          <p className="kpi__note">Through the TapeOut factory</p>
+          <p className="kpi__note">{t('Through the TapeOut factory', '通过 TapeOut 工厂')}</p>
         </div>
       </section>
 
       {sum.circuits === 0 && sum.deployed === 0 ? (
-        <p className="panel-app empty">This address holds no circuit and deployed no processor in the index.</p>
+        <p className="panel-app empty">{t('This address holds no circuit and deployed no processor in the index.', '在索引中，这个地址没有持有电路，也没有部署处理器。')}</p>
       ) : null}
 
       {deployed.length > 0 ? (
         <section className="panel-app" aria-labelledby="dep-h">
           <header className="panel-app__head">
-            <h2 id="dep-h">Processors deployed</h2>
+            <h2 id="dep-h">{t('Processors deployed', '部署的处理器')}</h2>
           </header>
           <table className="tbl">
             <thead>
               <tr>
-                <th scope="col">Processor</th>
+                <th scope="col">{t('Processor', '处理器')}</th>
                 <th scope="col" className="num">
-                  Circuits
+                  {t('Circuits', '电路')}
                 </th>
               </tr>
             </thead>
@@ -94,7 +105,7 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
               {deployed.map((p) => (
                 <tr key={p.address}>
                   <td>
-                    <a href={pathFor({ kind: 'processor', address: p.address })}>{p.name || 'Unnamed processor'}</a>
+                    <a href={l(pathFor({ kind: 'processor', address: p.address }))}>{p.name || t('Unnamed processor', '未命名处理器')}</a>
                     <span className="tbl__sub mono">{short(p.address)}</span>
                   </td>
                   <td className="num">{fmt(p.circuits)}</td>
@@ -108,16 +119,20 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
       {held.length > 0 ? (
         <RecordList
           id="held-h"
-          title="Circuits held"
-          note="Open a circuit for its own verdict. The count beside each one is how many other circuits in the index carry the same netlist."
+          title={t('Circuits held', '持有的电路')}
+          note={t(
+            'Open a circuit for its own verdict. The count beside each one is how many other circuits in the index carry the same netlist.',
+            '打开一个电路查看它的检查结果。旁边的数字是索引中还有多少个电路带有相同的网表。',
+          )}
+          lang={lang}
           rows={held.map((r) => ({
             key: `${r.processor}-${r.id}`,
             href: pathFor({ kind: 'circuit', processor: r.processor, id: r.id }),
-            label: `${r.processorName || 'Unnamed processor'} #${r.id}`,
+            label: `${r.processorName || t('Unnamed processor', '未命名处理器')} #${r.id}`,
             sub: `${r.id}.2.${r.idx}`,
-            ...(r.shared > 0 ? { tag: `Netlist shared by ${fmt(r.shared)} more` } : {}),
+            ...(r.shared > 0 ? { tag: t(`Netlist shared by ${fmt(r.shared)} more`, `另有 ${fmt(r.shared)} 个电路网表相同`) } : {}),
           }))}
-          pager={<Pager base={`/a/${a}`} page={page} total={sum.circuits} size={PAGE_SIZE} />}
+          pager={<Pager base={`/a/${a}`} page={page} total={sum.circuits} size={PAGE_SIZE} lang={lang} />}
         />
       ) : null}
     </>

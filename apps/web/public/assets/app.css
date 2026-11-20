@@ -44,10 +44,13 @@
 .as__status .mono { font-size: 12px; color: var(--ink); }
 .as__status a { margin-top: var(--s-2); font: 500 12px/1.5 var(--font-text); color: var(--ink); text-decoration: none; }
 .as__status a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.as__links { display: flex; gap: var(--s-4); }
+.as__links a { margin-top: var(--s-2); }
 
 /* ---------------------------------------------------------------- main column */
 .as__main { min-width: 0; padding: var(--s-6) clamp(16px, 3vw, 40px) var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
-.as__main > * { max-width: 1200px; width: 100%; }
+/* The page fills the column up to 1600px and stays centred on wider screens, so no side is left blank. */
+.as__main > * { max-width: 1600px; width: 100%; margin-inline: auto; }
 .as__foot { margin-top: auto; padding-top: var(--s-5); border-top: 1px solid var(--as-line); font: 400 12px/1.5 var(--font-text); color: var(--muted); }
 
 .pg-head { display: grid; gap: var(--s-1); }
@@ -341,3 +344,21 @@ a.hf__cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
   .ck3__row { flex-direction: column; }
   .ck3__row .btn { width: 100%; }
 }
+
+/* ---------------------------------------------------------------- Chinese
+   The Funnel faces have no CJK glyphs: name the system Chinese faces after them so Latin and digits keep the brand
+   faces. Negative tracking crushes Chinese, so headings sit at zero there. */
+html:lang(zh-CN) {
+  --font-display: "Funnel Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-text: "Funnel Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", monospace;
+  --display-tracking: 0;
+  --display-tracking-xl: 0;
+}
+html:lang(zh-CN) :is(h1, h2, h3, h4, .t-card, .nav__logo) { letter-spacing: 0; }
+/* ch measures a Latin "0"; a Chinese character is about two of them, so ch caps cut Chinese lines in half. */
+html:lang(zh-CN) .hero--centred h1 { max-width: 12em; }
+html:lang(zh-CN) .hero--centred .hero__lead { max-width: 32em; }
+html:lang(zh-CN) .closing__cta h2 { max-width: 14em; }
+html:lang(zh-CN) .footer__lede { max-width: 14em; }
+html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }

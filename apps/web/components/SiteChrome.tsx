@@ -1,4 +1,7 @@
-export const MAIN = 'Check a circuit'
+import { i18n } from '@/lib/i18n'
+import { LangSwitch } from './LangSwitch'
+
+export const MAIN = ['Check a circuit', '检查电路'] as const
 
 export function Arrow() {
   return (
@@ -9,9 +12,9 @@ export function Arrow() {
   )
 }
 
-export function Logo() {
+export function Logo({ href }: { href: string }) {
   return (
-    <a className="nav__logo" href="/">
+    <a className="nav__logo" href={href}>
       <span className="mark" data-mark="arc" aria-hidden="true" />
       Zhen
     </a>
@@ -19,34 +22,36 @@ export function Logo() {
 }
 
 const LINKS = [
-  ['/#cases', 'Cases'],
-  ['/#checks', 'How it works'],
-  ['/#api', 'API'],
+  ['/#cases', 'Cases', '案例'],
+  ['/#checks', 'How it works', '原理'],
+  ['/#api', 'API', 'API'],
 ] as const
 
-export function Nav() {
+export async function Nav() {
+  const { lang, t, l, here } = await i18n()
   return (
     <header className="nav nav--centre">
       <div className="wrap nav__bar">
         <a className="skip-link" href="#top">
-          Skip to content
+          {t('Skip to content', '跳到正文')}
         </a>
-        <Logo />
-        <nav className="nav__links" aria-label="Main">
-          {LINKS.map(([href, label]) => (
+        <Logo href={l('/')} />
+        <nav className="nav__links" aria-label={t('Main', '主导航')}>
+          {LINKS.map(([href, en, zh]) => (
             <div key={href} className="nav__item">
-              <a className="nav__link" href={href}>
-                {label}
+              <a className="nav__link" href={l(href)}>
+                {t(en, zh)}
               </a>
             </div>
           ))}
         </nav>
         <div className="nav__actions">
-          <a className="btn btn--primary" href="/app">
-            Open app
+          <LangSwitch lang={lang} here={here} className="nav__link" />
+          <a className="btn btn--primary" href={l('/app')}>
+            {t('Open app', '打开应用')}
           </a>
         </div>
-        <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+        <button className="nav__toggle" type="button" aria-expanded="false" aria-label={t('Menu', '菜单')}>
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
             <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
@@ -56,29 +61,32 @@ export function Nav() {
   )
 }
 
-const COLUMNS: readonly { title: string; links: readonly (readonly [string, string, boolean?])[] }[] = [
+type Words = readonly [string, string]
+
+const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words, boolean?])[] }[] = [
   {
-    title: 'Product',
+    title: ['Product', '产品'],
     links: [
-      ['/app', 'Open the app'],
-      ['/check', 'Check a circuit'],
-      ['/p', 'Processors'],
-      ['/#api', 'API'],
+      ['/app', ['Open the app', '打开应用']],
+      ['/check', ['Check a circuit', '检查电路']],
+      ['/p', ['Processors', '处理器']],
+      ['/#api', ['API', 'API']],
     ],
   },
   {
-    title: 'Sources',
+    title: ['Sources', '数据来源'],
     links: [
-      ['https://www.okx.com/web3/explorer/xlayer/address/0x1f09daefa827f02cbb40967cc91b259763760761', 'TapeOut factory', true],
-      ['https://fabx.tech', 'FabX PoD', true],
+      ['https://www.okx.com/web3/explorer/xlayer/address/0x1f09daefa827f02cbb40967cc91b259763760761', ['TapeOut factory', 'TapeOut 工厂合约'], true],
+      ['https://fabx.tech', ['FabX PoD', 'FabX PoD'], true],
     ],
   },
-  { title: 'Help', links: [['/#questions', 'Questions']] },
-  { title: 'Event', links: [['https://web3.okx.com/xlayer/build-x-series', 'TapeOut Accelerate', true]] },
+  { title: ['Help', '帮助'], links: [['/#questions', ['Questions', '常见问题']]] },
+  { title: ['Event', '活动'], links: [['https://web3.okx.com/xlayer/build-x-series', ['TapeOut Accelerate', 'TapeOut Accelerate'], true]] },
 ]
 
 /** Site footer. The landing page adds the closing call to action above the links; app pages show the links only. */
-export function Footer({ closing = false }: { closing?: boolean }) {
+export async function Footer({ closing = false }: { closing?: boolean }) {
+  const { t, l } = await i18n()
   return (
     <footer className={closing ? 'footer closing footer--statement' : 'footer footer--slim'} id="contact" aria-labelledby={closing ? 'close-h' : undefined}>
       <div className="wrap">
@@ -86,11 +94,11 @@ export function Footer({ closing = false }: { closing?: boolean }) {
           <div className="closing__cta close--word">
             <div className="section-head--split">
               <div>
-                <h2 id="close-h">Check a circuit before you pay</h2>
-                <p className="t-lead">Free, with no wallet and no sign-up.</p>
+                <h2 id="close-h">{t('Check a circuit before you pay', '付款前，先检查电路')}</h2>
+                <p className="t-lead">{t('Free, with no wallet and no sign-up.', '免费，不用连接钱包，也不用注册。')}</p>
               </div>
-              <a className="btn btn--primary" href="/check">
-                {MAIN}
+              <a className="btn btn--primary" href={l('/check')}>
+                {t(...MAIN)}
                 <Arrow />
               </a>
             </div>
@@ -102,17 +110,17 @@ export function Footer({ closing = false }: { closing?: boolean }) {
         <div className="closing__links">
           <div className="grid">
             <div className="span-4 stack-4">
-              <Logo />
-              <p className="footer__lede">Copy checks for TapeOut circuits on X Layer.</p>
+              <Logo href={l('/')} />
+              <p className="footer__lede">{t('Copy checks for TapeOut circuits on X Layer.', 'X Layer 上 TapeOut 电路的副本检查。')}</p>
             </div>
             {COLUMNS.map((c) => (
-              <div key={c.title} className="span-2 footer__col">
-                <h3>{c.title}</h3>
+              <div key={c.title[0]} className="span-2 footer__col">
+                <h3>{t(...c.title)}</h3>
                 <ul>
                   {c.links.map(([href, label, external]) => (
                     <li key={href}>
-                      <a href={href} {...(external ? { rel: 'noopener noreferrer' } : {})}>
-                        {label}
+                      <a href={l(href)} {...(external ? { rel: 'noopener noreferrer' } : {})}>
+                        {t(...label)}
                       </a>
                     </li>
                   ))}
@@ -121,7 +129,7 @@ export function Footer({ closing = false }: { closing?: boolean }) {
             ))}
           </div>
           <div className="footer__legal">
-            <span>&copy; 2026 Zhen. Not affiliated with TapeOut or FabX.</span>
+            <span>&copy; 2026 Zhen. {t('Not affiliated with TapeOut or FabX.', '与 TapeOut 和 FabX 无关联。')}</span>
           </div>
         </div>
       </div>

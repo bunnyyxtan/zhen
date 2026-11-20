@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Verdict } from '@zhen/indexer'
+import { pick, localize } from '@/lib/lang'
+import type { Lang } from '@/lib/lang'
+import { fmt, indexStats } from '@/lib/stats'
 import { VerdictView } from './VerdictView'
 
 export interface Crumb {
@@ -20,20 +23,22 @@ interface VerdictPageProps {
   /** The public verdict, or a sentence saying why there is none yet. */
   verdict: Verdict | string
   apiHref: string
+  lang: Lang
   children?: ReactNode
 }
 
 /** One subject's page: what it is, its verdict, the facts behind it, and related records under it. */
-export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, children }: VerdictPageProps) {
+export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, lang, children }: VerdictPageProps) {
+  const t = pick(lang)
   return (
     <>
         <section className="section vp__top" aria-labelledby="vp-h">
           <div className="wrap">
-            <nav className="vp__crumbs" aria-label="Breadcrumb">
+            <nav className="vp__crumbs" aria-label={t('Breadcrumb', '位置')}>
               <ol>
                 {crumbs.map((c, i) => (
                   <li key={`${i}-${c.label}`}>
-                    {c.href ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+                    {c.href ? <a href={localize(lang, c.href)}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
                   </li>
                 ))}
               </ol>
@@ -47,15 +52,20 @@ export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, child
                 <div className="ui ui-zhen vp__card">
                   {typeof verdict === 'string' ? (
                     <div className="vp__empty" role="status">
-                      <p className="vd__title">Not in the index</p>
-                      <p className="vd__detail">{verdict}</p>
+                      <p className="vd__title">{t('Not in the index', '索引中没有')}</p>
+                      <p className="vd__detail">
+                        {t(
+                          verdict,
+                          `索引中还没有它。当前快照读取于 X Layer 区块 ${fmt(indexStats().block)}；之后创建的内容会在下次刷新时出现。`,
+                        )}
+                      </p>
                     </div>
                   ) : (
-                    <VerdictView verdict={verdict} />
+                    <VerdictView verdict={verdict} lang={lang} />
                   )}
                 </div>
               </div>
-              <aside className="span-4 vp__side" aria-label="Details">
+              <aside className="span-4 vp__side" aria-label={t('Details', '详情')}>
                 <dl className="vp__facts">
                   {facts.map((f) => (
                     <div key={f.label}>
@@ -65,11 +75,11 @@ export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, child
                   ))}
                 </dl>
                 <div className="vp__actions">
-                  <a className="btn btn--secondary" href="/check">
-                    Check another
+                  <a className="btn btn--secondary" href={localize(lang, '/check')}>
+                    {t('Check another', '检查另一个')}
                   </a>
                   <a className="link" href={apiHref}>
-                    This verdict as JSON
+                    {t('This verdict as JSON', '这个结果的 JSON')}
                   </a>
                 </div>
               </aside>
@@ -90,7 +100,7 @@ export interface ListRow {
 }
 
 /** A list of related records (circuits of a processor, holders of a netlist), each linking to its own page. */
-export function RecordList({ id, title, note, rows, pager }: { id: string; title: string; note: string; rows: readonly ListRow[]; pager?: ReactNode }) {
+export function RecordList({ id, title, note, rows, pager, lang }: { id: string; title: string; note: string; rows: readonly ListRow[]; pager?: ReactNode; lang: Lang }) {
   return (
     <section className="section vp__more" aria-labelledby={id}>
       <div className="wrap">
@@ -101,7 +111,7 @@ export function RecordList({ id, title, note, rows, pager }: { id: string; title
         <ul className="ui ui-zhen vp__list">
           {rows.map((r) => (
             <li key={r.key}>
-              <a href={r.href}>
+              <a href={localize(lang, r.href)}>
                 <span className="vp__list-label">{r.label}</span>
                 <span className="vp__list-sub">{r.sub}</span>
                 {r.tag ? <em>{r.tag}</em> : null}
@@ -116,17 +126,17 @@ export function RecordList({ id, title, note, rows, pager }: { id: string; title
 }
 
 /** Previous / next links for a paged list; `total` is the record count. */
-export function Pager({ base, page, total, size }: { base: string; page: number; total: number; size: number }) {
+export function Pager({ base, page, total, size, lang }: { base: string; page: number; total: number; size: number; lang: Lang }) {
+  const t = pick(lang)
   const last = Math.max(1, Math.ceil(total / size))
   if (last === 1) return null
-  const sep = base.includes('?') ? '&' : '?'
+  const to = localize(lang, base)
+  const sep = to.includes('?') ? '&' : '?'
   return (
-    <nav className="vp__pager" aria-label="Pages">
-      {page > 1 ? <a href={`${base}${sep}page=${page - 1}`}>Previous</a> : <span />}
-      <span>
-        Page {page} of {last}
-      </span>
-      {page < last ? <a href={`${base}${sep}page=${page + 1}`}>Next</a> : <span />}
+    <nav className="vp__pager" aria-label={t('Pages', '分页')}>
+      {page > 1 ? <a href={`${to}${sep}page=${page - 1}`}>{t('Previous', '上一页')}</a> : <span />}
+      <span>{t(`Page ${page} of ${last}`, `第 ${page} / ${last} 页`)}</span>
+      {page < last ? <a href={`${to}${sep}page=${page + 1}`}>{t('Next', '下一页')}</a> : <span />}
     </nav>
   )
 }
@@ -134,8 +144,8 @@ export function Pager({ base, page, total, size }: { base: string; page: number;
 const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
 
 /** An address shown short, linking to its page in the app (or to href), with the full value on hover. */
-export function Addr({ value, href }: { value: string; href?: string }) {
-  const to = href ?? `/a/${value.toLowerCase()}`
+export function Addr({ value, href, lang }: { value: string; href?: string; lang: Lang }) {
+  const to = localize(lang, href ?? `/a/${value.toLowerCase()}`)
   return (
     <a className="vp__addr" href={to} title={value}>
       {short(value)}
