@@ -1,0 +1,68 @@
+name: Refresh index
+
+# Reads X Layer and FabX once a day, updates the snapshot the app serves and commits it. Vercel redeploys on the
+# push. The working index is kept in the Actions cache between runs and seeded from the committed snapshot on a miss.
+# The refresh runs the showcase check and the tests; nothing is committed if either fails.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Restore working index
+        uses: actions/cache/restore@v4
+        with:
+          path: data/zhen.db
+          key: zhen-index-${{ github.run_id }}
+          restore-keys: zhen-index-
+
+      - name: Seed from the snapshot when there is no cached index
+        run: |
+          if [ ! -f data/zhen.db ]; then
+            mkdir -p data
+            cp apps/web/data/zhen.db data/zhen.db
+          fi
+
+      - name: Refresh
+        run: npm run build -w @zhen/core && npm run refresh
+
+      - name: Save working index
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/zhen.db
+          key: zhen-index-${{ github.run_id }}
+
+      - name: Commit the new snapshot
+        run: |
+          if git diff --quiet -- apps/web/data/zhen.db; then
+            echo "Snapshot unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/data/zhen.db
+          git commit -m "chore(data): refresh the index snapshot"
+          git push
