@@ -89,6 +89,18 @@
 .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; background: rgb(255 91 50 / .12); color: #8a2500; font: 500 12px/1.4 var(--font-text); white-space: nowrap; }
 .empty { margin: 0; padding: var(--s-6); text-align: center; color: var(--muted); }
 
+/* ---------------------------------------------------------------- PoD boards */
+.kpis--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pg-head__sub { font: 400 15px/1.4 var(--font-text); color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+.note-app { margin: 0; font: 400 12px/1.5 var(--font-text); color: var(--muted); }
+.status { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px/1.4 var(--font-text); white-space: nowrap; }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgb(0 0 0 / .2); }
+.status[data-status="leading"]::before { background: #2f9e44; }
+.status[data-status="tie-later"]::before, .status[data-status="ranked"]::before { background: var(--heat-2); }
+.status[data-status="fails"] { color: var(--sev-danger); }
+.status[data-status="fails"]::before { background: var(--heat-4); }
+tr[data-status="leading"] > td { background: rgb(47 158 68 / .05); }
+
 /* ---------------------------------------------------------------- toolbar above a directory */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .toolbar input, .toolbar select { height: 36px; padding: 0 var(--s-3); border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-panel); color: var(--ink); font: 400 14px/1 var(--font-text); }

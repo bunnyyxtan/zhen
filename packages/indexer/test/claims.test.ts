@@ -38,6 +38,8 @@ function siteText(): string[] {
     'apps/web/app/(app)/c/[processor]/[id]/page.tsx',
     'apps/web/app/(app)/p/[processor]/page.tsx',
     'apps/web/app/(app)/n/[netlist]/page.tsx',
+    'apps/web/app/(app)/pod/page.tsx',
+    'apps/web/app/(app)/pod/[task]/page.tsx',
     'apps/web/components/VerdictView.tsx',
     'apps/web/components/CaseBrowser.tsx',
     'apps/web/components/CheckBox.tsx',
