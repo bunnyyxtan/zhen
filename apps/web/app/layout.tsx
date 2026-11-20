@@ -31,6 +31,7 @@ const CSS = [
   '/assets/ui/window/fragment.css',
   '/assets/moments/liquid-type/moment.css',
   '/assets/page.css',
+  '/assets/app.css',
 ]
 
 const BOOT =

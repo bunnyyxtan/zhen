@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
 import type { Verdict } from '@zhen/indexer'
-import { KitScripts } from './KitScripts'
-import { Footer, Nav } from './SiteChrome'
 import { VerdictView } from './VerdictView'
 
 export interface Crumb {
@@ -29,8 +27,6 @@ interface VerdictPageProps {
 export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, children }: VerdictPageProps) {
   return (
     <>
-      <Nav />
-      <main id="top" className="vp">
         <section className="section vp__top" aria-labelledby="vp-h">
           <div className="wrap">
             <nav className="vp__crumbs" aria-label="Breadcrumb">
@@ -81,9 +77,6 @@ export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, child
           </div>
         </section>
         {children}
-      </main>
-      <Footer />
-      <KitScripts />
     </>
   )
 }
@@ -126,13 +119,14 @@ export function RecordList({ id, title, note, rows, pager }: { id: string; title
 export function Pager({ base, page, total, size }: { base: string; page: number; total: number; size: number }) {
   const last = Math.max(1, Math.ceil(total / size))
   if (last === 1) return null
+  const sep = base.includes('?') ? '&' : '?'
   return (
     <nav className="vp__pager" aria-label="Pages">
-      {page > 1 ? <a href={`${base}?page=${page - 1}`}>Previous</a> : <span />}
+      {page > 1 ? <a href={`${base}${sep}page=${page - 1}`}>Previous</a> : <span />}
       <span>
         Page {page} of {last}
       </span>
-      {page < last ? <a href={`${base}?page=${page + 1}`}>Next</a> : <span />}
+      {page < last ? <a href={`${base}${sep}page=${page + 1}`}>Next</a> : <span />}
     </nav>
   )
 }
