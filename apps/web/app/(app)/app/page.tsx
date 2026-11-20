@@ -27,15 +27,12 @@ export default function OverviewPage() {
 
   return (
     <>
-      <header className="pg-head pg-head--row">
-        <div>
-          <h1>Overview</h1>
-          <p>All of TapeOut on X Layer. Every cell, row and name opens its own page and verdict.</p>
-        </div>
-        <span className="live">
-          <i aria-hidden="true" />
-          Read at block {fmt(s.block)}
-        </span>
+      <header className="pg-head">
+        <h1>Overview</h1>
+        <p>
+          All of TapeOut on X Layer, from the snapshot at block <span className="mono">{fmt(s.block)}</span>. Every cell, row and name opens its own
+          page and verdict.
+        </p>
       </header>
 
       <section className="panel-app heatmap" aria-labelledby="heat-h">
