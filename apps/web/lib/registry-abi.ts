@@ -5,6 +5,11 @@ import type { Address, Hex } from 'viem'
 /** The registry on X Layer (contracts/DEPLOY.md). ZHEN_REGISTRY_ADDRESS overrides it on the server. */
 export const REGISTRY_ADDRESS: Address = '0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819'
 export const XLAYER_EXPLORER = 'https://www.okx.com/web3/explorer/xlayer'
+/**
+ * Zhen's X Layer Builder Code (public, from the OKX developer portal). Appended to badge transactions as an ERC-8021
+ * suffix so X Layer credits the activity to Zhen; the contract ignores it. Empty: no suffix.
+ */
+export const BUILDER_CODE = 'kdh49g9t0gohczft'
 
 export const REGISTRY_ABI = parseAbi([
   'struct Verdict { bytes32 subject; uint8 kind; bytes32 verdictHash; uint8 level; uint64 checkedAtBlock; address seller; uint256 nonce; uint64 deadline; }',

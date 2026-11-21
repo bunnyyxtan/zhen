@@ -118,12 +118,14 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
     let status: number | undefined
     try {
       setStep('wallet')
-      const [{ createPublicClient, createWalletClient, custom }, { xLayer }, { REGISTRY_ABI, attestArgs }] = await Promise.all([
+      const [{ createPublicClient, createWalletClient, custom }, { xLayer }, { REGISTRY_ABI, attestArgs, BUILDER_CODE }, { Attribution }] = await Promise.all([
         import('viem'),
         import('viem/chains'),
         import('@/lib/registry-abi'),
+        import('ox/erc8021'),
       ])
-      const wallet = createWalletClient({ chain: xLayer, transport: custom(eth) })
+      const dataSuffix = BUILDER_CODE ? Attribution.toDataSuffix({ codes: [BUILDER_CODE] }) : undefined
+      const wallet = createWalletClient({ chain: xLayer, transport: custom(eth), dataSuffix })
       const [account] = await guard(wallet.requestAddresses())
       if (!account) throw new Error('no account')
       try {
