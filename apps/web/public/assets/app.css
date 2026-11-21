@@ -362,3 +362,20 @@ html:lang(zh-CN) .hero--centred .hero__lead { max-width: 32em; }
 html:lang(zh-CN) .closing__cta h2 { max-width: 14em; }
 html:lang(zh-CN) .footer__lede { max-width: 14em; }
 html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
+
+/* ---------------------------------------------------------------- seller badge
+   Quiet by default: a badge is a fact about the seller, not a verdict. An active badge gets a dark edge (heat colours
+   mean findings, so they stay out); the button stays secondary so it never competes with the verdict. */
+.bdg { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.bdg__h { margin: 0; font: 500 13px/1.4 var(--font-text); color: var(--muted); letter-spacing: 0; }
+.bdg__note { margin: 0; font: 400 13px/1.55 var(--font-text); color: var(--muted); }
+.bdg__card { display: grid; gap: 4px; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: 10px; background: var(--surface, #fff); }
+.bdg__card[data-active] { border-left: 3px solid var(--ink); }
+.bdg__state { margin: 0; font: 500 14px/1.4 var(--font-text); color: var(--ink); }
+.bdg__line { margin: 0; font: 400 13px/1.5 var(--font-text); color: var(--muted); }
+.bdg__line a { color: var(--ink); }
+.bdg__act { display: grid; gap: var(--s-3); justify-items: start; }
+.bdg__act .btn:disabled { opacity: .55; cursor: progress; }
+.bdg__step { margin: 0; font: 400 13px/1.5 var(--font-text); color: var(--ink); }
+.bdg__warn { color: var(--ink); }
+.bdg__err { margin: 0; font: 400 13px/1.5 var(--font-text); color: var(--h6); }

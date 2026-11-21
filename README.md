@@ -165,7 +165,8 @@ serves).
 | `ZHEN_RPC` | indexer, web | X Layer RPC URL (default `https://rpc.xlayer.tech`) |
 | `ZHEN_DB` | web | Path to the snapshot (default `apps/web/data/zhen.db`) |
 | `ZHEN_SITE_URL` | web | Public origin for absolute link-preview URLs |
-| `ZHEN_SIGNER_KEY`, `ZHEN_REGISTRY_ADDRESS` | web | Badge signing; see [contracts/DEPLOY.md](contracts/DEPLOY.md) |
+| `ZHEN_SIGNER_KEY` | web | Badge signing; without it the badge button stays hidden. See [contracts/DEPLOY.md](contracts/DEPLOY.md) |
+| `ZHEN_REGISTRY_ADDRESS` | web | Optional; defaults to the deployed ZhenRegistry |
 
 ## Repository
 
@@ -182,8 +183,8 @@ docs                Architecture, claims policy, API reference
 | Package | Tests |
 |---|---|
 | `packages/core` | 40, plus 9 live-chain tests skipped offline |
-| `packages/indexer` | 23, including the claims policy |
-| `contracts` | 18 |
+| `packages/indexer` | 26, including the claims policy and Chinese finding text |
+| `contracts` | 19, including the badge button's transaction against the contract |
 
 CI runs type checks and all tests on every push and pull request.
 

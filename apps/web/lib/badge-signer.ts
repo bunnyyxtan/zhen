@@ -5,6 +5,7 @@ import { privateKeyToAccount } from 'viem/accounts'
 import type { Hex, LocalAccount } from 'viem'
 import { JsonRpc, SEL, XLAYER_CHAIN_ID } from '@zhen/indexer'
 import { registryDomain } from './badge-typed'
+import { REGISTRY_ADDRESS } from './registry-abi'
 import type { RegistryDomain } from './badge-typed'
 
 /** A signature is good for 15 minutes; the seller submits it straight away from the badge page. */
@@ -16,13 +17,13 @@ export interface BadgeConfig {
 }
 
 /**
- * The signer key and registry address come only from server env (ZHEN_SIGNER_KEY, ZHEN_REGISTRY_ADDRESS).
- * Returns null when either is missing or malformed, so the route refuses instead of signing. The key is never
- * logged or echoed.
+ * The signer key comes only from server env (ZHEN_SIGNER_KEY); the registry is the deployed one unless
+ * ZHEN_REGISTRY_ADDRESS overrides it. Returns null when the key is missing or either is malformed, so the route
+ * refuses instead of signing. The key is never logged or echoed.
  */
 export function badgeConfig(): BadgeConfig | null {
   const key = process.env.ZHEN_SIGNER_KEY
-  const registry = process.env.ZHEN_REGISTRY_ADDRESS
+  const registry = process.env.ZHEN_REGISTRY_ADDRESS ?? REGISTRY_ADDRESS
   if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) return null
   // strict: a mixed-case address must carry a valid checksum, so a typo cannot point badges at the wrong contract
   if (!registry || !isAddress(registry, { strict: true })) return null

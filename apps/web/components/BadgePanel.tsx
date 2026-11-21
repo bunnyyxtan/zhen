@@ -1,0 +1,211 @@
+'use client'
+
+import { useState } from 'react'
+import type { EIP1193Provider, Hash } from 'viem'
+import { pick } from '@/lib/lang'
+import type { Lang, T } from '@/lib/lang'
+import type { BadgeView, SignResponse } from '@/lib/registry-abi'
+
+interface Props {
+  lang: Lang
+  /** The badge on X Layer: null when there is none, undefined when it could not be read just now. */
+  badge: BadgeView | null | undefined
+  /** Badges are open and this verdict may be badged. */
+  canRecord: boolean
+  /** What the sign API needs to name the subject. */
+  request: { processor: string; id?: number }
+  kind: 'circuit' | 'processor'
+  explorer: string
+  /** Today's public verdict level, to flag a badge whose check is better than today's. */
+  currentLevel?: 'danger' | 'caution' | 'clear'
+}
+
+type Step = 'idle' | 'wallet' | 'sign' | 'confirm' | 'wait' | 'done'
+
+const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
+const fmt = (n: number): string => n.toLocaleString('en-US')
+
+function walletProvider(): EIP1193Provider | undefined {
+  const w = window as unknown as { okxwallet?: EIP1193Provider; ethereum?: EIP1193Provider }
+  return w.okxwallet ?? w.ethereum
+}
+
+/** The sign API's refusals and wallet errors in words a seller can act on. */
+function errorText(e: unknown, status: number | undefined, t: T): string {
+  const err = e as { code?: number; shortMessage?: string; message?: string; cause?: { code?: number } }
+  const code = err.code ?? err.cause?.code
+  const msg = `${err.shortMessage ?? ''} ${err.message ?? ''}`
+  if (code === 4001 || /rejected|denied/i.test(msg)) return t('You cancelled in the wallet.', '你在钱包中取消了。')
+  if (/StaleVerdict/.test(msg)) return t('You already recorded a badge for this snapshot. Try again after the next daily refresh.', '这个快照你已经记录过徽章了。下次每日刷新后再试。')
+  if (/NotHolder/.test(msg)) return t('This wallet no longer holds the circuit.', '这个钱包已经不再持有这个电路。')
+  if (/BadSignature|SubjectMismatch|NotSeller|NonceUsed|FutureBlock|DangerNotBadged/.test(msg)) return t('X Layer would reject this badge, so nothing was sent. Try again later.', 'X Layer 会拒绝这个徽章，所以没有发送任何交易。请稍后再试。')
+  if (/SubjectRevoked/.test(msg)) return t('Zhen revoked the badge for this subject, so it cannot be recorded again.', 'Zhen 已撤销这个对象的徽章，不能再次记录。')
+  if (/Expired/.test(msg)) return t('The signature expired. Start again.', '签名已过期，请重新开始。')
+  if (/insufficient funds/i.test(msg)) return t('Not enough OKB for the fee and gas.', 'OKB 不足以支付费用和 gas。')
+  if (status === 403) return t('Only the current holder of this circuit, or the deployer of this processor, can record a badge.', '只有这个电路的当前持有者，或这个处理器的部署者，才能记录徽章。')
+  if (status === 503) return t('Badges are not open yet.', '徽章功能还没有开放。')
+  if (status === 429) return t('Too many requests. Try again in a minute.', '请求太多，请一分钟后再试。')
+  if (status === 502) return t('Could not read X Layer just now. Try again.', '暂时读不到 X Layer，请再试一次。')
+  if (status === 422) return t('This verdict cannot be badged.', '这个检查结果不能记录徽章。')
+  return t('Something went wrong. Try again.', '出了点问题，请再试一次。')
+}
+
+/** A subject's seller badge on X Layer, and for its holder or deployer, the button to record one. */
+export function BadgePanel({ lang, badge: initial, canRecord, request, kind, explorer, currentLevel }: Props) {
+  const t = pick(lang)
+  const [step, setStep] = useState<Step>('idle')
+  const [error, setError] = useState<string>()
+  const [tx, setTx] = useState<Hash>()
+  // After a successful attest the card shows the new badge at once; the server's copy refreshes within a minute.
+  const [recorded, setRecorded] = useState<BadgeView>()
+  const badge = recorded ?? initial
+
+  async function record(): Promise<void> {
+    setError(undefined)
+    const eth = walletProvider()
+    if (!eth) {
+      setError(t('No wallet found. Install OKX Wallet, then reload this page.', '没有找到钱包。请安装 OKX Wallet 后刷新页面。'))
+      return
+    }
+    let status: number | undefined
+    try {
+      setStep('wallet')
+      const [{ createPublicClient, createWalletClient, custom }, { xLayer }, { REGISTRY_ABI, attestArgs }] = await Promise.all([
+        import('viem'),
+        import('viem/chains'),
+        import('@/lib/registry-abi'),
+      ])
+      const wallet = createWalletClient({ chain: xLayer, transport: custom(eth) })
+      const [account] = await wallet.requestAddresses()
+      if (!account) throw new Error('no account')
+      try {
+        await wallet.switchChain({ id: xLayer.id })
+      } catch (e) {
+        if ((e as { code?: number }).code !== 4902) throw e
+        await wallet.addChain({ chain: xLayer })
+      }
+
+      setStep('sign')
+      const res = await fetch('/api/v1/badge/sign', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...request, seller: account }),
+      })
+      status = res.status
+      const body = (await res.json()) as SignResponse | { ok: false; error: string }
+      if (!body.ok) throw new Error(body.error)
+      if (body.chainId !== xLayer.id) throw new Error('wrong chain')
+      status = undefined
+
+      setStep('confirm')
+      const reader = createPublicClient({ chain: xLayer, transport: custom(eth) })
+      const fee = await reader.readContract({ address: body.registry, abi: REGISTRY_ABI, functionName: 'fee' })
+      // Simulate first: a badge X Layer would reject never reaches the wallet, and the error names why.
+      const { request: call } = await reader.simulateContract({
+        account,
+        address: body.registry,
+        abi: REGISTRY_ABI,
+        functionName: 'attest',
+        args: attestArgs(body),
+        value: fee,
+      })
+      const hash = await wallet.writeContract(call)
+      setTx(hash)
+      setStep('wait')
+      const receipt = await reader.waitForTransactionReceipt({ hash })
+      if (receipt.status !== 'success') throw new Error('reverted')
+      setRecorded({
+        seller: account.toLowerCase(),
+        checkedAtBlock: Number(body.verdict.checkedAtBlock),
+        issuedAtBlock: Number(receipt.blockNumber),
+        level: body.verdict.level === 0 ? 'clear' : 'caution',
+        revoked: false,
+        active: true,
+      })
+      setStep('done')
+    } catch (e) {
+      setStep('idle')
+      setError(errorText(e, status, t))
+    }
+  }
+
+  const busy = step !== 'idle' && step !== 'done'
+  const STEP: Record<Step, string> = {
+    idle: '',
+    wallet: t('Connecting your wallet…', '正在连接钱包…'),
+    sign: t('Checking that this wallet may badge it…', '正在确认这个钱包能否记录徽章…'),
+    confirm: t('Confirm the transaction in your wallet.', '请在钱包中确认交易。'),
+    wait: t('Waiting for X Layer…', '正在等待 X Layer 确认…'),
+    done: t('Recorded on X Layer.', '已记录到 X Layer。'),
+  }
+
+  return (
+    <section className="bdg" aria-labelledby="bdg-h">
+      <h2 id="bdg-h" className="bdg__h">
+        {t('Seller badge', '卖家徽章')}
+      </h2>
+      {badge === undefined ? (
+        <p className="bdg__note">{t('Could not read X Layer just now.', '暂时读不到 X Layer。')}</p>
+      ) : badge === null ? (
+        <p className="bdg__note">{t('No seller badge on X Layer yet.', 'X Layer 上还没有卖家徽章。')}</p>
+      ) : (
+        <div className="bdg__card" data-active={badge.active || undefined}>
+          <p className="bdg__state">
+            {badge.revoked
+              ? t('Revoked by Zhen', '已被 Zhen 撤销')
+              : badge.active
+                ? t('Active', '有效')
+                : t('No longer counts: the circuit changed hands', '已失效：电路已经转手')}
+          </p>
+          <p className="bdg__line">
+            {t('Recorded by', '记录者')}{' '}
+            <a className="mono" href={`${explorer}/address/${badge.seller}`} rel="noopener noreferrer">
+              {short(badge.seller)}
+            </a>{' '}
+            {t(`at block ${fmt(badge.issuedAtBlock)}`, `，区块 ${fmt(badge.issuedAtBlock)}`)}
+          </p>
+          <p className="bdg__line">
+            {t(`Checked by Zhen at block ${fmt(badge.checkedAtBlock)}`, `Zhen 检查于区块 ${fmt(badge.checkedAtBlock)}`)}
+            {' · '}
+            {badge.level === 'clear' ? t('no issues found', '没有发现问题') : t('worth a closer look', '值得细看')}
+          </p>
+          {currentLevel && currentLevel !== 'clear' && (badge.level === 'clear' || currentLevel === 'danger') ? (
+            <p className="bdg__line bdg__warn">
+              {t('Zhen’s latest check finds more than this badge did. Read the verdict above.', 'Zhen 最新的检查发现的问题比这个徽章记录时更多，请看上方的检查结果。')}
+            </p>
+          ) : null}
+        </div>
+      )}
+      {canRecord ? (
+        <div className="bdg__act">
+          <p className="bdg__note">
+            {kind === 'circuit'
+              ? t('Hold this circuit? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '你持有这个电路吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')
+              : t('Deployed this processor? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '这个处理器是你部署的吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')}
+          </p>
+          <button type="button" className="btn btn--secondary" onClick={record} disabled={busy || step === 'done'}>
+            {t('Record a badge', '记录徽章')}
+          </button>
+          {step !== 'idle' ? (
+            <p className="bdg__step" role="status">
+              {STEP[step]}
+              {tx ? (
+                <>
+                  {' '}
+                  <a href={`${explorer}/tx/${tx}`} rel="noopener noreferrer">
+                    {t('View transaction', '查看交易')}
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          {error ? (
+            <p className="bdg__err" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  )
+}

@@ -5,6 +5,7 @@ import { badgeConfig, currentHolder, deadlineFromNow, freshNonce, rateLimited } 
 import { KIND, LEVEL, circuitSubject, processorSubject, signVerdict } from '@/lib/badge-typed'
 import type { BadgeVerdict } from '@/lib/badge-typed'
 import { indexDb } from '@/lib/index-db'
+import { HIDDEN_CODES } from '@/lib/public-verdict'
 import { isAddress, parseSubject } from '@/lib/subject'
 
 export const runtime = 'nodejs'
@@ -58,6 +59,8 @@ export async function POST(req: Request): Promise<NextResponse> {
     return fail(500, 'check failed')
   }
   if (verdict.level === 'danger') return fail(422, 'This verdict found issues, so it cannot be badged')
+  // A badge is public and permanent: never sign a verdict whose level rests on a finding the site does not show.
+  if (verdict.findings.some((f) => HIDDEN_CODES.has(f.code))) return fail(422, 'This verdict cannot be badged yet')
 
   let subjectId
   // What attest needs beside the signed verdict: the circuit's processor and id (zero for a processor badge).

@@ -24,11 +24,13 @@ interface VerdictPageProps {
   verdict: Verdict | string
   apiHref: string
   lang: Lang
+  /** Shown under the actions in the side column (the seller badge). */
+  badge?: ReactNode
   children?: ReactNode
 }
 
 /** One subject's page: what it is, its verdict, the facts behind it, and related records under it. */
-export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, lang, children }: VerdictPageProps) {
+export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, lang, badge, children }: VerdictPageProps) {
   const t = pick(lang)
   return (
     <>
@@ -82,6 +84,7 @@ export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, lang,
                     {t('This verdict as JSON', '这个结果的 JSON')}
                   </a>
                 </div>
+                {badge}
               </aside>
             </div>
           </div>

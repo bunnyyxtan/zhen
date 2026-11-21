@@ -37,6 +37,21 @@ export function verdictOrReason(subject: Subject): Verdict | string {
   }
 }
 
+/**
+ * Whether a seller may record a badge for this subject: a circuit or processor whose full verdict is not danger and
+ * has no hidden finding. A badge is public and permanent, so it must never carry a level the page does not explain.
+ * The sign API applies the same rule.
+ */
+export function badgeable(subject: Subject): boolean {
+  if (subject.kind === 'netlist') return false
+  try {
+    const v = check(indexDb(), subject)
+    return v.level !== 'danger' && !v.findings.some((f) => HIDDEN_CODES.has(f.code))
+  } catch {
+    return false
+  }
+}
+
 /** Canonical page for a subject: /c/<processor>/<id>, /p/<processor>, /n/<netlistId>, all lowercase. */
 export function pathFor(subject: Subject): string {
   if (subject.kind === 'circuit') return `/c/${subject.processor.toLowerCase()}/${subject.id}`
