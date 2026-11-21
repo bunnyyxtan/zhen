@@ -27,9 +27,9 @@ export function Heat({ level }: { level: Verdict['level'] }) {
   )
 }
 
-const SEVERITY: Record<Finding['severity'], readonly [string, string]> = { danger: ['Issue', '问题'], caution: ['Check', '注意'], info: ['Note', '说明'] }
+export const SEVERITY: Record<Finding['severity'], readonly [string, string]> = { danger: ['Issue', '问题'], caution: ['Check', '注意'], info: ['Note', '说明'] }
 
-function area(code: string): readonly [string, string] {
+export function area(code: string): readonly [string, string] {
   if (code.startsWith('POD_')) return ['Mining', '挖矿']
   if (code === 'SAME_FUNCTION') return ['Logic', '逻辑']
   if (code === 'NO_MATCH') return ['Index', '索引']

@@ -56,6 +56,7 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
       title={p?.name || t('Unnamed processor', '未命名处理器')}
       sub={p ? t(`Processor ${p.idx} in the TapeOut factory on X Layer`, `X Layer 上 TapeOut 工厂的第 ${p.idx} 号处理器`) : t('Processor on X Layer', 'X Layer 上的处理器')}
       verdict={d.verdict}
+      factsTitle={t('This processor', '这个处理器')}
       apiHref={`/api/v1/check?processor=${subject.address}`}
       lang={lang}
       badge={

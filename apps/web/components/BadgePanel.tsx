@@ -140,10 +140,23 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
   }
 
   return (
-    <section className="bdg" aria-labelledby="bdg-h">
-      <h2 id="bdg-h" className="bdg__h">
-        {t('Seller badge', '卖家徽章')}
-      </h2>
+    <section className="bdg vx-panel" aria-labelledby="bdg-h">
+      <div className="bdg__top">
+        <h2 id="bdg-h" className="vx-panel__h">
+          {t('Seller badge', '卖家徽章')}
+        </h2>
+        <span className="bdg__chip" data-state={badge ? (badge.revoked ? 'revoked' : badge.active ? 'active' : 'lapsed') : 'none'}>
+          {badge === undefined
+            ? t('Unread', '未读取')
+            : badge === null
+              ? t('None yet', '还没有')
+              : badge.revoked
+                ? t('Revoked', '已撤销')
+                : badge.active
+                  ? t('On X Layer', '已上链')
+                  : t('Lapsed', '已失效')}
+        </span>
+      </div>
       {badge === undefined ? (
         <p className="bdg__note">{t('Could not read X Layer just now.', '暂时读不到 X Layer。')}</p>
       ) : badge === null ? (
