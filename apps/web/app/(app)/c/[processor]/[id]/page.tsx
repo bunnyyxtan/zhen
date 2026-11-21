@@ -51,8 +51,8 @@ export default async function CircuitPage({ params }: { params: Params }) {
   const name = label(p?.name, subject.id, t)
   const procHref = pathFor({ kind: 'processor', address: subject.processor })
   const asOf = holdersAsOf()
-  const badge = p ? await readBadge(circuitSubject(subject.processor as Address, subject.id)) : undefined
-  const fee = await readFee()
+  // Both read X Layer; neither waits for the other.
+  const [badge, fee] = await Promise.all([p ? readBadge(circuitSubject(subject.processor as Address, subject.id)) : undefined, readFee()])
 
   return (
     <VerdictPage

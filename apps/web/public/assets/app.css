@@ -555,3 +555,7 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   .wp__icon { grid-row: span 2; }
   .wp__tag { grid-column: 2; }
 }
+
+/* ================================================================ not found */
+.nf { display: grid; gap: var(--s-5); max-width: 640px; padding-block: var(--s-6); }
+.nf__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }

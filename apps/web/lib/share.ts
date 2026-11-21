@@ -2,6 +2,14 @@ import type { Metadata } from 'next'
 import { localize } from './lang'
 import type { Lang } from './lang'
 
+/** The site's origin: ZHEN_SITE_URL, else Vercel's production domain, else local dev. */
+export function siteOrigin(): URL {
+  return new URL(
+    process.env.ZHEN_SITE_URL ??
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3300'),
+  )
+}
+
 /** Link-preview fields every page shares. A page's openGraph replaces the layout's, so each page spreads this in. */
 export const SHARE = {
   type: 'website',
