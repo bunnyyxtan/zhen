@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@okxconnect/ui": "^1.9.1",
     "@zhen/core": "0.1.0",
     "@zhen/indexer": "0.1.0",
     "next": "^16.4.6",
