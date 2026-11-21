@@ -499,3 +499,42 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   .vx-reading__foot { padding: var(--s-3) var(--s-4); }
   .vx__actions { width: 100%; justify-content: space-between; }
 }
+
+/* ================================================================ wallet picker (seller badge)
+   A plain white sheet on a dimmed page: wallets as even rows, then the three steps a badge takes in DM Mono. */
+.wp { width: min(440px, calc(100vw - 32px)); max-height: calc(100svh - 32px); margin: auto; padding: 0; border: 0; border-radius: 16px; background: transparent; color: var(--ink); overflow: visible; }
+.wp::backdrop { background: rgb(17 17 17 / .36); backdrop-filter: blur(2px); }
+.wp[open] { animation: wp-in 200ms cubic-bezier(.23, 1, .32, 1); }
+.wp[open]::backdrop { animation: wp-fade 200ms ease-out; }
+@keyframes wp-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes wp-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wp[open], .wp[open]::backdrop { animation: none; } }
+.wp__sheet { display: grid; background: var(--as-panel, #fff); border: 1px solid rgb(0 0 0 / .09); border-radius: 16px; box-shadow: 0 24px 64px -24px rgb(0 0 0 / .35); overflow: hidden; }
+.wp__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); padding: var(--s-5) var(--s-5) var(--s-4); }
+.wp__head h2 { margin: 0; font: 500 20px/1.25 var(--font-display); letter-spacing: -0.01em; }
+.wp__head p { margin: 6px 0 0; max-width: 34ch; font: 400 13px/1.5 var(--font-text); color: var(--muted); }
+.wp__close { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -8px 0 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.wp__close:hover { background: rgb(0 0 0 / .05); color: var(--ink); }
+.wp__close:focus-visible, .wp__wallet:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.wp__list { list-style: none; margin: 0; padding: 0 var(--s-3); display: grid; gap: 4px; }
+.wp__wallet { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); width: 100%; min-height: 56px; padding: 0 var(--s-3); border: 1px solid rgb(0 0 0 / .08); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, transform 160ms cubic-bezier(.23, 1, .32, 1); }
+.wp__wallet:active { transform: scale(.99); }
+@media (hover: hover) and (pointer: fine) { .wp__wallet:hover { background: #fafafa; border-color: rgb(0 0 0 / .18); } }
+.wp__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #f4f4f5; overflow: hidden; font: 500 15px/1 var(--font-display); color: var(--ink); }
+.wp__icon img { width: 28px; height: 28px; border-radius: 7px; }
+.wp__icon--okx { background: var(--ink); color: #fff; }
+.wp__icon--okx svg { fill: currentColor; }
+.wp__name { font: 500 15px/1.3 var(--font-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp__tag { font: 400 12px/1 var(--font-text); color: var(--muted); white-space: nowrap; }
+.wp__list li:first-child .wp__wallet:not(.wp__wallet--get) .wp__tag { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.wp__list li:first-child .wp__wallet:not(.wp__wallet--get) .wp__tag::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--h4, #ff8c40); }
+.wp__wallet--get { border-style: dashed; }
+.wp__none { margin: var(--s-3) var(--s-5) 0; font: 400 13px/1.5 var(--font-text); color: var(--muted); }
+.wp__steps { list-style: none; margin: var(--s-5) 0 0; padding: var(--s-4) var(--s-5) var(--s-5); display: grid; gap: 10px; border-top: 1px solid rgb(0 0 0 / .08); background-color: #fbfbfb;
+  background-image: linear-gradient(rgb(0 0 0 / .03) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / .03) 1px, transparent 1px); background-size: 24px 24px; }
+.wp__steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: var(--s-3); font: 400 13px/1.4 var(--font-text); color: var(--ink); }
+.wp__steps b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: #fff; border: 1px solid rgb(0 0 0 / .1); font: 500 12px/1 var(--font-mono); }
+.bdg__step { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-3); }
+.bdg__cancel { margin-left: auto; padding: 4px 10px; border: 1px solid rgb(0 0 0 / .12); border-radius: 8px; background: #fff; color: var(--ink); font: 500 13px/1.2 var(--font-text); cursor: pointer; transition: background-color .15s ease; }
+.bdg__cancel:hover { background: rgb(0 0 0 / .04); }
+.bdg__cancel:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
