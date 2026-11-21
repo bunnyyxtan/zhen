@@ -174,6 +174,8 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
   }
 
   const busy = step !== 'idle' && step !== 'done'
+  // An active badge that still matches today's check needs nothing more; a lapsed one or a changed level may be recorded again.
+  const settled = step === 'done' || (!!badge && badge.active && !badge.revoked && (!currentLevel || currentLevel === badge.level))
   const STEP: Record<Step, string> = {
     idle: '',
     wallet: t('Connecting your wallet…', '正在连接钱包…'),
@@ -235,14 +237,18 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
       )}
       {canRecord ? (
         <div className="bdg__act">
-          <p className="bdg__note">
-            {kind === 'circuit'
-              ? t('Hold this circuit? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '你持有这个电路吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')
-              : t('Deployed this processor? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '这个处理器是你部署的吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')}
-          </p>
-          <button type="button" className="btn btn--secondary" onClick={() => setPicking(true)} disabled={busy || step === 'done'}>
-            {t('Record a badge', '记录徽章')}
-          </button>
+          {settled ? null : (
+            <>
+              <p className="bdg__note">
+                {kind === 'circuit'
+                  ? t('Hold this circuit? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '你持有这个电路吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')
+                  : t('Deployed this processor? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '这个处理器是你部署的吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')}
+              </p>
+              <button type="button" className="btn btn--secondary" onClick={() => setPicking(true)} disabled={busy}>
+                {t('Record a badge', '记录徽章')}
+              </button>
+            </>
+          )}
           <WalletPicker
             lang={lang}
             open={picking}
