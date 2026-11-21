@@ -1,5 +1,5 @@
 import 'server-only'
-import { createPublicClient, getAddress, http, isAddress } from 'viem'
+import { createPublicClient, formatEther, getAddress, http, isAddress } from 'viem'
 import type { Address, Hex } from 'viem'
 import { xLayer } from 'viem/chains'
 import { REGISTRY_ABI, REGISTRY_ADDRESS } from './registry-abi'
@@ -53,4 +53,21 @@ export async function readBadge(subject: Hex): Promise<BadgeView | null | undefi
     cache.set(subject, { at: Date.now(), value: undefined })
     return undefined
   }
+}
+
+let feeHit: { at: number; value: string | undefined } | undefined
+
+/**
+ * The registry's badge fee in OKB ("0" while badges are free), read live so the page always matches what the wallet
+ * will ask for. undefined when X Layer could not be read in time.
+ */
+export async function readFee(): Promise<string | undefined> {
+  if (feeHit && Date.now() - feeHit.at < (feeHit.value === undefined ? FAIL_CACHE_MS : CACHE_MS)) return feeHit.value
+  try {
+    const fee = await client.readContract({ address: registryAddress(), abi: REGISTRY_ABI, functionName: 'fee' })
+    feeHit = { at: Date.now(), value: formatEther(fee) }
+  } catch {
+    feeHit = { at: Date.now(), value: undefined }
+  }
+  return feeHit.value
 }

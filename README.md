@@ -112,7 +112,7 @@ More detail: [docs/architecture.md](docs/architecture.md).
 | TapeOut processor factory (read) | [`0x1f09daefa827f02cbb40967cc91b259763760761`](https://www.okx.com/web3/explorer/xlayer/address/0x1f09daefa827f02cbb40967cc91b259763760761) |
 | FabX PoD processor, FAB-Genisis (read) | [`0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6`](https://www.okx.com/web3/explorer/xlayer/address/0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6) |
 
-The badge fee is 0.001 OKB. Deployment record and runbook: [contracts/DEPLOY.md](contracts/DEPLOY.md).
+The badge fee is whatever the registry's `fee()` returns, and the site reads it live: 0 (free, gas only) during the launch period, set with `contracts/scripts/set-fee.mjs`. Deployment record and runbook: [contracts/DEPLOY.md](contracts/DEPLOY.md).
 
 ## Check API
 

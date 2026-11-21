@@ -75,13 +75,15 @@ function OkxMark() {
 
 interface WalletPickerProps {
   lang: Lang
+  /** The registry's fee in OKB, "0" while badges are free; undefined when it could not be read. */
+  fee?: string
   open: boolean
   onClose: () => void
   onPick: (wallet: FoundWallet) => void
 }
 
 /** The wallet chooser: a modal dialog listing every wallet the browser offers, with the steps a badge takes. */
-export function WalletPicker({ lang, open, onClose, onPick }: WalletPickerProps) {
+export function WalletPicker({ lang, fee, open, onClose, onPick }: WalletPickerProps) {
   const t = pick(lang)
   const ref = useRef<HTMLDialogElement>(null)
   const wallets = useWallets(open)
@@ -175,7 +177,11 @@ export function WalletPicker({ lang, open, onClose, onPick }: WalletPickerProps)
           </li>
           <li>
             <b>3</b>
-            {t('You confirm 0.001 OKB plus gas', '你确认 0.001 OKB 加 gas')}
+            {fee === '0'
+              ? t('You confirm, paying only gas', '你确认交易，只需支付 gas')
+              : fee
+                ? t(`You confirm ${fee} OKB plus gas`, `你确认 ${fee} OKB 加 gas`)
+                : t('You confirm in your wallet', '你在钱包中确认')}
           </li>
         </ol>
       </div>
