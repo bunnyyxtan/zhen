@@ -48,8 +48,8 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
   if (!p) redirect(l(`/a/${subject.address}`))
   const page = pageParam((await searchParams).page)
   const rows = p ? processorCircuits(subject.address, page) : []
-  const badge = await readBadge(processorSubject(subject.address as Address))
-  const fee = await readFee()
+  // Both read X Layer; neither waits for the other.
+  const [badge, fee] = await Promise.all([readBadge(processorSubject(subject.address as Address)), readFee()])
 
   return (
     <VerdictPage

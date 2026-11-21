@@ -63,6 +63,7 @@ function siteText(): string[] {
     'apps/web/lib/findings-zh.ts',
     'apps/web/components/BadgePanel.tsx',
     'apps/web/components/WalletPicker.tsx',
+    'apps/web/components/NotFound.tsx',
   ]
   return files.flatMap((f) =>
     read(f)

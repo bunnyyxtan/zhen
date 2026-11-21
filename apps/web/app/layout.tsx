@@ -1,17 +1,14 @@
 import type { Metadata, Viewport } from 'next'
 import { i18n } from '@/lib/i18n'
 import { htmlLang } from '@/lib/lang'
-import { SHARE } from '@/lib/share'
+import { SHARE, siteOrigin } from '@/lib/share'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n()
   const title = t('Zhen: copy checks for TapeOut circuits on X Layer', 'Zhen：X Layer 上 TapeOut 电路的副本检查')
   return {
-    // Absolute share-image URLs need the site origin: ZHEN_SITE_URL, else Vercel's production domain, else local dev.
-    metadataBase: new URL(
-      process.env.ZHEN_SITE_URL ??
-        (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3300'),
-    ),
+    // Absolute share-image URLs need the site origin.
+    metadataBase: siteOrigin(),
     title,
     description: t(
       'Before you buy a TapeOut circuit or processor, Zhen tells you if it is a copy, a look-alike or a losing mining design, from the whole X Layer index.',
