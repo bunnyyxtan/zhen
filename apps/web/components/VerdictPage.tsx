@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import type { Verdict } from '@zhen/indexer'
+import type { Finding, Verdict } from '@zhen/indexer'
 import { pick, localize } from '@/lib/lang'
-import type { Lang } from '@/lib/lang'
+import type { Lang, T } from '@/lib/lang'
 import { fmt, indexStats } from '@/lib/stats'
-import { VerdictView } from './VerdictView'
+import { SEVERITY, area, findingText, levelText } from './VerdictView'
 
 export interface Crumb {
   readonly label: string
@@ -20,76 +20,150 @@ interface VerdictPageProps {
   title: string
   sub: string
   facts: readonly Fact[]
+  /** Heading of the facts panel, e.g. "This circuit". */
+  factsTitle?: string
   /** The public verdict, or a sentence saying why there is none yet. */
   verdict: Verdict | string
   apiHref: string
   lang: Lang
-  /** Shown under the actions in the side column (the seller badge). */
+  /** Shown under the facts in the side column (the seller badge). */
   badge?: ReactNode
   children?: ReactNode
 }
 
-/** One subject's page: what it is, its verdict, the facts behind it, and related records under it. */
-export function VerdictPage({ crumbs, title, sub, facts, verdict, apiHref, lang, badge, children }: VerdictPageProps) {
+/** Heat step of each level on the five-step scale; 0 when there is no verdict yet. */
+const STEP: Record<Verdict['level'], number> = { clear: 1, caution: 3, danger: 5 }
+
+/** The reading's gauge: five rising columns, lit up to the verdict's step in the heat colours. */
+function Gauge({ step }: { step: number }) {
+  return (
+    <span className="vx-gauge" data-step={step} aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <i key={i} data-on={i <= step || undefined} />
+      ))}
+    </span>
+  )
+}
+
+function tally(findings: readonly Finding[], t: T): string {
+  const n = { danger: 0, caution: 0, info: 0 }
+  for (const f of findings) n[f.severity] += 1
+  const part = (k: number, one: string, many: string, zh: string): string => (k ? t(`${k} ${k === 1 ? one : many}`, `${k} 条${zh}`) : '')
+  return [part(n.danger, 'issue', 'issues', '问题'), part(n.caution, 'check', 'checks', '注意'), part(n.info, 'note', 'notes', '说明')]
+    .filter(Boolean)
+    .join(t(' · ', ' · '))
+}
+
+/** The verdict as the page's centrepiece: the gauge and level, the findings in order of weight, then where it was read. */
+function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
+  const t = pick(lang)
+  if (typeof verdict === 'string') {
+    return (
+      <article className="vx-reading" data-level="none" aria-label={t('Check result', '检查结果')}>
+        <header className="vx-reading__head">
+          <Gauge step={0} />
+          <div className="vx-reading__said">
+            <p className="vx-reading__eyebrow">{t('Zhen’s reading', 'Zhen 的读数')}</p>
+            <p className="vx-reading__level">{t('Not in the index yet', '还不在索引中')}</p>
+            <p className="vx-reading__tally" role="status">
+              {t(verdict, `索引中还没有它。当前快照读取于 X Layer 区块 ${fmt(indexStats().block)}；之后创建的内容会在下次刷新时出现。`)}
+            </p>
+          </div>
+        </header>
+      </article>
+    )
+  }
+  const hash = verdict.verdictHash
+  return (
+    <article className="vx-reading" data-level={verdict.level} aria-label={t('Check result', '检查结果')}>
+      <header className="vx-reading__head">
+        <Gauge step={STEP[verdict.level]} />
+        <div className="vx-reading__said">
+          <p className="vx-reading__eyebrow">{t('Zhen’s reading', 'Zhen 的读数')}</p>
+          <p className="vx-reading__level">{levelText(verdict.level, lang)}</p>
+          <p className="vx-reading__tally">{tally(verdict.findings, t)}</p>
+        </div>
+      </header>
+      <ol className="vx-findings">
+        {verdict.findings.length === 0 ? (
+          <li className="vx-finding vx-finding--none">
+            <span className="vx-finding__sev">{t('None', '无')}</span>
+            <p className="vx-finding__detail">{t('These checks left nothing to list for it.', '这些检查没有需要列出的内容。')}</p>
+          </li>
+        ) : null}
+        {verdict.findings.map((f) => (
+          <li key={f.code} className="vx-finding" data-sev={f.severity}>
+            <span className="vx-finding__sev">{t(...SEVERITY[f.severity])}</span>
+            <div className="vx-finding__body">
+              <p className="vx-finding__area">{t(...area(f.code))}</p>
+              <p className="vx-finding__title">{findingText(f.title, lang)}</p>
+              <p className="vx-finding__detail">{findingText(f.detail, lang)}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <footer className="vx-reading__foot">
+        <span>
+          {t('Read from X Layer at block', '读取自 X Layer 区块')} <b>{fmt(verdict.checkedAtBlock)}</b>
+        </span>
+        <span title={hash}>
+          {t('Verdict hash', '结果哈希')} <b>{hash.slice(0, 10)}…{hash.slice(-6)}</b>
+        </span>
+      </footer>
+    </article>
+  )
+}
+
+/** One subject's page: what it is, Zhen's reading of it, the facts behind it, and related records under it. */
+export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, apiHref, lang, badge, children }: VerdictPageProps) {
   const t = pick(lang)
   return (
     <>
-        <section className="section vp__top" aria-labelledby="vp-h">
-          <div className="wrap">
-            <nav className="vp__crumbs" aria-label={t('Breadcrumb', '位置')}>
-              <ol>
-                {crumbs.map((c, i) => (
-                  <li key={`${i}-${c.label}`}>
-                    {c.href ? <a href={localize(lang, c.href)}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
-                  </li>
-                ))}
-              </ol>
-            </nav>
-            <div className="vp__head">
-              <h1 id="vp-h">{title}</h1>
-              <p className="vp__sub">{sub}</p>
-            </div>
-            <div className="grid vp__body">
-              <div className="span-8">
-                <div className="ui ui-zhen vp__card">
-                  {typeof verdict === 'string' ? (
-                    <div className="vp__empty" role="status">
-                      <p className="vd__title">{t('Not in the index', '索引中没有')}</p>
-                      <p className="vd__detail">
-                        {t(
-                          verdict,
-                          `索引中还没有它。当前快照读取于 X Layer 区块 ${fmt(indexStats().block)}；之后创建的内容会在下次刷新时出现。`,
-                        )}
-                      </p>
-                    </div>
-                  ) : (
-                    <VerdictView verdict={verdict} lang={lang} />
-                  )}
-                </div>
-              </div>
-              <aside className="span-4 vp__side" aria-label={t('Details', '详情')}>
-                <dl className="vp__facts">
-                  {facts.map((f) => (
-                    <div key={f.label}>
-                      <dt>{f.label}</dt>
-                      <dd>{f.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="vp__actions">
-                  <a className="btn btn--secondary" href={localize(lang, '/check')}>
-                    {t('Check another', '检查另一个')}
-                  </a>
-                  <a className="link" href={apiHref}>
-                    {t('This verdict as JSON', '这个结果的 JSON')}
-                  </a>
-                </div>
-                {badge}
-              </aside>
-            </div>
+      <section className="vx" aria-labelledby="vp-h">
+        <nav className="vx__crumbs" aria-label={t('Breadcrumb', '位置')}>
+          <ol>
+            {crumbs.map((c, i) => (
+              <li key={`${i}-${c.label}`}>
+                {c.href ? <a href={localize(lang, c.href)}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <header className="vx__head">
+          <div className="vx__title">
+            <h1 id="vp-h">{title}</h1>
+            <p className="vx__sub">{sub}</p>
           </div>
-        </section>
-        {children}
+          <div className="vx__actions">
+            <a className="link" href={apiHref}>
+              {t('Verdict as JSON', '结果 JSON')}
+            </a>
+            <a className="btn btn--secondary" href={localize(lang, '/check')}>
+              {t('Check another', '检查另一个')}
+            </a>
+          </div>
+        </header>
+        <div className="vx-sheet">
+          <Reading verdict={verdict} lang={lang} />
+          <aside className="vx-sheet__side" aria-label={t('Details', '详情')}>
+            <section className="vx-panel" aria-labelledby="vx-facts-h">
+              <h2 id="vx-facts-h" className="vx-panel__h">
+                {factsTitle ?? t('On X Layer', '链上信息')}
+              </h2>
+              <dl className="vx-facts">
+                {facts.map((f) => (
+                  <div key={f.label}>
+                    <dt>{f.label}</dt>
+                    <dd>{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            {badge}
+          </aside>
+        </div>
+      </section>
+      {children}
     </>
   )
 }
@@ -105,25 +179,25 @@ export interface ListRow {
 /** A list of related records (circuits of a processor, holders of a netlist), each linking to its own page. */
 export function RecordList({ id, title, note, rows, pager, lang }: { id: string; title: string; note: string; rows: readonly ListRow[]; pager?: ReactNode; lang: Lang }) {
   return (
-    <section className="section vp__more" aria-labelledby={id}>
-      <div className="wrap">
-        <div className="vp__more-head">
-          <h2 id={id}>{title}</h2>
-          <p className="muted">{note}</p>
-        </div>
-        <ul className="ui ui-zhen vp__list">
-          {rows.map((r) => (
-            <li key={r.key}>
-              <a href={localize(lang, r.href)}>
-                <span className="vp__list-label">{r.label}</span>
-                <span className="vp__list-sub">{r.sub}</span>
-                {r.tag ? <em>{r.tag}</em> : null}
-              </a>
-            </li>
-          ))}
-        </ul>
-        {pager}
+    <section className="vx-more" aria-labelledby={id}>
+      <div className="vx-more__head">
+        <h2 id={id}>{title}</h2>
+        <p>{note}</p>
       </div>
+      <ul className="vx-list">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <a href={localize(lang, r.href)}>
+              <span className="vx-list__label">{r.label}</span>
+              <span className="vx-list__sub">{r.sub}</span>
+              <span className="vx-list__tag" data-on={r.tag ? true : undefined}>
+                {r.tag ?? ''}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {pager}
     </section>
   )
 }

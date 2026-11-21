@@ -59,6 +59,7 @@ export default async function CircuitPage({ params }: { params: Params }) {
       title={name}
       sub={p ? t(`TapeOut name ${subject.id}.2.${p.idx} on X Layer`, `X Layer 上的 TapeOut 名称 ${subject.id}.2.${p.idx}`) : t(`Circuit ${subject.id} on X Layer`, `X Layer 上的电路 ${subject.id}`)}
       verdict={d.verdict}
+      factsTitle={t('This circuit', '这个电路')}
       apiHref={`/api/v1/check?processor=${subject.processor}&id=${subject.id}`}
       lang={lang}
       badge={
