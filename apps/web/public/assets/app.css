@@ -549,3 +549,9 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .ld__panel--short { height: 160px; margin-top: 0; }
 @keyframes ld-sweep { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .ld > div { animation: none; } }
+/* A phone is too narrow for name and tag on one line: the tag drops under the name instead of cutting it off. */
+@media (max-width: 479px) {
+  .wp__wallet { grid-template-columns: 40px minmax(0, 1fr); row-gap: 2px; padding-block: var(--s-2); }
+  .wp__icon { grid-row: span 2; }
+  .wp__tag { grid-column: 2; }
+}
