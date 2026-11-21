@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { EIP1193Provider, Hash } from 'viem'
 import { pick } from '@/lib/lang'
 import type { Lang, T } from '@/lib/lang'
 import type { BadgeView, SignResponse } from '@/lib/registry-abi'
+import { WalletPicker } from './WalletPicker'
 
 interface Props {
   lang: Lang
@@ -22,16 +23,19 @@ interface Props {
 
 type Step = 'idle' | 'wallet' | 'sign' | 'confirm' | 'wait' | 'done'
 
+const WALLET_TIMEOUT_MS = 90_000
+const CONFIRM_TIMEOUT_MS = 5 * 60_000
+const FOCUS_GRACE_MS = 2_000
+
+/** The flow stopped on Zhen's side (Cancel, a closed wallet window, or a time limit); the text says which. */
+class StoppedError extends Error {}
+
 const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
 const fmt = (n: number): string => n.toLocaleString('en-US')
 
-function walletProvider(): EIP1193Provider | undefined {
-  const w = window as unknown as { okxwallet?: EIP1193Provider; ethereum?: EIP1193Provider }
-  return w.okxwallet ?? w.ethereum
-}
-
 /** The sign API's refusals and wallet errors in words a seller can act on. */
 function errorText(e: unknown, status: number | undefined, t: T): string {
+  if (e instanceof StoppedError) return e.message
   const err = e as { code?: number; shortMessage?: string; message?: string; cause?: { code?: number } }
   const code = err.code ?? err.cause?.code
   const msg = `${err.shortMessage ?? ''} ${err.message ?? ''}`
@@ -60,13 +64,52 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
   const [recorded, setRecorded] = useState<BadgeView>()
   const badge = recorded ?? initial
 
-  async function record(): Promise<void> {
-    setError(undefined)
-    const eth = walletProvider()
-    if (!eth) {
-      setError(t('No wallet found. Install OKX Wallet, then reload this page.', '没有找到钱包。请安装 OKX Wallet 后刷新页面。'))
-      return
+  const [picking, setPicking] = useState(false)
+  // A wallet that is closed without an answer never settles its request, so every wallet call races this stop signal.
+  const stopRef = useRef<((text: string) => void) | undefined>(undefined)
+  const guard = <R,>(p: Promise<R>, ms = WALLET_TIMEOUT_MS): Promise<R> => {
+    let timer: number | undefined
+    const stop = new Promise<never>((_, reject) => {
+      stopRef.current = (text) => reject(new StoppedError(text))
+      timer = window.setTimeout(() => stopRef.current?.(t('Your wallet did not answer in time. Nothing was sent; try again.', '钱包没有及时回应，没有发送任何交易，请再试一次。')), ms)
+    })
+    return Promise.race([p, stop]).finally(() => {
+      window.clearTimeout(timer)
+      stopRef.current = undefined
+    })
+  }
+  const stopText = (s: Step): string =>
+    s === 'confirm'
+      ? t('Stopped waiting. If your wallet still shows the request, reject it there.', '已停止等待。如果钱包里还有这笔请求，请在钱包中拒绝。')
+      : t('Stopped. Nothing was sent.', '已停止，没有发送任何交易。')
+
+  // Coming back to the page while the wallet still has not answered usually means its window was closed: after a
+  // short grace (an approval settles within it), stop waiting instead of showing "Connecting" forever.
+  useEffect(() => {
+    if (step !== 'wallet' && step !== 'confirm') return
+    const t = pick(lang)
+    let timer: number | undefined
+    const onFocus = (): void => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(
+        () =>
+          stopRef.current?.(
+            step === 'wallet'
+              ? t('The wallet closed without connecting. Nothing was sent.', '钱包没有连接就关闭了，没有发送任何交易。')
+              : t('The wallet closed without confirming. Nothing was sent.', '钱包没有确认就关闭了，没有发送任何交易。'),
+          ),
+        FOCUS_GRACE_MS,
+      )
     }
+    window.addEventListener('focus', onFocus)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.clearTimeout(timer)
+    }
+  }, [step, lang])
+
+  async function record(eth: EIP1193Provider): Promise<void> {
+    setError(undefined)
     let status: number | undefined
     try {
       setStep('wallet')
@@ -76,13 +119,13 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
         import('@/lib/registry-abi'),
       ])
       const wallet = createWalletClient({ chain: xLayer, transport: custom(eth) })
-      const [account] = await wallet.requestAddresses()
+      const [account] = await guard(wallet.requestAddresses())
       if (!account) throw new Error('no account')
       try {
-        await wallet.switchChain({ id: xLayer.id })
+        await guard(wallet.switchChain({ id: xLayer.id }))
       } catch (e) {
         if ((e as { code?: number }).code !== 4902) throw e
-        await wallet.addChain({ chain: xLayer })
+        await guard(wallet.addChain({ chain: xLayer }))
       }
 
       setStep('sign')
@@ -109,7 +152,8 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
         args: attestArgs(body),
         value: fee,
       })
-      const hash = await wallet.writeContract(call)
+      // Reviewing a transaction can take a while, so the confirm step gets a longer limit than connecting.
+      const hash = await guard(wallet.writeContract(call), CONFIRM_TIMEOUT_MS)
       setTx(hash)
       setStep('wait')
       const receipt = await reader.waitForTransactionReceipt({ hash })
@@ -196,9 +240,18 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
               ? t('Hold this circuit? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '你持有这个电路吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')
               : t('Deployed this processor? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '这个处理器是你部署的吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')}
           </p>
-          <button type="button" className="btn btn--secondary" onClick={record} disabled={busy || step === 'done'}>
+          <button type="button" className="btn btn--secondary" onClick={() => setPicking(true)} disabled={busy || step === 'done'}>
             {t('Record a badge', '记录徽章')}
           </button>
+          <WalletPicker
+            lang={lang}
+            open={picking}
+            onClose={() => setPicking(false)}
+            onPick={(w) => {
+              setPicking(false)
+              void record(w.provider)
+            }}
+          />
           {step !== 'idle' ? (
             <p className="bdg__step" role="status">
               {STEP[step]}
@@ -209,6 +262,11 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
                     {t('View transaction', '查看交易')}
                   </a>
                 </>
+              ) : null}
+              {step === 'wallet' || step === 'confirm' ? (
+                <button type="button" className="bdg__cancel" onClick={() => stopRef.current?.(stopText(step))}>
+                  {t('Cancel', '取消')}
+                </button>
               ) : null}
             </p>
           ) : null}
