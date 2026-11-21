@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { EIP1193Provider } from 'viem'
 import { pick } from '@/lib/lang'
+import { okxAppProvider } from '@/lib/okx-connect'
 import type { Lang } from '@/lib/lang'
 
 /** A wallet the browser announced (EIP-6963), or the legacy window.ethereum when none did. */
@@ -13,6 +14,8 @@ export interface FoundWallet {
   readonly icon?: string
   readonly rdns?: string
   readonly provider: EIP1193Provider
+  /** Answers from the OKX Wallet app through OKX Connect, so the user leaves this page (or scans a QR code) to sign. */
+  readonly remote?: boolean
 }
 
 interface Announce {
@@ -57,6 +60,19 @@ function useWallets(open: boolean): FoundWallet[] {
   return found
 }
 
+/** OKX Wallet's five-square mark, drawn in the icon tile's ink. */
+function OkxMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16">
+      <rect x="3" y="3" width="6" height="6" rx="1" />
+      <rect x="15" y="3" width="6" height="6" rx="1" />
+      <rect x="9" y="9" width="6" height="6" rx="1" />
+      <rect x="3" y="15" width="6" height="6" rx="1" />
+      <rect x="15" y="15" width="6" height="6" rx="1" />
+    </svg>
+  )
+}
+
 interface WalletPickerProps {
   lang: Lang
   open: boolean
@@ -70,6 +86,11 @@ export function WalletPicker({ lang, open, onClose, onPick }: WalletPickerProps)
   const ref = useRef<HTMLDialogElement>(null)
   const wallets = useWallets(open)
   const hasOkx = wallets.some((w) => w.rdns === OKX_RDNS)
+  // Close this dialog before handing over: it holds the top layer, and OKX Connect's own modal must sit above the page.
+  const choose = (w: FoundWallet): void => {
+    ref.current?.close()
+    onPick(w)
+  }
 
   useEffect(() => {
     const d = ref.current
@@ -105,7 +126,7 @@ export function WalletPicker({ lang, open, onClose, onPick }: WalletPickerProps)
         <ul className="wp__list">
           {wallets.map((w) => (
             <li key={w.id}>
-              <button type="button" className="wp__wallet" onClick={() => onPick(w)}>
+              <button type="button" className="wp__wallet" onClick={() => choose(w)}>
                 <span className="wp__icon" aria-hidden="true">
                   {w.icon ? <img src={w.icon} alt="" width={28} height={28} /> : <span>{w.name.slice(0, 1)}</span>}
                 </span>
@@ -116,15 +137,24 @@ export function WalletPicker({ lang, open, onClose, onPick }: WalletPickerProps)
           ))}
           {!hasOkx ? (
             <li>
+              <button
+                type="button"
+                className="wp__wallet"
+                onClick={() => choose({ id: 'okx-connect', name: 'OKX Wallet app', rdns: OKX_RDNS, provider: okxAppProvider(lang), remote: true })}
+              >
+                <span className="wp__icon wp__icon--okx" aria-hidden="true">
+                  <OkxMark />
+                </span>
+                <span className="wp__name">{t('OKX Wallet app', 'OKX Wallet 应用')}</span>
+                <span className="wp__tag">{t('Phone or QR code', '手机或二维码')}</span>
+              </button>
+            </li>
+          ) : null}
+          {!hasOkx ? (
+            <li>
               <a className="wp__wallet wp__wallet--get" href={OKX_DOWNLOAD} target="_blank" rel="noopener noreferrer">
                 <span className="wp__icon wp__icon--okx" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="16" height="16">
-                    <rect x="3" y="3" width="6" height="6" rx="1" />
-                    <rect x="15" y="3" width="6" height="6" rx="1" />
-                    <rect x="9" y="9" width="6" height="6" rx="1" />
-                    <rect x="3" y="15" width="6" height="6" rx="1" />
-                    <rect x="15" y="15" width="6" height="6" rx="1" />
-                  </svg>
+                  <OkxMark />
                 </span>
                 <span className="wp__name">{t('Get OKX Wallet', '获取 OKX Wallet')}</span>
                 <span className="wp__tag">{t('Opens in a new tab', '在新标签页打开')}</span>

@@ -67,7 +67,10 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
   const [picking, setPicking] = useState(false)
   // A wallet that is closed without an answer never settles its request, so every wallet call races this stop signal.
   const stopRef = useRef<((text: string) => void) | undefined>(undefined)
-  const guard = <R,>(p: Promise<R>, ms = WALLET_TIMEOUT_MS): Promise<R> => {
+  // The OKX Wallet app answers from another app or another device: leaving the page is part of its flow, and scanning a
+  // QR code takes longer than an extension popup.
+  const remoteRef = useRef(false)
+  const guard = <R,>(p: Promise<R>, ms = remoteRef.current ? CONFIRM_TIMEOUT_MS : WALLET_TIMEOUT_MS): Promise<R> => {
     let timer: number | undefined
     const stop = new Promise<never>((_, reject) => {
       stopRef.current = (text) => reject(new StoppedError(text))
@@ -86,7 +89,7 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
   // Coming back to the page while the wallet still has not answered usually means its window was closed: after a
   // short grace (an approval settles within it), stop waiting instead of showing "Connecting" forever.
   useEffect(() => {
-    if (step !== 'wallet' && step !== 'confirm') return
+    if ((step !== 'wallet' && step !== 'confirm') || remoteRef.current) return
     const t = pick(lang)
     let timer: number | undefined
     const onFocus = (): void => {
@@ -255,6 +258,7 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
             onClose={() => setPicking(false)}
             onPick={(w) => {
               setPicking(false)
+              remoteRef.current = w.remote === true
               void record(w.provider)
             }}
           />
