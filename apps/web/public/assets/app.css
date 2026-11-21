@@ -412,7 +412,7 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .vx-findings { flex: none; }
 .vx-finding--none .vx-finding__detail { align-self: center; }
 .vx-reading__head {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; align-content: end; gap: var(--s-6); min-height: 200px; padding: var(--s-6) var(--s-6) var(--s-5);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: var(--s-6); min-height: 200px; padding: var(--s-6) var(--s-6) var(--s-5);
   background-color: #fbfbfb;
   background-image: linear-gradient(rgb(0 0 0 / .035) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / .035) 1px, transparent 1px);
   background-size: 24px 24px; background-position: -1px -1px;
