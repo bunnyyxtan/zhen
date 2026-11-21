@@ -9,7 +9,7 @@ import type { Address } from 'viem'
 import { badgeConfig } from '@/lib/badge-signer'
 import { processorSubject } from '@/lib/badge-typed'
 import { badgeable, pathFor, verdictOrReason } from '@/lib/public-verdict'
-import { readBadge } from '@/lib/registry'
+import { readBadge, readFee } from '@/lib/registry'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { PAGE_SIZE, pageParam, processorCircuits, processorInfo } from '@/lib/records'
 import { pageMeta } from '@/lib/share'
@@ -49,6 +49,7 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
   const page = pageParam((await searchParams).page)
   const rows = p ? processorCircuits(subject.address, page) : []
   const badge = await readBadge(processorSubject(subject.address as Address))
+  const fee = await readFee()
 
   return (
     <VerdictPage
@@ -67,6 +68,7 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
           request={{ processor: subject.address }}
           kind="processor"
           explorer={XLAYER_EXPLORER}
+          fee={fee}
           currentLevel={typeof d.verdict === 'string' ? undefined : d.verdict.level}
         />
       }

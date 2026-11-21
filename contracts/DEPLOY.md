@@ -8,7 +8,7 @@
 | ZhenRegistry | `0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819` |
 | Owner | `0x0b81DB635aC8ef39C470fB7431655A8d79BdB82c` (the deployer wallet) |
 | Signer | `0xf293520D4427E6E937E8b1C206b8ACBe26a3f045` (a wallet used only for Zhen badges) |
-| Fee | 0.001 OKB |
+| Fee | 0.001 OKB at deploy; changed by the owner with `node --env-file=.env scripts/set-fee.mjs <OKB> [--send]` |
 
 Checked after deploy with `node scripts/verify-deploy.mjs <address>`: the owner, signer and fee read back as set, and `circuitSubject` matches the web API's. Ignition's record is in `ignition/deployments/chain-196`.
 

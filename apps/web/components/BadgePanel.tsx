@@ -19,6 +19,8 @@ interface Props {
   explorer: string
   /** Today's public verdict level, to flag a badge whose check is better than today's. */
   currentLevel?: 'danger' | 'caution' | 'clear'
+  /** The registry's fee in OKB, "0" while badges are free; undefined when X Layer could not be read. */
+  fee?: string
 }
 
 type Step = 'idle' | 'wallet' | 'sign' | 'confirm' | 'wait' | 'done'
@@ -55,7 +57,7 @@ function errorText(e: unknown, status: number | undefined, t: T): string {
 }
 
 /** A subject's seller badge on X Layer, and for its holder or deployer, the button to record one. */
-export function BadgePanel({ lang, badge: initial, canRecord, request, kind, explorer, currentLevel }: Props) {
+export function BadgePanel({ lang, badge: initial, canRecord, request, kind, explorer, currentLevel, fee }: Props) {
   const t = pick(lang)
   const [step, setStep] = useState<Step>('idle')
   const [error, setError] = useState<string>()
@@ -244,8 +246,13 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
             <>
               <p className="bdg__note">
                 {kind === 'circuit'
-                  ? t('Hold this circuit? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '你持有这个电路吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')
-                  : t('Deployed this processor? Record Zhen’s check on X Layer so buyers can see it. Fee 0.001 OKB plus gas; your wallet shows the exact amount.', '这个处理器是你部署的吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。费用 0.001 OKB 加 gas，以钱包显示的金额为准。')}
+                  ? t('Hold this circuit? Record Zhen’s check on X Layer so buyers can see it.', '你持有这个电路吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。')
+                  : t('Deployed this processor? Record Zhen’s check on X Layer so buyers can see it.', '这个处理器是你部署的吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。')}{' '}
+                {fee === '0'
+                  ? t('Free during launch: you pay only the gas.', '上线期间免费：只需支付 gas。')
+                  : fee
+                    ? t(`Fee ${fee} OKB plus gas; your wallet shows the exact amount.`, `费用 ${fee} OKB 加 gas，以钱包显示的金额为准。`)
+                    : t('Your wallet shows the fee and gas before you confirm.', '确认前，钱包会显示费用和 gas。')}
               </p>
               <button type="button" className="btn btn--secondary" onClick={() => setPicking(true)} disabled={busy}>
                 {t('Record a badge', '记录徽章')}
@@ -254,6 +261,7 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
           )}
           <WalletPicker
             lang={lang}
+            fee={fee}
             open={picking}
             onClose={() => setPicking(false)}
             onPick={(w) => {

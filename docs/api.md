@@ -96,7 +96,7 @@ for a processor. The body must be under 2 KB.
 ```
 
 `kind` is `1` circuit, `3` processor. `level` is `0` clear, `1` caution. Pass `verdict`, `signature`, and
-`attest.processor` and `attest.id` to `ZhenRegistry.attest` with the fee (0.001 OKB) before `deadline`.
+`attest.processor` and `attest.id` to `ZhenRegistry.attest` with the fee (read it from `fee()`; 0 during the launch period) before `deadline`.
 
 ### Errors
 
