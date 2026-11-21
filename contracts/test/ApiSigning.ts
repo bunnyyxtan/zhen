@@ -7,6 +7,8 @@ import { parseEther } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { KIND, LEVEL, circuitSubject, processorSubject, registryDomain, signVerdict } from '../../apps/web/lib/badge-typed.ts'
 import type { BadgeVerdict } from '../../apps/web/lib/badge-typed.ts'
+import { REGISTRY_ABI, attestArgs } from '../../apps/web/lib/registry-abi.ts'
+import type { SignResponse } from '../../apps/web/lib/registry-abi.ts'
 
 const FEE = parseEther('0.01')
 const { viem } = await network.create()
@@ -51,6 +53,38 @@ describe('API signing module against ZhenRegistry', () => {
     const badge = await registry.read.badgeOf([v.subject])
     assert.equal(badge.seller.toLowerCase(), seller!.account.address.toLowerCase())
     assert.equal(badge.verdictHash, v.verdictHash)
+  })
+
+  it('badges through the browser ABI from the sign API answer, as the badge button sends it', async () => {
+    const { registry, cpu, block, now } = await setup()
+    const v: BadgeVerdict = {
+      subject: circuitSubject(cpu, 30),
+      kind: KIND.circuit,
+      verdictHash: `0x${'ef'.repeat(32)}`,
+      level: LEVEL.caution,
+      checkedAtBlock: block,
+      seller: seller!.account.address,
+      nonce: 2n ** 200n + 7n, // a full 256-bit nonce must survive the decimal string round trip
+      deadline: now + 900n,
+    }
+    const signature = await signVerdict(apiSigner, registryDomain(chainId, registry.address), v)
+    // The JSON shape the route returns: big numbers as decimal strings.
+    const answer: SignResponse = JSON.parse(
+      JSON.stringify({
+        ok: true,
+        chainId,
+        registry: registry.address,
+        verdict: { ...v, checkedAtBlock: v.checkedAtBlock.toString(), nonce: v.nonce.toString(), deadline: v.deadline.toString() },
+        signature,
+        attest: { processor: cpu, id: '30' },
+      }),
+    )
+    const fee = await publicClient.readContract({ address: answer.registry, abi: REGISTRY_ABI, functionName: 'fee' })
+    await seller!.writeContract({ address: answer.registry, abi: REGISTRY_ABI, functionName: 'attest', args: attestArgs(answer), value: fee })
+    const badge = await publicClient.readContract({ address: registry.address, abi: REGISTRY_ABI, functionName: 'badgeOf', args: [v.subject] })
+    assert.equal(badge.verdictHash, v.verdictHash)
+    assert.equal(badge.level, LEVEL.caution)
+    assert.equal(await publicClient.readContract({ address: registry.address, abi: REGISTRY_ABI, functionName: 'isVerified', args: [v.subject] }), true)
   })
 
   it('is rejected under another contract address (domain binding)', async () => {

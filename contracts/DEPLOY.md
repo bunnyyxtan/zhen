@@ -82,7 +82,7 @@ Set these as server environment variables on the host (Vercel: Project Settings,
 | Variable | Value |
 |---|---|
 | `ZHEN_SIGNER_KEY` | The private key of the signer wallet you chose at deploy. You paste it into the host's secret settings yourself. |
-| `ZHEN_REGISTRY_ADDRESS` | The deployed ZhenRegistry address. |
+| `ZHEN_REGISTRY_ADDRESS` | Optional: the site defaults to the deployed ZhenRegistry. |
 | `ZHEN_RPC` | Optional. An X Layer RPC URL; defaults to `https://rpc.xlayer.tech`. |
 | `ZHEN_SITE_URL` | The site's public origin, for share-image links. |
 

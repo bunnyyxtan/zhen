@@ -1,10 +1,16 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { cache } from 'react'
+import { BadgePanel } from '@/components/BadgePanel'
 import { Addr, Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
 import { findingText, levelText } from '@/components/VerdictView'
 import { i18n } from '@/lib/i18n'
-import { pathFor, verdictOrReason } from '@/lib/public-verdict'
+import type { Address } from 'viem'
+import { badgeConfig } from '@/lib/badge-signer'
+import { processorSubject } from '@/lib/badge-typed'
+import { badgeable, pathFor, verdictOrReason } from '@/lib/public-verdict'
+import { readBadge } from '@/lib/registry'
+import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { PAGE_SIZE, pageParam, processorCircuits, processorInfo } from '@/lib/records'
 import { pageMeta } from '@/lib/share'
 import { parseSubject } from '@/lib/subject'
@@ -42,6 +48,7 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
   if (!p) redirect(l(`/a/${subject.address}`))
   const page = pageParam((await searchParams).page)
   const rows = p ? processorCircuits(subject.address, page) : []
+  const badge = await readBadge(processorSubject(subject.address as Address))
 
   return (
     <VerdictPage
@@ -51,6 +58,17 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
       verdict={d.verdict}
       apiHref={`/api/v1/check?processor=${subject.address}`}
       lang={lang}
+      badge={
+        <BadgePanel
+          lang={lang}
+          badge={badge}
+          canRecord={badgeConfig() !== null && badgeable(subject)}
+          request={{ processor: subject.address }}
+          kind="processor"
+          explorer={XLAYER_EXPLORER}
+          currentLevel={typeof d.verdict === 'string' ? undefined : d.verdict.level}
+        />
+      }
       facts={[
         { label: t('Address', '地址'), value: <Addr value={subject.address} lang={lang} /> },
         { label: t('Deployer', '部署者'), value: p?.creator ? <Addr value={p.creator} lang={lang} /> : t('Not indexed yet', '还未索引') },
