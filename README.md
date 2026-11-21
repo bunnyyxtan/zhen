@@ -34,7 +34,7 @@ Zhen reads all of it from public chain data and FabX's public PoD data, and give
 | | |
 |---|---|
 | **Check** | Paste a TapeOut name (`1961.2.323`), a processor or wallet address, `address #id` or a netlist hash and get a verdict with every finding and the X Layer block it was read at. |
-| **Verdict pages** | Every circuit (`/c/<processor>/<id>`), processor (`/p/<address>`) and netlist (`/n/<hash>`) has its own server-rendered page that can be linked from a listing. |
+| **Verdict pages** | Every circuit (`/c/<processor>/<id>`), processor (`/processors/<address>`) and netlist (`/n/<hash>`) has its own server-rendered page that can be linked from a listing. |
 | **Overview** | The index in numbers, the most repeated netlists and the names used by several processors. |
 | **Processors** | A directory of every processor: circuits, deployer, creation block and whether its name is shared. |
 | **PoD tasks** | Every FabX task's revealed designs ranked by cost, exactly as the verdict engine ranks them. |

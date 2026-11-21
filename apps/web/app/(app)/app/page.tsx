@@ -109,7 +109,7 @@ export default async function OverviewPage() {
           <ul className="names">
             {names.map((n) => (
               <li key={n.name}>
-                <a href={l(`/p?q=${encodeURIComponent(n.name)}`)}>{n.name}</a>
+                <a href={l(`/processors?q=${encodeURIComponent(n.name)}`)}>{n.name}</a>
                 <span className="names__dots" role="img" aria-label={t(`${n.processors} processors from ${n.deployers} deployers`, `${n.processors} 个处理器，来自 ${n.deployers} 个部署者`)}>
                   {Array.from({ length: n.processors }, (_, i) => (
                     <i key={i} />
@@ -125,8 +125,8 @@ export default async function OverviewPage() {
       </div>
 
       <div className="panels">
-        <ProcessorPanel id="big-h" title={t('Largest processors', '最大的处理器')} note={t('By circuits taped out.', '按流片的电路数。')} rows={largest} more={l('/p?sort=circuits')} lang={lang} t={t} l={l} />
-        <ProcessorPanel id="new-h" title={t('Newest processors', '最新的处理器')} note={t('Most recently deployed.', '最近部署的。')} rows={newest} more={l('/p?sort=newest')} lang={lang} t={t} l={l} />
+        <ProcessorPanel id="big-h" title={t('Largest processors', '最大的处理器')} note={t('By circuits taped out.', '按流片的电路数。')} rows={largest} more={l('/processors?sort=circuits')} lang={lang} t={t} l={l} />
+        <ProcessorPanel id="new-h" title={t('Newest processors', '最新的处理器')} note={t('Most recently deployed.', '最近部署的。')} rows={newest} more={l('/processors?sort=newest')} lang={lang} t={t} l={l} />
       </div>
     </>
   )

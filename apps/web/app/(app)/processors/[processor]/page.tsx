@@ -42,7 +42,7 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
   const d = load(processor)
   if (!d) notFound()
   const base = pathFor(d.subject)
-  if (`/p/${processor}` !== base) permanentRedirect(l(base))
+  if (`/processors/${processor}` !== base) permanentRedirect(l(base))
   const { subject, p } = d
   // Not a processor: show what the address holds and deployed instead.
   if (!p) redirect(l(`/a/${subject.address}`))

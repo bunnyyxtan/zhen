@@ -1,6 +1,6 @@
 import 'server-only'
 import { podDesigns, taskRow } from '@zhen/indexer'
-import { indexDb } from './index-db'
+import { cachedQuery, indexDb } from './index-db'
 
 /** A FabX PoD task as listed in the app. Tasks whose vectors cannot rank designs are left out entirely. */
 export interface PodTaskRow {
@@ -36,7 +36,7 @@ function split(name: string | null, id: number): { code: string; title: string }
   return { code: code ?? `Task ${id}`, title: rest.join(' ') }
 }
 
-export function podTasks(): PodTaskRow[] {
+export const podTasks = cachedQuery((): PodTaskRow[] => {
   const rows = indexDb()
     .prepare(
       `SELECT t.id, t.name, t.kind, t.n_in AS nIn, t.n_out AS nOut, t.cycles,
@@ -48,17 +48,17 @@ export function podTasks(): PodTaskRow[] {
     )
     .all() as unknown as (Omit<PodTaskRow, 'code' | 'title'> & { name: string | null })[]
   return rows.map(({ name, ...r }) => ({ ...r, ...split(name, r.id) }))
-}
+})
 
 /** Costs of the designs that pass each task's vectors, cheapest first, keyed by task id. */
-export function podCostSpreads(): Map<number, number[]> {
+export const podCostSpreads = cachedQuery((): Map<number, number[]> => {
   const rows = indexDb()
     .prepare('SELECT task_id AS t, cost FROM pod_designs WHERE passes = 1 AND cost IS NOT NULL ORDER BY task_id, cost')
     .all() as { t: number; cost: number }[]
   const out = new Map<number, number[]>()
   for (const r of rows) out.set(r.t, [...(out.get(r.t) ?? []), r.cost])
   return out
-}
+})
 
 /** One task's designs, ranked as the verdict engine ranks them; undefined for unknown or unrankable tasks. */
 export function podBoard(taskId: number): { task: PodTaskRow; rows: BoardRow[] } | undefined {

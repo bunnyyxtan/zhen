@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
       'Every processor deployed through the TapeOut factory: its circuits, its deployer and the other processors that use its name.',
       '通过 TapeOut 工厂部署的每个处理器：它的电路、部署者，以及使用同一名称的其他处理器。',
     ),
-    '/p',
+    '/processors',
     lang,
   )
 }
@@ -45,7 +45,7 @@ export default async function ProcessorsPage({ searchParams }: { searchParams: S
   const page = pageParam(sp.page)
   const { rows, total } = processorList(q, sort, page, SIZE)
   const maxCircuits = Math.max(1, ...rows.map((r) => r.circuits))
-  const base = `/p?${new URLSearchParams({ ...(q ? { q } : {}), sort }).toString()}`
+  const base = `/processors?${new URLSearchParams({ ...(q ? { q } : {}), sort }).toString()}`
 
   return (
     <>
@@ -59,7 +59,7 @@ export default async function ProcessorsPage({ searchParams }: { searchParams: S
         </p>
       </header>
 
-      <form className="toolbar" action={l('/p')} method="get" role="search">
+      <form className="toolbar" action={l('/processors')} method="get" role="search">
         <label htmlFor="p-q" className="sr-only">
           {t('Filter by name or address', '按名称或地址筛选')}
         </label>

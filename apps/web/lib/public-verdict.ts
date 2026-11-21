@@ -55,6 +55,6 @@ export function badgeable(subject: Subject): boolean {
 /** Canonical page for a subject: /c/<processor>/<id>, /p/<processor>, /n/<netlistId>, all lowercase. */
 export function pathFor(subject: Subject): string {
   if (subject.kind === 'circuit') return `/c/${subject.processor.toLowerCase()}/${subject.id}`
-  if (subject.kind === 'processor') return `/p/${subject.address.toLowerCase()}`
+  if (subject.kind === 'processor') return `/processors/${subject.address.toLowerCase()}`
   return `/n/${subject.netlistId.toLowerCase()}`
 }
