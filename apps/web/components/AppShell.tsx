@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { i18n } from '@/lib/i18n'
 import { fmt, indexStats } from '@/lib/stats'
@@ -15,10 +16,10 @@ function SearchIcon() {
 
 function Brand({ href }: { href: string }) {
   return (
-    <a className="as__brand" href={href}>
+    <Link className="as__brand" href={href}>
       <span className="mark" data-mark="arc" aria-hidden="true" />
       Zhen
-    </a>
+    </Link>
   )
 }
 

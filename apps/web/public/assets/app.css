@@ -538,3 +538,14 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .bdg__cancel { margin-left: auto; padding: 4px 10px; border: 1px solid rgb(0 0 0 / .12); border-radius: 8px; background: #fff; color: var(--ink); font: 500 13px/1.2 var(--font-text); cursor: pointer; transition: background-color .15s ease; }
 .bdg__cancel:hover { background: rgb(0 0 0 / .04); }
 .bdg__cancel:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* ================================================================ page loading (app)
+   Grey blocks in the shape of a page header and two panels, with a slow light sweep. */
+.ld { display: grid; gap: var(--s-4); }
+.ld > div { border-radius: 12px; background: linear-gradient(90deg, rgb(0 0 0 / .045) 0%, rgb(0 0 0 / .075) 50%, rgb(0 0 0 / .045) 100%) 0 0 / 200% 100%; animation: ld-sweep 1.2s linear infinite; }
+.ld__title { width: min(320px, 60%); height: 36px; }
+.ld__line { width: min(520px, 90%); height: 14px; border-radius: 6px !important; }
+.ld__panel { height: 320px; margin-top: var(--s-2); }
+.ld__panel--short { height: 160px; margin-top: 0; }
+@keyframes ld-sweep { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ld > div { animation: none; } }

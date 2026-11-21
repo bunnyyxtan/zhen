@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { localize, pick, unprefix } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
@@ -16,7 +17,7 @@ const GROUPS: readonly { title: readonly [string, string]; items: readonly Item[
     title: ['Explore', '浏览'],
     items: [
       { href: '/app', label: ['Overview', '概览'], match: ['/app'] },
-      { href: '/p', label: ['Processors', '处理器'], match: ['/p'] },
+      { href: '/processors', label: ['Processors', '处理器'], match: ['/processors'] },
       { href: '/pod', label: ['PoD tasks', 'PoD 任务'], match: ['/pod'] },
     ],
   },
@@ -26,7 +27,13 @@ const GROUPS: readonly { title: readonly [string, string]; items: readonly Item[
   },
 ]
 
-/** The sidebar's sections, with the current one marked. */
+/** On a phone the sidebar is a drawer held open by a checkbox; the shell stays mounted between pages, so close it. */
+const closeDrawer = (): void => {
+  const box = document.getElementById('as-menu') as HTMLInputElement | null
+  if (box) box.checked = false
+}
+
+/** The sidebar's sections, with the current one marked. Links swap only the page, so the shell does not reload. */
 export function SideNav({ lang }: { lang: Lang }) {
   const t = pick(lang)
   const path = unprefix(usePathname() ?? '')
@@ -39,9 +46,9 @@ export function SideNav({ lang }: { lang: Lang }) {
           <ul>
             {g.items.map((i) => (
               <li key={i.href}>
-                <a href={localize(lang, i.href)} {...(on(i) ? { 'aria-current': 'page' as const } : {})}>
+                <Link href={localize(lang, i.href)} onClick={closeDrawer} {...(on(i) ? { 'aria-current': 'page' as const } : {})}>
                   {t(...i.label)}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

@@ -69,7 +69,7 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
     links: [
       ['/app', ['Open the app', '打开应用']],
       ['/check', ['Check a circuit', '检查电路']],
-      ['/p', ['Processors', '处理器']],
+      ['/processors', ['Processors', '处理器']],
       ['/#api', ['API', 'API']],
     ],
   },

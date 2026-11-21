@@ -6,6 +6,15 @@ const config: NextConfig = {
   // The dev badge sits over the footer links on a phone and skews the design checks.
   devIndicators: false,
   serverExternalPackages: ['@zhen/indexer'],
+  // Processors moved from /p to /processors; links already shared keep working.
+  async redirects() {
+    return [
+      { source: '/p', destination: '/processors', permanent: true },
+      { source: '/p/:path*', destination: '/processors/:path*', permanent: true },
+      { source: '/zh/p', destination: '/zh/processors', permanent: true },
+      { source: '/zh/p/:path*', destination: '/zh/processors/:path*', permanent: true },
+    ]
+  },
   // Trace from the monorepo root so the indexer and core packages are bundled with each route.
   outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   // Every route that reads the index snapshot needs it in its serverless bundle.

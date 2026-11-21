@@ -42,7 +42,7 @@ export function HeatField({ cells, lang }: { cells: readonly HeatCell[]; lang: L
           const h = heatStep(c.circuits, c.shared)
           const pct = c.circuits ? Math.round((c.shared / c.circuits) * 100) : 0
           const tip = `${c.name || t('Unnamed processor', '未命名处理器')} · ${fmt(c.circuits)} ${t('circuits', '个电路')}${c.circuits ? ` · ${pct}% ${t('share a netlist', '共用网表')}` : ''}`
-          return <a key={c.address} role="listitem" className="hf__cell" data-h={h} href={localize(lang, `/p/${c.address}`)} title={tip} aria-label={tip} />
+          return <a key={c.address} role="listitem" className="hf__cell" data-h={h} href={localize(lang, `/processors/${c.address}`)} title={tip} aria-label={tip} />
         })}
       </div>
       <ul className="hf__legend" aria-label={t('Legend', '图例')}>

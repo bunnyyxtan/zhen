@@ -1,5 +1,5 @@
 import 'server-only'
-import { indexDb } from './index-db'
+import { cachedQuery, indexDb } from './index-db'
 
 export interface NetlistGroup {
   readonly netlistId: string
@@ -47,8 +47,8 @@ export function heatStep(circuits: number, shared: number): 0 | 1 | 2 | 3 | 4 | 
 }
 
 /** Every processor with its shared-netlist count, largest first. */
-export function heatField(): HeatCell[] {
-  return indexDb()
+export const heatField = cachedQuery((): HeatCell[] =>
+  indexDb()
     .prepare(
       `WITH nl AS (SELECT netlist_id, COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL AND missing IS NULL GROUP BY netlist_id)
        SELECT p.address, p.idx, p.name, COUNT(c.id) AS circuits, COALESCE(SUM(nl.n > 1), 0) AS shared
@@ -57,34 +57,34 @@ export function heatField(): HeatCell[] {
        LEFT JOIN nl ON nl.netlist_id = c.netlist_id
        GROUP BY p.address ORDER BY circuits DESC, p.idx`,
     )
-    .all() as unknown as HeatCell[]
-}
+    .all() as unknown as HeatCell[],
+)
 
 export type ProcessorSort ='circuits' | 'newest' | 'oldest' | 'name'
 export const PROCESSOR_SORTS: readonly ProcessorSort[] = ['circuits', 'newest', 'oldest', 'name']
 
 /** Netlists carried by the most circuits. */
-export function topNetlists(limit: number): NetlistGroup[] {
-  return indexDb()
+export const topNetlists = cachedQuery((limit: number): NetlistGroup[] =>
+  indexDb()
     .prepare(
       `SELECT netlist_id AS netlistId, COUNT(*) AS circuits, COUNT(DISTINCT processor) AS processors,
               COUNT(DISTINCT lower(owner)) AS holders
        FROM circuits WHERE netlist_id IS NOT NULL AND missing IS NULL
        GROUP BY netlist_id HAVING circuits > 1 ORDER BY circuits DESC LIMIT ?`,
     )
-    .all(limit) as unknown as NetlistGroup[]
-}
+    .all(limit) as unknown as NetlistGroup[],
+)
 
 /** Processor names used by more than one processor. */
-export function nameGroups(limit: number): NameGroup[] {
-  return indexDb()
+export const nameGroups = cachedQuery((limit: number): NameGroup[] =>
+  indexDb()
     .prepare(
       `SELECT MIN(name) AS name, COUNT(*) AS processors, COUNT(DISTINCT creator) AS deployers
        FROM processors WHERE name_norm IS NOT NULL AND name_norm <> ''
        GROUP BY name_norm HAVING processors > 1 ORDER BY processors DESC, name LIMIT ?`,
     )
-    .all(limit) as unknown as NameGroup[]
-}
+    .all(limit) as unknown as NameGroup[],
+)
 
 const ROW = `SELECT p.address, p.idx, p.name, p.next_id - 1 AS circuits, p.creator, p.created_block AS createdBlock,
   (SELECT COUNT(*) FROM circuits c WHERE c.processor = p.address AND c.missing IS NULL
