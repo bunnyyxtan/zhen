@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
+import { getLaunchSwitch } from '@/lib/launch-switch'
+import { PRICING, activeTokenAsset } from '@/lib/pricing'
 import { siteBaseUrl } from '@/lib/share'
 
 export const runtime = 'nodejs'
@@ -10,6 +12,8 @@ export async function OPTIONS(): Promise<Response> {
 
 export async function GET(): Promise<NextResponse> {
   const origin = siteBaseUrl()
+  const asset = activeTokenAsset()
+  const sw = await getLaunchSwitch()
   const spec = {
     openapi: '3.1.0',
     info: {
@@ -19,12 +23,26 @@ export async function GET(): Promise<NextResponse> {
         'Deterministic provenance, reference-cost, template, PoD tie-loss risk, and processor deployer checks for TapeOut circuits on X Layer (chain 196).',
       license: { name: 'MIT', url: 'https://github.com/bunnyyxtan/zhen/blob/main/LICENSE' },
     },
-    servers: [{ url: origin, description: 'Zhen public read API (X Layer 196)' }],
+    servers: [{ url: origin, description: 'Zhen API (X Layer 196)' }],
+    'x-zhen-x402': {
+      protocol: 'x402',
+      version: 2,
+      paymentsEnabled: sw.paymentsEnabled,
+      launchMode: sw.paymentsEnabled ? 'paid' : 'Free during launch',
+      network: asset.network,
+      asset: asset.address,
+      symbol: asset.symbol,
+      freeDailyChecks: PRICING.freeDailyChecks,
+      standardCheckUsd: PRICING.standardCheckUsd,
+      standardCheckAmount: PRICING.standardCheckAmount,
+      deepCheckUsd: PRICING.deepCheckUsd,
+      deepCheckAmount: PRICING.deepCheckAmount,
+    },
     paths: {
       '/api/v1/check': {
         get: {
           operationId: 'checkProvenance',
-          summary: 'Check provenance and risk for a TapeOut circuit, processor, or untaped netlist hash',
+          summary: `Check provenance and risk (${PRICING.freeDailyChecks} free/day, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} via x402)`,
           parameters: [
             { name: 'name', in: 'query', schema: { type: 'string', example: '1056.2.323' }, description: 'TapeOut dot-name (<id>.2.<processorIdx>).' },
             { name: 'processor', in: 'query', schema: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$' }, description: 'Processor contract address.' },
@@ -49,7 +67,24 @@ export async function GET(): Promise<NextResponse> {
               },
             },
             '400': { description: 'Invalid query parameters.' },
+            '402': { description: `Payment required via OKX x402 ($${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}) after ${PRICING.freeDailyChecks} free daily checks.` },
             '404': { description: 'Subject not found on X Layer or in the snapshot.' },
+          },
+        },
+      },
+      '/api/v1/deep-check': {
+        get: {
+          operationId: 'deepCheckProvenance',
+          summary: `Live-verified provenance check with EIP-712 signed receipt ($${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} via x402)`,
+          parameters: [
+            { name: 'name', in: 'query', schema: { type: 'string', example: '1056.2.323' } },
+            { name: 'processor', in: 'query', schema: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$' } },
+            { name: 'id', in: 'query', schema: { type: 'integer', minimum: 1 } },
+            { name: 'netlistId', in: 'query', schema: { type: 'string', pattern: '^0x[0-9a-fA-F]{64}$' } },
+          ],
+          responses: {
+            '200': { description: 'Verdict plus live ownerOf/badge facts and EIP-712 DeepCheckReceipt signature.' },
+            '402': { description: `Payment required via OKX x402 ($${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}).` },
           },
         },
       },

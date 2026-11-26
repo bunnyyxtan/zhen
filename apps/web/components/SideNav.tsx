@@ -22,6 +22,7 @@ const GROUPS: readonly { title: readonly [string, string]; items: readonly Item[
       { href: '/pod', label: ['PoD tasks', 'PoD 任务'], match: ['/pod'] },
       { href: '/badges', label: ['Badges', '链上徽章'], match: ['/badges'] },
       { href: '/watch', label: ['Watchlist', '关注提醒'], match: ['/watch'] },
+      { href: '/usage', label: ['Usage', '用量证明'], match: ['/usage'] },
     ],
   },
   {

@@ -1,7 +1,10 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { NotIndexedError } from '@zhen/indexer'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
+import { consumeFreeQuota, peekFreeQuota, quotaHeaders } from '@/lib/free-quota'
+import { getLaunchSwitch } from '@/lib/launch-switch'
 import { parseSubjectLive, publicCheckLive } from '@/lib/live-chain'
+import { hasPaymentCredential, runWithX402Gate } from '@/lib/x402'
 
 export const runtime = 'nodejs'
 
@@ -9,39 +12,59 @@ export async function OPTIONS(): Promise<Response> {
   return optionsResponse()
 }
 
-export async function GET(req: Request): Promise<NextResponse> {
-  const subject = await parseSubjectLive(new URL(req.url).searchParams)
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  const sp = new URL(req.url).searchParams
+  const subject = await parseSubjectLive(sp)
   if (typeof subject === 'string') {
     return NextResponse.json({ ok: false, error: subject }, { status: 400, headers: MACHINE_CORS_HEADERS })
   }
-  try {
-    const res = await publicCheckLive(subject)
-    return NextResponse.json(
-      {
-        ok: true,
-        verdict: res.verdict,
-        live: res.live,
-        limits: {
-          chainId: 196,
-          checkedAtBlock: res.verdict.checkedAtBlock,
-          unseen: [
-            'Designs sealed in unrevealed FabX commit-reveal commitments are not visible until revealed on-chain.',
-            'Off-chain netlists and circuits on other chains are outside scope.',
-          ],
-        },
-      },
-      {
-        headers: {
-          ...MACHINE_CORS_HEADERS,
-          'x-zhen-block': String(res.verdict.checkedAtBlock),
-        },
-      },
-    )
-  } catch (e) {
-    if (e instanceof NotIndexedError) {
-      return NextResponse.json({ ok: false, error: e.message }, { status: 404, headers: MACHINE_CORS_HEADERS })
-    }
-    console.error('check failed', e)
-    return NextResponse.json({ ok: false, error: 'check failed' }, { status: 500, headers: MACHINE_CORS_HEADERS })
+
+  const sw = await getLaunchSwitch()
+  const paidAttempt = hasPaymentCredential(req)
+  const quota = sw.paymentsEnabled && !paidAttempt ? await consumeFreeQuota(req) : await peekFreeQuota(req)
+  const extraHeaders: Record<string, string> = {
+    ...quotaHeaders(quota),
+    'x-zhen-launch-mode': sw.paymentsEnabled ? 'paid' : 'free',
   }
+
+  const executeCheck = async (): Promise<NextResponse> => {
+    try {
+      const res = await publicCheckLive(subject)
+      return NextResponse.json(
+        {
+          ok: true,
+          verdict: res.verdict,
+          live: res.live,
+          limits: {
+            chainId: 196,
+            checkedAtBlock: res.verdict.checkedAtBlock,
+            unseen: [
+              'Designs sealed in unrevealed FabX commit-reveal commitments are not visible until revealed on-chain.',
+              'Off-chain netlists and circuits on other chains are outside scope.',
+            ],
+          },
+        },
+        {
+          headers: {
+            ...MACHINE_CORS_HEADERS,
+            ...extraHeaders,
+            'x-zhen-block': String(res.verdict.checkedAtBlock),
+          },
+        },
+      )
+    } catch (e) {
+      if (e instanceof NotIndexedError) {
+        return NextResponse.json({ ok: false, error: e.message }, { status: 404, headers: { ...MACHINE_CORS_HEADERS, ...extraHeaders } })
+      }
+      console.error('check failed', e instanceof Error ? e.message : 'unknown error')
+      return NextResponse.json({ ok: false, error: 'check failed' }, { status: 500, headers: { ...MACHINE_CORS_HEADERS, ...extraHeaders } })
+    }
+  }
+
+  if (sw.paymentsEnabled && (!quota.allowed || paidAttempt)) {
+    const label = sp.get('name') ?? sp.get('processor') ?? sp.get('netlistId') ?? 'subject'
+    return runWithX402Gate(req, { kind: 'check', targetLabel: label, extraHeaders }, executeCheck)
+  }
+
+  return executeCheck()
 }

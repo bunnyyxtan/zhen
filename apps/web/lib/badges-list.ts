@@ -5,6 +5,7 @@ import type { Hex } from 'viem'
 import { indexDb } from './index-db'
 import { pathFor } from './public-verdict'
 import { readBadgesMap, registryAddress, seenBadges } from './registry'
+import { hasRedis, redisCmd, redisPipeline } from './upstash'
 
 export interface BadgeEntry {
   readonly subject: Hex
@@ -153,4 +154,87 @@ export async function listBadges(): Promise<BadgeEntry[]> {
   }
 
   return out.sort((a, b) => b.issuedAtBlock - a.issuedAtBlock)
+}
+
+const REGISTRY_DEPLOY_BLOCK = 76_225_074
+let badgeCountHit: { at: number; count: number } | undefined
+
+/**
+ * Counts unique on-chain `Attested` badge mints on ZhenRegistry, seeded from the SQLite index and
+ * incrementally scanned from X Layer logs into Upstash Redis so the 25-free-badge cap never resets on Vercel.
+ */
+export async function countOnChainBadges(): Promise<number> {
+  if (badgeCountHit && Date.now() - badgeCountHit.at < 15_000) return badgeCountHit.count
+
+  const rows = indexedBadges()
+  const maxDbBlock = rows.reduce((m, r) => Math.max(m, r.issued_block), REGISTRY_DEPLOY_BLOCK - 1)
+  let fromBlock = maxDbBlock + 1
+
+  if (hasRedis()) {
+    const rawLast = await redisCmd<string | number | null>('GET', 'zhen:badges:last_block')
+    if (rawLast !== null && Number.isFinite(Number(rawLast))) {
+      fromBlock = Math.max(fromBlock, Number(rawLast) + 1)
+    } else if (rows.length > 0) {
+      await redisPipeline([
+        ['SADD', 'zhen:badges:subjects', ...rows.map((r) => r.subject.toLowerCase())],
+        ['SET', 'zhen:badges:last_block', maxDbBlock],
+      ])
+    }
+  }
+
+  const newSubjects: string[] = []
+  let scannedTo = fromBlock - 1
+  try {
+    const head = Number(BigInt(await tailRpc.call<string>('eth_blockNumber', [])))
+    const to = Math.min(head, fromBlock + 1999)
+    const calls = []
+    for (let s = fromBlock; s <= to; s += 100) {
+      calls.push({
+        method: 'eth_getLogs',
+        params: [
+          {
+            fromBlock: `0x${s.toString(16)}`,
+            toBlock: `0x${Math.min(to, s + 99).toString(16)}`,
+            address: registryAddress().toLowerCase(),
+            topics: [[TOPIC_ATTESTED]],
+          },
+        ],
+      })
+    }
+    if (calls.length > 0) {
+      const res = await tailRpc.batch(calls)
+      let allOk = true
+      for (const r of res) {
+        if (!r.ok) {
+          allOk = false
+          continue
+        }
+        for (const log of r.result as { topics: string[] }[]) {
+          const sub = log.topics[1]?.toLowerCase()
+          if (sub) newSubjects.push(sub)
+        }
+      }
+      if (allOk) scannedTo = to
+    }
+  } catch {
+    // Use existing indexed/cached count if RPC is temporarily unreachable.
+  }
+
+  if (hasRedis()) {
+    const cmds: (string | number)[][] = []
+    if (newSubjects.length > 0) cmds.push(['SADD', 'zhen:badges:subjects', ...newSubjects])
+    if (scannedTo >= fromBlock) cmds.push(['SET', 'zhen:badges:last_block', scannedTo])
+    if (cmds.length > 0) await redisPipeline(cmds)
+    const count = await redisCmd<number>('SCARD', 'zhen:badges:subjects')
+    if (typeof count === 'number') {
+      badgeCountHit = { at: Date.now(), count }
+      return count
+    }
+  }
+
+  const union = new Set(rows.map((r) => r.subject.toLowerCase()))
+  for (const s of newSubjects) union.add(s)
+  for (const s of seenBadges().keys()) union.add(s.toLowerCase())
+  badgeCountHit = { at: Date.now(), count: union.size }
+  return union.size
 }

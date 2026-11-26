@@ -4,6 +4,8 @@ import { KitScripts } from '@/components/KitScripts'
 import { VerdictView } from '@/components/VerdictView'
 import { Arrow, Footer, MAIN, Nav } from '@/components/SiteChrome'
 import { i18n } from '@/lib/i18n'
+import { getLaunchSwitch } from '@/lib/launch-switch'
+import { PRICING } from '@/lib/pricing'
 import { pageMeta } from '@/lib/share'
 import { cases, panels } from '@/lib/showcase'
 import { fmt, indexStats } from '@/lib/stats'
@@ -25,6 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   const { lang, t, l } = await i18n()
+  const sw = await getLaunchSwitch()
   const s = indexStats()
   const rows = cases()
   const p = panels()
@@ -285,9 +288,10 @@ export default async function Home() {
                 <h2 id="api-h">{t('The provenance API for humans, marketplaces and agents', '面向开发者、交易市场与 AI 代理的溯源 API')}</h2>
                 <p className="measure">
                   {t(
-                    'Send a TapeOut name, a processor or a netlist hash. Every answer carries the block it was read at, explicit scope limits, and a verdict hash, with OpenAPI 3.1 and llms.txt discovery built in.',
-                    '发送 TapeOut 名称、处理器或网表哈希。每次返回都附带读取区块、明确边界说明与结果哈希，并内置 OpenAPI 3.1 与 llms.txt 机器发现入口。',
-                  )}
+                    `Free for humans on the web and ${PRICING.freeDailyChecks} free API checks/day. Beyond quota: $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} per standard check and $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} per signed deep check via OKX x402 on X Layer. First ${PRICING.freeBadgesCap} badges free, then ${PRICING.badgeFeeAfterCapOkb} OKB. Alerts: ${PRICING.alertsStatus.toLowerCase()}.`,
+                    `网页端对人类永久免费，API 每日免费 ${PRICING.freeDailyChecks} 次。超出后通过 OKX x402 在 X Layer 按次结算：标准检查 $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}，签名深度检查 $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}。前 ${PRICING.freeBadgesCap} 枚徽章免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB。推送提醒：即将推出。`,
+                  )}{' '}
+                  <strong>{!sw.paymentsEnabled ? t('Free during launch.', '上线期全部免费。') : null}</strong>
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--secondary" href="/openapi.json">
@@ -295,6 +299,9 @@ export default async function Home() {
                   </a>
                   <a className="btn btn--secondary" href="/llms.txt">
                     llms.txt
+                  </a>
+                  <a className="btn btn--secondary" href={l('/usage')}>
+                    {t('Usage & proof', '用量证明')}
                   </a>
                 </div>
               </div>

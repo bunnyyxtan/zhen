@@ -11,6 +11,10 @@
   },
   "dependencies": {
     "@okxconnect/ui": "^1.9.1",
+    "@okxweb3/x402-core": "^0.1.0",
+    "@okxweb3/x402-evm": "^0.2.1",
+    "@okxweb3/x402-fetch": "^0.1.0",
+    "@okxweb3/x402-next": "^0.1.1",
     "@zhen/core": "0.1.0",
     "@zhen/indexer": "0.1.0",
     "next": "^16.4.6",
