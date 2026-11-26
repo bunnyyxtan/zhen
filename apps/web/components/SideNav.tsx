@@ -19,6 +19,7 @@ const GROUPS: readonly { title: readonly [string, string]; items: readonly Item[
       { href: '/app', label: ['Overview', '概览'], match: ['/app'] },
       { href: '/processors', label: ['Processors', '处理器'], match: ['/processors'] },
       { href: '/pod', label: ['PoD tasks', 'PoD 任务'], match: ['/pod'] },
+      { href: '/badges', label: ['Badges', '链上徽章'], match: ['/badges'] },
     ],
   },
   {

@@ -64,7 +64,20 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
   const [tx, setTx] = useState<Hash>()
   // After a successful attest the card shows the new badge at once; the server's copy refreshes within a minute.
   const [recorded, setRecorded] = useState<BadgeView>()
+  const [copied, setCopied] = useState<'link' | 'svg'>()
   const badge = recorded ?? initial
+
+  function copyText(kind: 'link' | 'svg'): void {
+    const origin = window.location.origin
+    const text =
+      kind === 'link'
+        ? window.location.href
+        : `[![Zhen](${origin}/api/v1/badge/svg?processor=${request.processor}${request.id != null ? `&id=${request.id}` : ''})](${window.location.href})`
+    void navigator.clipboard.writeText(text).then(() => {
+      setCopied(kind)
+      window.setTimeout(() => setCopied((cur) => (cur === kind ? undefined : cur)), 2000)
+    })
+  }
 
   const [picking, setPicking] = useState(false)
   // A wallet that is closed without an answer never settles its request, so every wallet call races this stop signal.
@@ -118,7 +131,7 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
     let status: number | undefined
     try {
       setStep('wallet')
-      const [{ createPublicClient, createWalletClient, custom }, { xLayer }, { REGISTRY_ABI, attestArgs, BUILDER_CODE }, { Attribution }] = await Promise.all([
+      const [{ createPublicClient, createWalletClient, custom, http }, { xLayer }, { REGISTRY_ABI, attestArgs, BUILDER_CODE }, { Attribution }] = await Promise.all([
         import('viem'),
         import('viem/chains'),
         import('@/lib/registry-abi'),
@@ -148,7 +161,8 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
       status = undefined
 
       setStep('confirm')
-      const reader = createPublicClient({ chain: xLayer, transport: custom(eth) })
+      // ponytail: read and simulate over X Layer's public RPC instead of the wallet's transport so slow custom RPCs do not stall confirmation.
+      const reader = createPublicClient({ chain: xLayer, transport: http() })
       const fee = await reader.readContract({ address: body.registry, abi: REGISTRY_ABI, functionName: 'fee' })
       // Simulate first: a badge X Layer would reject never reaches the wallet, and the error names why.
       const { request: call } = await reader.simulateContract({
@@ -239,6 +253,16 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
             <p className="bdg__line bdg__warn">
               {t('Zhen’s latest check finds more than this badge did. Read the verdict above.', 'Zhen 最新的检查发现的问题比这个徽章记录时更多，请看上方的检查结果。')}
             </p>
+          ) : null}
+          {badge.active && !badge.revoked ? (
+            <div className="bdg__share">
+              <button type="button" className="bdg__copy" onClick={() => copyText('link')}>
+                {copied === 'link' ? t('Copied link', '已复制链接') : t('Copy link', '复制链接')}
+              </button>
+              <button type="button" className="bdg__copy" onClick={() => copyText('svg')}>
+                {copied === 'svg' ? t('Copied badge SVG', '已复制徽章 SVG') : t('Copy badge SVG', '复制徽章 SVG')}
+              </button>
+            </div>
           ) : null}
         </div>
       )}

@@ -8,6 +8,6 @@ import { siteOrigin } from '@/lib/share'
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = siteOrigin()
   const at = (path: string): string => new URL(path, origin).toString()
-  const paths = ['/', '/app', '/processors', '/pod', '/check', ...heatField().map((c) => pathFor({ kind: 'processor', address: c.address }))]
+  const paths = ['/', '/app', '/processors', '/pod', '/badges', '/check', '/docs', '/docs/checks', '/docs/api', '/docs/badges', '/security', '/status', '/terms', '/privacy', '/legal', ...heatField().map((c) => pathFor({ kind: 'processor', address: c.address }))]
   return paths.map((path) => ({ url: at(path), alternates: { languages: { en: at(path), 'zh-CN': at(localize('zh', path)) } } }))
 }

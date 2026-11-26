@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import type { Verdict } from '@zhen/indexer'
+import { LocalNetlistCheck } from '@/components/LocalNetlistCheck'
+import { WalletAuditButton } from '@/components/WalletAuditButton'
 import { Heat, levelText } from '@/components/VerdictView'
 import { topNetlists } from '@/lib/explore'
 import { i18n } from '@/lib/i18n'
@@ -9,7 +11,7 @@ import { pathFor } from '@/lib/public-verdict'
 import { pageMeta } from '@/lib/share'
 import { cases } from '@/lib/showcase'
 import { fmt, indexStats } from '@/lib/stats'
-import { parseQuery } from '@/lib/subject'
+import { parseQueryLive } from '@/lib/live-chain'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +60,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
   const { lang, t, l } = await i18n()
   const raw = (await searchParams).q
   const q = (Array.isArray(raw) ? raw[0] : raw)?.slice(0, 200) ?? ''
-  const subject = q ? parseQuery(q) : undefined
+  const subject = q ? await parseQueryLive(q) : undefined
   if (subject && typeof subject !== 'string') redirect(l(pathFor(subject)))
   const error = typeof subject === 'string' ? errorText(subject, t) : undefined
   const s = indexStats()
@@ -130,6 +132,19 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
             ))}
           </ul>
         </div>
+        <div className="ck3__wallet">
+          <div>
+            <p className="ck3__wallet-h">{t('Audit your own wallet', '检查你的钱包资产')}</p>
+            <p className="ck3__wallet-note">
+              {t(
+                'Connect OKX Wallet or any browser wallet (read-only) to inspect every circuit you hold and see which qualify for a free launch badge.',
+                '只读连接 OKX Wallet 或浏览器钱包，查看你持有的全部电路及哪些符合上线期免费徽章条件。',
+              )}
+            </p>
+          </div>
+          <WalletAuditButton lang={lang} />
+        </div>
+        <LocalNetlistCheck lang={lang} />
       </section>
 
       <section aria-labelledby="levels-h" className="levels">

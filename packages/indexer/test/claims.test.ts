@@ -19,6 +19,7 @@ const BANNED: readonly RegExp[] = [
   /\bfirst ever\b/i,
   /\bno one else\b/i,
   /\bonly (one|copy) in existence\b/i,
+  /\bzhen verified\b/i,
   // Chinese: safe, genuine, original, unique, guaranteed, official, and words that accuse a seller (plagiarise,
   // pirate, fake, scam). Copies are 副本 or 相同: the same bytes, nothing about intent.
   /安全/,
@@ -64,6 +65,21 @@ function siteText(): string[] {
     'apps/web/components/BadgePanel.tsx',
     'apps/web/components/WalletPicker.tsx',
     'apps/web/components/NotFound.tsx',
+    'apps/web/components/LocalNetlistCheck.tsx',
+    'apps/web/components/WalletAuditButton.tsx',
+    'apps/web/lib/live-chain.ts',
+    'apps/web/lib/badges-list.ts',
+    'apps/web/app/(app)/badges/page.tsx',
+    'apps/web/components/DocPage.tsx',
+    'apps/web/app/(marketing)/docs/page.tsx',
+    'apps/web/app/(marketing)/docs/checks/page.tsx',
+    'apps/web/app/(marketing)/docs/api/page.tsx',
+    'apps/web/app/(marketing)/docs/badges/page.tsx',
+    'apps/web/app/(marketing)/security/page.tsx',
+    'apps/web/app/(marketing)/status/page.tsx',
+    'apps/web/app/(marketing)/terms/page.tsx',
+    'apps/web/app/(marketing)/privacy/page.tsx',
+    'apps/web/app/(marketing)/legal/page.tsx',
   ]
   return files.flatMap((f) =>
     read(f)

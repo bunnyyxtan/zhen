@@ -1,10 +1,22 @@
 import type { DatabaseSync } from 'node:sqlite'
+import { keccak_256 } from '@noble/hashes/sha3.js'
+import { bytesToHex } from '@zhen/core'
+import { decodeAddress, decodeUint } from './abi.js'
 import { getMeta, setMeta, transaction } from './db.js'
 import type { JsonRpc, RpcCall } from './rpc.js'
 import { PROCESSOR_FACTORY, TOPIC_TRANSFER } from './tapeout.js'
 
 /** Block the TapeOut factory was deployed at on X Layer (binary search on eth_getCode). Nothing exists before it. */
 export const FACTORY_CREATED_BLOCK = 70_995_047
+/** ZhenRegistry deployed at block 76,225,074 on X Layer mainnet. */
+export const ZHEN_REGISTRY = '0xba2b0feece41f64ccbf2432c54c425eadb2c9819'
+export const REGISTRY_CREATED_BLOCK = 76_225_074
+
+const sigTopic = (sig: string): string => bytesToHex(keccak_256(new TextEncoder().encode(sig)))
+export const TOPIC_ATTESTED = sigTopic('Attested(bytes32,address,uint8,uint8,bytes32,uint64)')
+export const TOPIC_REVOKED = sigTopic('Revoked(bytes32,string)')
+export const SEL_BADGE_OF = sigTopic('badgeOf(bytes32)').slice(0, 10)
+const ZERO_ADDR = '0x0000000000000000000000000000000000000000'
 
 /** rpc.xlayer.tech rejects eth_getLogs ranges over 100 blocks. */
 const WINDOW = 100
@@ -129,4 +141,139 @@ export function applyHolders(db: DatabaseSync): number {
     )
     .run()
   return Number(res.changes)
+}
+
+export interface BadgeScanReport {
+  from: number
+  to: number
+  subjects: number
+}
+
+/**
+ * Scan ZhenRegistry Attested/Revoked logs from `badges_block` (or REGISTRY_CREATED_BLOCK) to `to`, then read
+ * `badgeOf(subject)` for each touched subject and upsert into `badges`. Resumable via meta 'badges_block'.
+ */
+export async function scanBadges(
+  db: DatabaseSync,
+  rpcs: JsonRpc | readonly JsonRpc[],
+  o: { to: number; registry?: string; fromBlock?: number; windowsPerBatch?: number; log?: (line: string) => void },
+): Promise<BadgeScanReport> {
+  const log = o.log ?? (() => undefined)
+  const workers = Array.isArray(rpcs) ? (rpcs as readonly JsonRpc[]) : [rpcs as JsonRpc]
+  const registry = (o.registry ?? ZHEN_REGISTRY).toLowerCase()
+  const chunk = WINDOW * (o.windowsPerBatch ?? 10)
+  const resume = Number(getMeta(db, 'badges_block') ?? (o.fromBlock ?? REGISTRY_CREATED_BLOCK) - 1) + 1
+  const from = resume
+  const starts: number[] = []
+  for (let s = from; s <= o.to; s += chunk) starts.push(s)
+
+  const touched = new Map<string, string>() // subject -> latest tx hash
+  const done = new Map<number, number>()
+  let frontier = from
+  let lastLogged = from
+  let next = 0
+  let failure: unknown
+
+  async function work(rpc: JsonRpc): Promise<void> {
+    while (failure === undefined && next < starts.length) {
+      const start = starts[next++]!
+      const ranges: [number, number][] = []
+      for (let s = start; s <= Math.min(o.to, start + chunk - 1); s += WINDOW) ranges.push([s, Math.min(o.to, s + WINDOW - 1)])
+      const calls: RpcCall[] = ranges.map(([a, b]) => ({
+        method: 'eth_getLogs',
+        params: [{ fromBlock: hex(a), toBlock: hex(b), address: registry, topics: [[TOPIC_ATTESTED, TOPIC_REVOKED]] }],
+      }))
+      const results = await rpc.batch(calls)
+      const failed = results.find((r) => !r.ok)
+      if (failed && !failed.ok) {
+        failure = failed.error
+        return
+      }
+      done.set(start, ranges[ranges.length - 1]![1])
+      for (const r of results) {
+        for (const l of (r.ok ? r.result : []) as RawLog[]) {
+          const subject = l.topics[1]?.toLowerCase()
+          if (subject) touched.set(subject, l.transactionHash.toLowerCase())
+        }
+      }
+      while (done.has(frontier)) {
+        const end = done.get(frontier)!
+        done.delete(frontier)
+        frontier = end + 1
+      }
+      if (frontier - lastLogged >= 50_000) {
+        const pct = Math.round(((frontier - from) / Math.max(1, o.to - from + 1)) * 100)
+        log(`badges scan to block ${frontier - 1} (${pct}%): ${touched.size} subjects`)
+        lastLogged = frontier
+      }
+    }
+  }
+
+  await Promise.all(workers.map((rpc) => work(rpc)))
+  if (failure !== undefined) throw failure
+
+  const subjects = [...touched.keys()]
+  const tag = hex(o.to)
+  const reader = workers[0]!
+  const putBadge = db.prepare(
+    `INSERT INTO badges(subject, seller, kind, level, verdict_hash, checked_block, issued_block, revoked, processor, circuit_id, tx)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(subject) DO UPDATE SET seller = excluded.seller, kind = excluded.kind, level = excluded.level,
+       verdict_hash = excluded.verdict_hash, checked_block = excluded.checked_block, issued_block = excluded.issued_block,
+       revoked = excluded.revoked, processor = excluded.processor, circuit_id = excluded.circuit_id,
+       tx = COALESCE(excluded.tx, badges.tx)`,
+  )
+
+  const rows: {
+    subject: string
+    seller: string
+    kind: number
+    level: number
+    verdictHash: string
+    checkedBlock: number
+    issuedBlock: number
+    revoked: number
+    processor: string | null
+    circuitId: number | null
+    tx: string | null
+  }[] = []
+
+  for (let i = 0; i < subjects.length; i += 10) {
+    const batch = subjects.slice(i, i + 10)
+    const res = await reader.batch(
+      batch.map((sub) => ({ method: 'eth_call', params: [{ to: registry, data: `${SEL_BADGE_OF}${sub.slice(2)}` }, tag] })),
+    )
+    batch.forEach((sub, k) => {
+      const r = res[k]!
+      if (!r.ok) throw r.error
+      const ret = r.result as string
+      const seller = decodeAddress(ret, 1).toLowerCase()
+      if (seller === ZERO_ADDR) return
+      const kind = Number(decodeUint(ret, 4))
+      const proc = decodeAddress(ret, 7).toLowerCase()
+      const cid = Number(decodeUint(ret, 8))
+      rows.push({
+        subject: sub,
+        seller,
+        kind,
+        level: Number(decodeUint(ret, 5)),
+        verdictHash: `0x${ret.slice(2, 66)}`.toLowerCase(),
+        checkedBlock: Number(decodeUint(ret, 2)),
+        issuedBlock: Number(decodeUint(ret, 3)),
+        revoked: Number(decodeUint(ret, 6)) !== 0 ? 1 : 0,
+        processor: kind === 1 && proc !== ZERO_ADDR ? proc : null,
+        circuitId: kind === 1 && proc !== ZERO_ADDR ? cid : null,
+        tx: touched.get(sub) ?? null,
+      })
+    })
+  }
+
+  transaction(db, () => {
+    for (const b of rows) {
+      putBadge.run(b.subject, b.seller, b.kind, b.level, b.verdictHash, b.checkedBlock, b.issuedBlock, b.revoked, b.processor, b.circuitId, b.tx)
+    }
+    if (frontier > from) setMeta(db, 'badges_block', String(frontier - 1))
+  })
+  log(`badges to block ${Math.max(from - 1, frontier - 1)}: ${rows.length} subjects`)
+  return { from, to: o.to, subjects: rows.length }
 }

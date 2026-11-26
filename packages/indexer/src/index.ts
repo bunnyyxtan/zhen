@@ -1,7 +1,7 @@
 export { JsonRpc, RevertError, RpcError } from './rpc.js'
 export type { RpcCall, RpcOptions, RpcResult } from './rpc.js'
 export { openDb, transaction, getMeta, setMeta } from './db.js'
-export type { NetlistRow, ProcessorRow } from './db.js'
+export type { BadgeRow, NetlistRow, ProcessorRow } from './db.js'
 export {
   POD_MINING,
   POD_PROCESSOR,
@@ -17,9 +17,9 @@ export { sync, syncCircuits, syncFingerprints, syncPod, syncProcessors } from '.
 export type { SyncOptions, SyncReport } from './sync.js'
 export { firstTaper, processorCreatedBlock } from './attribution.js'
 export type { Taper } from './attribution.js'
-export { KNOWN_PROCESSORS, NotIndexedError, check, checkCircuit, checkNetlist, checkProcessor, podDesigns, processorFindings, taskRow } from './verdict.js'
-export type { Finding, Level, PodDesign, Severity, Subject, Verdict } from './verdict.js'
+export { KNOWN_PROCESSORS, NotIndexedError, check, checkCircuit, checkLive, checkNetlist, checkProcessor, podDesigns, processorFindings, resolveFactoryProcessor, taskRow } from './verdict.js'
+export type { Finding, Level, LiveCheckResult, LiveCircuitFacts, LiveProcessorFacts, PodDesign, Severity, Subject, Verdict } from './verdict.js'
 export { fetchMinerRecords, fetchTasks } from './fabx.js'
 export type { FabxMinerRecord, FabxTask } from './fabx.js'
-export { FACTORY_CREATED_BLOCK, applyHolders, scanLogs } from './logscan.js'
-export type { ScanReport } from './logscan.js'
+export { FACTORY_CREATED_BLOCK, REGISTRY_CREATED_BLOCK, SEL_BADGE_OF, TOPIC_ATTESTED, TOPIC_REVOKED, ZHEN_REGISTRY, applyHolders, scanBadges, scanLogs } from './logscan.js'
+export type { BadgeScanReport, ScanReport } from './logscan.js'

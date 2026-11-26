@@ -91,6 +91,23 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (tx, log_index)
   );
   `,
+  `
+  -- ZhenRegistry seller badges indexed from Attested/Revoked logs + badgeOf() state.
+  CREATE TABLE badges (
+    subject        TEXT PRIMARY KEY,
+    seller         TEXT NOT NULL,
+    kind           INTEGER NOT NULL,
+    level          INTEGER NOT NULL,
+    verdict_hash   TEXT NOT NULL,
+    checked_block  INTEGER NOT NULL,
+    issued_block   INTEGER NOT NULL,
+    revoked        INTEGER NOT NULL DEFAULT 0,
+    processor      TEXT,
+    circuit_id     INTEGER,
+    tx             TEXT
+  );
+  CREATE INDEX badges_issued ON badges(issued_block DESC);
+  `,
 ]
 
 export interface ProcessorRow {
@@ -113,6 +130,20 @@ export interface NetlistRow {
   fp_kind: string | null
   fp_hash: string | null
   fp_error: string | null
+}
+
+export interface BadgeRow {
+  subject: string
+  seller: string
+  kind: number
+  level: number
+  verdict_hash: string
+  checked_block: number
+  issued_block: number
+  revoked: number
+  processor: string | null
+  circuit_id: number | null
+  tx: string | null
 }
 
 export function openDb(path: string): DatabaseSync {

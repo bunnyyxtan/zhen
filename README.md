@@ -7,6 +7,8 @@
 Before you pay for a TapeOut circuit or processor, Zhen tells you whether it is a copy, a look-alike or a losing
 mining design, from every circuit ever taped out on X Layer.
 
+Live app: **[usezhen.xyz](https://usezhen.xyz)**
+
 [![CI](https://github.com/bunnyyxtan/zhen/actions/workflows/ci.yml/badge.svg)](https://github.com/bunnyyxtan/zhen/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
 ![X Layer](https://img.shields.io/badge/X%20Layer-chain%20196-black)
@@ -40,7 +42,7 @@ Zhen reads all of it from public chain data and FabX's public PoD data, and give
 | **PoD tasks** | Every FabX task's revealed designs ranked by cost, exactly as the verdict engine ranks them. |
 | **Address pages** | What a seller holds and which processors it deployed. |
 | **Check API** | `GET /api/v1/check` for marketplaces and bots. |
-| **Zhen Verified badges** | A seller can record a signed, non-danger verdict onchain in `ZhenRegistry`. A circuit badge belongs to the holder who recorded it and stops counting once the circuit changes hands. |
+| **Seller badges** | A seller can record a signed, non-danger verdict onchain in `ZhenRegistry`. A circuit badge belongs to the holder who recorded it and stops counting once the circuit changes hands. |
 
 ### Findings
 
@@ -117,10 +119,11 @@ The badge fee is whatever the registry's `fee()` returns, and the site reads it 
 ## Check API
 
 ```bash
-curl "https://<host>/api/v1/check?name=1961.2.323"
-curl "https://<host>/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=1961"
-curl "https://<host>/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6"
-curl "https://<host>/api/v1/check?netlistId=<32-byte hash>&cost=351"
+curl "https://usezhen.xyz/api/v1/check?name=1961.2.323"
+curl "https://usezhen.xyz/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=1961"
+curl "https://usezhen.xyz/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6"
+curl "https://usezhen.xyz/api/v1/check?netlistId=<32-byte hash>&cost=351"
+curl "https://usezhen.xyz/api/v1/badge/svg?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=1961"
 ```
 
 ```json
@@ -172,9 +175,10 @@ serves).
 
 ```
 apps/web            Next.js app: landing, app (overview, processors, PoD tasks, check), verdict pages, API
-packages/core       TAP-02 decoding, evaluation, PoD cost, behaviour fingerprints
+packages/core       TAP-02 decoding, canvas compilation, evaluation, PoD cost, behaviour fingerprints
 packages/indexer    X Layer and FabX indexer, SQLite schema, verdict engine, CLI (zhen-index)
 contracts           ZhenRegistry (Solidity, Hardhat 3, viem), tests and Ignition deployment
+deweb               Standalone zero-backend X Layer DeWEB reader for TapeKit SiteRegistry
 docs                Architecture, claims policy, API reference
 ```
 

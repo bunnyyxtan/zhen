@@ -1,0 +1,177 @@
+import type { Metadata } from 'next'
+import { DocSection, ProtocolStandalonePage } from '@/components/DocPage'
+import { i18n } from '@/lib/i18n'
+import { holdersAsOf } from '@/lib/records'
+import { readFee } from '@/lib/registry'
+import { BUILDER_CODE, REGISTRY_ADDRESS, XLAYER_EXPLORER } from '@/lib/registry-abi'
+import { pageMeta } from '@/lib/share'
+import { fmt, indexStats } from '@/lib/stats'
+
+export const dynamic = 'force-dynamic'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang, t } = await i18n()
+  return pageMeta(
+    t('Live status', '运行状态'),
+    t(
+      'Current X Layer index snapshot block, synced circuit counts, live ZhenRegistry badge fee and upstream data sources.',
+      '当前 X Layer 索引快照区块、已同步电路数量、链上 ZhenRegistry 实时徽章费用及上游数据源状态。',
+    ),
+    '/status',
+    lang,
+  )
+}
+
+export default async function StatusPage() {
+  const { t, l } = await i18n()
+  const s = indexStats()
+  const asOf = holdersAsOf()
+  const fee = await readFee()
+
+  return (
+    <ProtocolStandalonePage
+      eyebrow={t('System & chain state', '系统与链上状态')}
+      title={t('Live Index & Registry Status', '索引与链上运行状态')}
+      lead={t(
+        'Snapshot height, holder transfer sync cursor and live ZhenRegistry configuration read directly from X Layer mainnet.',
+        '快照区块高度、持有者转账同步进度，以及直接从 X Layer 主网读取的 ZhenRegistry 实时配置。',
+      )}
+      meta={[
+        { label: t('Snapshot block', '快照区块'), value: fmt(s.block) },
+        { label: t('Holders as of', '持有者同步至'), value: asOf ? fmt(asOf) : fmt(s.block) },
+        { label: t('Badge fee', '当前徽章费用'), value: fee === undefined ? t('RPC timeout', 'RPC 超时') : fee === '0' ? t('0 OKB (free launch)', '0 OKB（上线期免费）') : `${fee} OKB` },
+        { label: t('Daily refresh', '每日刷新'), value: t('03:17 UTC + live RPC', '03:17 UTC + 实时回退') },
+      ]}
+    >
+      <div className="sp-banner">
+        <span>
+          <span className="sp-dot" aria-hidden="true" />
+          {t('X Layer Mainnet (196) snapshot & public read APIs operational', 'X Layer 主网（196）快照与公开只读接口运行正常')}
+        </span>
+        <span className="mono">{t(`Block ${fmt(s.block)}`, `区块 ${fmt(s.block)}`)}</span>
+      </div>
+
+      <div className="doc-kpis">
+        <div className="doc-kpi">
+          <p className="doc-kpi__l">{t('Processors', '处理器')}</p>
+          <p className="doc-kpi__v">{fmt(s.processors)}</p>
+          <p className="doc-kpi__n">{t(`${fmt(s.nameGroups)} shared-name groups`, `${fmt(s.nameGroups)} 个重名分组`)}</p>
+        </div>
+        <div className="doc-kpi">
+          <p className="doc-kpi__l">{t('Circuits indexed', '已索引电路')}</p>
+          <p className="doc-kpi__v">{fmt(s.circuits)}</p>
+          <p className="doc-kpi__n">{t(`${fmt(s.copies)} repeat an earlier netlist`, `${fmt(s.copies)} 个重复更早网表`)}</p>
+        </div>
+        <div className="doc-kpi">
+          <p className="doc-kpi__l">{t('Distinct netlists', '不同网表数')}</p>
+          <p className="doc-kpi__v">{fmt(s.uniqueNetlists)}</p>
+          <p className="doc-kpi__n">{t(`${fmt(s.twinGroups)} functional twin groups`, `${fmt(s.twinGroups)} 组同行为网表`)}</p>
+        </div>
+      </div>
+
+      <section className="sp-panel">
+        <DocSection id="s1" num="01" title={t('Live registry & endpoints', '链上注册表与接口')}>
+          <div className="doc-tbl-wrap">
+            <table className="doc-tbl">
+              <thead>
+                <tr>
+                  <th>{t('Surface', '服务')}</th>
+                  <th>{t('Target', '目标')}</th>
+                  <th>{t('Behaviour', '机制')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>ZhenRegistry (X Layer 196)</td>
+                  <td className="mono">
+                    <a href={`${XLAYER_EXPLORER}/address/${REGISTRY_ADDRESS}`} rel="noopener noreferrer">
+                      {REGISTRY_ADDRESS.slice(0, 10)}…{REGISTRY_ADDRESS.slice(-8)}
+                    </a>
+                  </td>
+                  <td>{t('Live fee() and isVerified() checks; 60s server cache with 2.5s timeout.', '实时读取 fee() 与 isVerified()；服务端缓存 60 秒，超时 2.5 秒。')}</td>
+                </tr>
+                <tr>
+                  <td>ERC-8021 Builder Code</td>
+                  <td className="mono">{BUILDER_CODE}</td>
+                  <td>{t('Appended as calldata suffix on badge transactions for X Layer attribution.', '在徽章上链交易末尾附加 Builder Code 用于 X Layer 归因。')}</td>
+                </tr>
+                <tr>
+                  <td>Check JSON API</td>
+                  <td className="mono">GET /api/v1/check</td>
+                  <td>{t('Reads SQLite snapshot first, with live X Layer RPC fallback for newly taped circuits.', '优先读取 SQLite 快照，新流片电路自动回退到 X Layer 实时 RPC 检查。')}</td>
+                </tr>
+                <tr>
+                  <td>Badge SVG Shield</td>
+                  <td className="mono">GET /api/v1/badge/svg</td>
+                  <td>{t('Live X Layer badge SVG for listings and docs.', '用于交易挂单和文档的实时链上徽章 SVG。')}</td>
+                </tr>
+                <tr>
+                  <td>{t('On-chain badge directory', '链上徽章目录')}</td>
+                  <td className="mono"><a href={l('/badges')}>/badges</a></td>
+                  <td>{t('Indexed ZhenRegistry attestations with live ownerOf() status.', '已索引的 ZhenRegistry 链上徽章与实时持有者状态。')}</td>
+                </tr>
+                <tr>
+                  <td>{t('Standalone DeWEB reader', '静态 DeWEB 读取器')}</td>
+                  <td className="mono"><a href="/deweb/index.html">/deweb/index.html</a></td>
+                  <td>{t('Zero-backend single-file X Layer RPC reader for TapeKit SiteRegistry.', '零后端单文件 X Layer RPC 读取器，适配 TapeKit SiteRegistry。')}</td>
+                </tr>
+                <tr>
+                  <td>{t('Local untaped check', '本地未流片检查')}</td>
+                  <td className="mono"><a href={l('/check')}>/check</a></td>
+                  <td>{t('Compiles canvas JSON and TAP-02 hex in browser via @zhen/core.', '在浏览器本地通过 @zhen/core 编译画布 JSON 与网表。')}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </DocSection>
+      </section>
+
+      <section className="sp-panel">
+        <DocSection id="s2" num="02" title={t('Index cursors & upstream sources', '同步进度与上游数据源')}>
+          <div className="doc-tbl-wrap">
+            <table className="doc-tbl">
+              <thead>
+                <tr>
+                  <th>{t('Metric', '指标')}</th>
+                  <th className="num">{t('Value', '数值')}</th>
+                  <th>{t('Notes', '说明')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{t('Last full sync block', '最近同步区块')}</td>
+                  <td className="mono num">{fmt(s.block)}</td>
+                  <td>{t('Pinned height of processors, netlists and fingerprints.', '处理器、网表与行为指纹读取时的统一区块。')}</td>
+                </tr>
+                <tr>
+                  <td>{t('Transfer scan cursor', '转账扫描至区块')}</td>
+                  <td className="mono num">{asOf ? fmt(asOf) : '-'}</td>
+                  <td>{t('Forward ERC-721 Transfer log scan for current holders.', '用于更新当前持有者的前向 Transfer 日志扫描进度。')}</td>
+                </tr>
+                <tr>
+                  <td>{t('FabX PoD designs evaluated', '已评估 PoD 设计')}</td>
+                  <td className="mono num">{fmt(s.podDesigns)}</td>
+                  <td>{t(`${fmt(s.podFailing)} fail their task test vectors.`, `其中 ${fmt(s.podFailing)} 个未通过任务测试向量。`)}</td>
+                </tr>
+                <tr>
+                  <td>{t('FAB-Genisis look-alike processors', '与 FAB-Genisis 重名处理器')}</td>
+                  <td className="mono num">{fmt(s.podLookalikes)}</td>
+                  <td>{t('Processors using the FabX PoD name from other deployers.', '其他部署者创建的同名处理器。')}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>
+              <strong>{t('TapeOut Processor Factory:', 'TapeOut 处理器工厂：')}</strong>{' '}
+              <code>0x1f09daefa827f02cbb40967cc91b259763760761</code> ({t('X Layer mainnet, chain 196', 'X Layer 主网，链 196')})
+            </li>
+            <li>
+              <strong>{t('FabX PoD API:', 'FabX PoD 接口：')}</strong> <code>https://api.fabx.tech</code>
+            </li>
+          </ul>
+        </DocSection>
+      </section>
+    </ProtocolStandalonePage>
+  )
+}

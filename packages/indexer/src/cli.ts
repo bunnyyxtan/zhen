@@ -9,7 +9,7 @@ import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { firstTaper, processorCreator } from './attribution.js'
 import { getMeta, openDb } from './db.js'
-import { applyHolders, scanLogs } from './logscan.js'
+import { applyHolders, scanBadges, scanLogs } from './logscan.js'
 import { JsonRpc } from './rpc.js'
 import { sync } from './sync.js'
 import { TapeOutReader } from './tapeout.js'
@@ -22,12 +22,25 @@ const { values, positionals } = parseArgs({
     db: { type: 'string', default: 'data/zhen.db' },
     rpc: { type: 'string', default: process.env.ZHEN_RPC ?? 'https://rpc.xlayer.tech' },
     only: { type: 'string' },
+    from: { type: 'string' },
+    to: { type: 'string' },
     'no-fabx': { type: 'boolean', default: false },
   },
 })
 
 const log = (m: string): void => {
   process.stderr.write(`[${new Date().toISOString().slice(11, 19)}] ${m}\n`)
+}
+
+async function activeUrls(primary: string): Promise<string[]> {
+  const urls = [primary]
+  if (process.env.ZHEN_RPC_POOL) {
+    for (const u of process.env.ZHEN_RPC_POOL.split(',').map((s) => s.trim()).filter(Boolean)) {
+      if (!urls.includes(u)) urls.push(u)
+    }
+  }
+  log(`rpc pool: ${urls.join(', ')}`)
+  return urls
 }
 
 async function main(): Promise<void> {
@@ -38,20 +51,14 @@ async function main(): Promise<void> {
   const head = (): Promise<number> => rpc.call<string>('eth_blockNumber', []).then((h) => Number(BigInt(h)))
 
   if (command === 'logs') {
-    // Transfers and factory logs from where holders were last read (see scanLogs) to head, resumable; run `logs` again
-    // later to extend it to the new head.
-    // Several clients in parallel, split across two public providers so neither rate limit is hit: one 426-address log
-    // query takes 0.15 to 0.4 s, so a single serialized client needs hours for the full history.
-    const urls = [values.rpc, 'https://xlayerrpc.okx.com']
-    const workers = Array.from({ length: 3 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 400, maxRetries: 20 }))
+    const urls = await activeUrls(values.rpc)
+    const workers = Array.from({ length: 4 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 150, maxRetries: 15 }))
     const report = await scanLogs(db, workers, { to: await head(), log })
     const holdersUpdated = applyHolders(db)
     process.stdout.write(`${JSON.stringify({ ...report, holdersUpdated }, null, 2)}\n`)
   } else if (command === 'creators') {
-    // Deployer of every processor still missing one: eth_getCode binary search for the creation block, then that
-    // block's logs and tx sender (about 28 calls each, cached on the row). Three workers across two providers.
-    const urls = [values.rpc, 'https://xlayerrpc.okx.com']
-    const workers = Array.from({ length: 3 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 400, maxRetries: 20 }))
+    const urls = await activeUrls(values.rpc)
+    const workers = Array.from({ length: 4 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 150, maxRetries: 15 }))
     const missing = (db.prepare('SELECT address FROM processors WHERE creator IS NULL').all() as { address: string }[]).map((r) => r.address)
     const h = await head()
     let next = 0
@@ -73,6 +80,15 @@ async function main(): Promise<void> {
       }),
     )
     log(`creators: ${filled} filled, ${failed} not found, of ${missing.length} missing`)
+  } else if (command === 'badges') {
+    const urls = await activeUrls(values.rpc)
+    const workers = Array.from({ length: 2 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 350, maxRetries: 15 }))
+    const report = await scanBadges(db, workers, {
+      to: values.to ? Number(values.to) : await head(),
+      ...(values.from ? { fromBlock: Number(values.from) } : {}),
+      log,
+    })
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
   } else if (command === 'sync') {
     const reader = new TapeOutReader(rpc, await head())
     const only = values.only?.split(',').map((a) => a.trim().toLowerCase())
@@ -97,6 +113,7 @@ async function main(): Promise<void> {
         "SELECT COUNT(*) FROM (SELECT name_norm FROM processors WHERE name_norm IS NOT NULL AND name_norm <> '' GROUP BY name_norm HAVING COUNT(*) > 1)",
       ),
       podCircuits: one('SELECT COUNT(*) FROM pod_circuits'),
+      badges: one('SELECT COUNT(*) FROM badges'),
     }
     process.stdout.write(`${JSON.stringify(stats, null, 2)}\n`)
   } else if (command === 'taper') {
@@ -127,7 +144,7 @@ async function main(): Promise<void> {
           : { kind: 'processor', address: a }
     process.stdout.write(`${JSON.stringify(check(db, subject), null, 2)}\n`)
   } else {
-    throw new Error('usage: zhen-index <sync|stats|taper|verdict> [--db path] [--rpc url] [--only a,b] [--no-fabx]')
+    throw new Error('usage: zhen-index <sync|logs|creators|badges|stats|taper|snapshot|verdict> [--db path] [--rpc url] [--only a,b] [--no-fabx]')
   }
   db.close()
 }

@@ -1,9 +1,15 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { Pager, RecordList } from '@/components/VerdictPage'
+import type { Address, Hex } from 'viem'
+import { Pager } from '@/components/VerdictPage'
+import { Heat, levelText } from '@/components/VerdictView'
+import { WalletAuditButton } from '@/components/WalletAuditButton'
+import { circuitSubject, processorSubject } from '@/lib/badge-typed'
 import { i18n } from '@/lib/i18n'
 import { pathFor } from '@/lib/public-verdict'
-import { addressSummary, deployedProcessors, heldCircuits, holdersAsOf, PAGE_SIZE, pageParam } from '@/lib/records'
+import { addressSummary, deployedProcessorsEnriched, heldCircuitsEnriched, holdersAsOf, PAGE_SIZE, pageParam } from '@/lib/records'
+import { readBadgesMap, readFee } from '@/lib/registry'
+import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
 import { fmt } from '@/lib/stats'
 
@@ -23,7 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     ...pageMeta(
       `${t('Address', '地址')} ${short(a)}`,
-      t('TapeOut circuits this address holds and processors it deployed on X Layer.', '这个地址在 X Layer 上持有的 TapeOut 电路和部署的处理器。'),
+      t('TapeOut circuits this address holds, processors it deployed, and ZhenRegistry badge eligibility on X Layer.', '这个地址在 X Layer 上持有的 TapeOut 电路、部署的处理器与徽章状态。'),
       `/a/${a}`,
       lang,
     ),
@@ -39,9 +45,22 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
   if (address !== a) permanentRedirect(l(`/a/${a}`))
   const page = pageParam((await searchParams).page)
   const sum = addressSummary(a)
-  const held = sum.circuits > 0 ? heldCircuits(a, page) : []
-  const deployed = sum.deployed > 0 ? deployedProcessors(a) : []
+  const held = sum.circuits > 0 ? heldCircuitsEnriched(a, page) : []
+  const deployed = sum.deployed > 0 ? deployedProcessorsEnriched(a) : []
   const asOf = holdersAsOf()
+
+  const subjects: Hex[] = [
+    ...deployed.map((p) => processorSubject(p.address as Address)),
+    ...held.map((c) => circuitSubject(c.processor as Address, c.id)),
+  ]
+  const [badges, fee] = await Promise.all([readBadgesMap(subjects), readFee()])
+
+  const eligibleOnPage = held.filter((c) => c.canBadge).length + deployed.filter((p) => p.canBadge).length
+  let activeBadges = 0
+  for (const b of badges.values()) {
+    if (b && b.active && !b.revoked) activeBadges += 1
+  }
+  const freeLaunch = fee === '0'
 
   return (
     <>
@@ -55,26 +74,34 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
           </li>
         </ol>
       </nav>
-      <header className="pg-head">
-        <h1 className="mono-h">{short(a)}</h1>
-        <p>
-          <span className="mono">{a}</span> ·{' '}
-          <a href={`https://www.okx.com/web3/explorer/xlayer/address/${a}`} rel="noopener noreferrer">
-            {t('View on the X Layer explorer', '在 X Layer 浏览器中查看')}
-          </a>
-        </p>
+      <header className="pg-head pg-head--row">
+        <div>
+          <h1 className="mono-h">{short(a)}</h1>
+          <p>
+            <span className="mono">{a}</span> ·{' '}
+            <a href={`${XLAYER_EXPLORER}/address/${a}`} rel="noopener noreferrer">
+              {t('View on the X Layer explorer', '在 X Layer 浏览器中查看')}
+            </a>
+          </p>
+        </div>
+        <WalletAuditButton lang={lang} label={['Check another wallet', '检查其他钱包']} />
       </header>
 
-      <section className="kpis" aria-label={t('This address in the index', '索引中的这个地址')}>
+      <section className="kpis kpis--4" aria-label={t('This address in the index', '索引中的这个地址')}>
         <div className="kpi">
           <p className="kpi__label">{t('Circuits held', '持有的电路')}</p>
           <p className="kpi__value">{fmt(sum.circuits)}</p>
           <p className="kpi__note">{asOf ? t(`As of block ${fmt(asOf)}`, `截至区块 ${fmt(asOf)}`) : t('From the snapshot', '来自快照')}</p>
         </div>
         <div className="kpi">
-          <p className="kpi__label">{t('On processors', '所在处理器')}</p>
-          <p className="kpi__value">{fmt(sum.processors)}</p>
-          <p className="kpi__note">{t('Distinct processors among them', '其中不同的处理器')}</p>
+          <p className="kpi__label">{t('Eligible to badge', '可记录徽章')}</p>
+          <p className="kpi__value">{fmt(eligibleOnPage)}</p>
+          <p className="kpi__note">{t('Non-danger items on this view', '当前页非高危项目')}</p>
+        </div>
+        <div className="kpi">
+          <p className="kpi__label">{t('Badges on X Layer', '链上有效徽章')}</p>
+          <p className="kpi__value">{fmt(activeBadges)}</p>
+          <p className="kpi__note">{freeLaunch ? t('0 OKB during launch', '上线期 0 OKB') : t('Holder-bound on ZhenRegistry', 'ZhenRegistry 持有者绑定')}</p>
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Processors deployed', '部署的处理器')}</p>
@@ -88,52 +115,132 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
       ) : null}
 
       {deployed.length > 0 ? (
-        <section className="panel-app" aria-labelledby="dep-h">
-          <header className="panel-app__head">
+        <section className="panel-app panel-app--flush" aria-labelledby="dep-h">
+          <header className="panel-app__head" style={{ padding: 'var(--s-4) var(--s-5) 0' }}>
             <h2 id="dep-h">{t('Processors deployed', '部署的处理器')}</h2>
           </header>
-          <table className="tbl">
+          <table className="tbl tbl--dir">
             <thead>
               <tr>
                 <th scope="col">{t('Processor', '处理器')}</th>
+                <th scope="col">{t('Verdict', '检查结果')}</th>
                 <th scope="col" className="num">
                   {t('Circuits', '电路')}
                 </th>
+                <th scope="col">{t('Badge', '链上徽章')}</th>
               </tr>
             </thead>
             <tbody>
-              {deployed.map((p) => (
-                <tr key={p.address}>
-                  <td>
-                    <a href={l(pathFor({ kind: 'processor', address: p.address }))}>{p.name || t('Unnamed processor', '未命名处理器')}</a>
-                    <span className="tbl__sub mono">{short(p.address)}</span>
-                  </td>
-                  <td className="num">{fmt(p.circuits)}</td>
-                </tr>
-              ))}
+              {deployed.map((p) => {
+                const sub = processorSubject(p.address as Address).toLowerCase() as Hex
+                const b = badges.get(sub)
+                const href = l(pathFor({ kind: 'processor', address: p.address }))
+                return (
+                  <tr key={p.address}>
+                    <td>
+                      <a href={href}>{p.name || t('Unnamed processor', '未命名处理器')}</a>
+                      <span className="tbl__sub mono">{short(p.address)}</span>
+                    </td>
+                    <td>
+                      <span className="heat-cell">
+                        <Heat level={p.level} />
+                        <span>{levelText(p.level, lang)}</span>
+                      </span>
+                    </td>
+                    <td className="num">{fmt(p.circuits)}</td>
+                    <td>
+                      {b?.active && !b.revoked ? (
+                        <span className="badge-tag badge-tag--on">{t('On X Layer', '已上链')}</span>
+                      ) : b?.revoked ? (
+                        <span className="badge-tag badge-tag--revoked">{t('Revoked', '已撤销')}</span>
+                      ) : p.canBadge ? (
+                        <a className="badge-tag badge-tag--cta" href={href}>
+                          {freeLaunch ? t('Free launch badge', '免费记录徽章') : t('Record badge', '记录徽章')} →
+                        </a>
+                      ) : (
+                        <span className="muted">{t('Not eligible', '不可记录')}</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </section>
       ) : null}
 
       {held.length > 0 ? (
-        <RecordList
-          id="held-h"
-          title={t('Circuits held', '持有的电路')}
-          note={t(
-            'Open a circuit for its own verdict. The count beside each one is how many other circuits in the index carry the same netlist.',
-            '打开一个电路查看它的检查结果。旁边的数字是索引中还有多少个电路带有相同的网表。',
-          )}
-          lang={lang}
-          rows={held.map((r) => ({
-            key: `${r.processor}-${r.id}`,
-            href: pathFor({ kind: 'circuit', processor: r.processor, id: r.id }),
-            label: `${r.processorName || t('Unnamed processor', '未命名处理器')} #${r.id}`,
-            sub: `${r.id}.2.${r.idx}`,
-            ...(r.shared > 0 ? { tag: t(`Netlist shared by ${fmt(r.shared)} more`, `另有 ${fmt(r.shared)} 个电路网表相同`) } : {}),
-          }))}
-          pager={<Pager base={`/a/${a}`} page={page} total={sum.circuits} size={PAGE_SIZE} lang={lang} />}
-        />
+        <section className="panel-app panel-app--flush" aria-labelledby="held-h">
+          <header className="panel-app__head" style={{ padding: 'var(--s-4) var(--s-5) 0' }}>
+            <h2 id="held-h">{t('Circuits held', '持有的电路')}</h2>
+            <p>
+              {t(
+                'Open any circuit for its full verdict or to record a holder-bound seller badge on X Layer.',
+                '打开任意电路查看完整检查结果，或为符合条件的电路在 X Layer 上记录持有者绑定徽章。',
+              )}
+            </p>
+          </header>
+          <table className="tbl tbl--dir">
+            <thead>
+              <tr>
+                <th scope="col">{t('Circuit', '电路')}</th>
+                <th scope="col">{t('Verdict', '检查结果')}</th>
+                <th scope="col">{t('Netlist copies', '网表复用')}</th>
+                <th scope="col">{t('Badge', '链上徽章')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {held.map((r) => {
+                const sub = circuitSubject(r.processor as Address, r.id).toLowerCase() as Hex
+                const b = badges.get(sub)
+                const href = l(pathFor({ kind: 'circuit', processor: r.processor, id: r.id }))
+                return (
+                  <tr key={`${r.processor}-${r.id}`}>
+                    <td>
+                      <a href={href}>
+                        {r.processorName || t('Unnamed processor', '未命名处理器')} #{r.id}
+                      </a>
+                      <span className="tbl__sub mono">{r.id}.2.{r.idx}</span>
+                    </td>
+                    <td>
+                      <span className="heat-cell">
+                        <Heat level={r.level} />
+                        <span>{levelText(r.level, lang)}</span>
+                      </span>
+                    </td>
+                    <td>
+                      {r.shared > 0 ? (
+                        <span className="tag">{t(`Shared by ${fmt(r.shared)} more`, `另有 ${fmt(r.shared)} 个相同`)}</span>
+                      ) : (
+                        <span className="muted">{t('No public copy', '无公开副本')}</span>
+                      )}
+                    </td>
+                    <td>
+                      {b?.active && !b.revoked ? (
+                        <span className="badge-tag badge-tag--on">{t('On X Layer', '已上链')}</span>
+                      ) : b?.revoked ? (
+                        <span className="badge-tag badge-tag--revoked">{t('Revoked', '已撤销')}</span>
+                      ) : b && !b.active ? (
+                        <a className="badge-tag badge-tag--cta" href={href}>
+                          {t('Re-record badge', '重新记录')} →
+                        </a>
+                      ) : r.canBadge ? (
+                        <a className="badge-tag badge-tag--cta" href={href}>
+                          {freeLaunch ? t('Free launch badge', '免费记录徽章') : t('Record badge', '记录徽章')} →
+                        </a>
+                      ) : (
+                        <span className="muted">{t('Not eligible', '不可记录')}</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <div style={{ padding: '0 var(--s-5) var(--s-4)' }}>
+            <Pager base={`/a/${a}`} page={page} total={sum.circuits} size={PAGE_SIZE} lang={lang} />
+          </div>
+        </section>
       ) : null}
     </>
   )

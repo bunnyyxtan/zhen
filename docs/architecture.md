@@ -3,7 +3,7 @@
 Zhen tells a buyer, before paying, whether a TapeOut circuit, processor or netlist on X Layer is what the seller says it is.
 
 Decisions (2026-11-18):
-- Revenue: checks are free; sellers pay OKB for a "Zhen Verified" badge.
+- Revenue: checks are free; sellers pay OKB for a seller badge.
 - Onchain: a ZhenRegistry contract on X Layer.
 - Hosting: Vercel first, DeWEB mirror later.
 - Scope: all 426 processors.

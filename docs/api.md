@@ -1,6 +1,6 @@
 # Zhen API
 
-Two endpoints, both JSON. Every answer is read from the index snapshot and says which X Layer block it was read at.
+Three endpoints. Verdict reads come from the index snapshot and say which X Layer block they were read at. Base URL: `https://usezhen.xyz`.
 
 ## `GET /api/v1/check`
 
@@ -110,3 +110,12 @@ for a processor. The body must be under 2 KB.
 | `429` | Too many requests from one address; try again in a minute. |
 | `502` | The live holder could not be read from X Layer. |
 | `503` | Badge signing is not configured on this deployment. |
+
+## `GET /api/v1/badge/svg`
+
+Live SVG shield showing a subject's `ZhenRegistry` badge status on X Layer (`60s` cache).
+
+- `GET /api/v1/badge/svg?processor=0x…&id=1961` for a circuit badge
+- `GET /api/v1/badge/svg?processor=0x…` for a processor badge
+
+Returns `image/svg+xml` (`200`) or `400` on invalid parameters.
