@@ -57,12 +57,12 @@ jobs:
 
       - name: Commit the new snapshot
         run: |
-          if git diff --quiet -- apps/web/data/zhen.db; then
+          if git diff --quiet -- apps/web/data/zhen.db README.md; then
             echo "Snapshot unchanged"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/data/zhen.db
+          git add apps/web/data/zhen.db README.md
           git commit -m "chore(data): refresh the index snapshot"
           git push

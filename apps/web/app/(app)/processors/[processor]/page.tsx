@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { BadgePanel } from '@/components/BadgePanel'
 import { Addr, Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
 import { findingText, levelText } from '@/components/VerdictView'
+import { WatchButton } from '@/components/WatchButton'
 import { i18n } from '@/lib/i18n'
 import type { Address } from 'viem'
 import { badgeConfig } from '@/lib/badge-signer'
@@ -64,6 +65,14 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
       factsTitle={t('This processor', '这个处理器')}
       apiHref={`/api/v1/check?processor=${subject.address}`}
       lang={lang}
+      action={
+        <WatchButton
+          lang={lang}
+          target={`processor:${subject.address}`}
+          label={p?.name || subject.address.slice(0, 10)}
+          addedAtBlock={typeof d.verdict === 'string' ? undefined : d.verdict.checkedAtBlock}
+        />
+      }
       badge={
         <BadgePanel
           lang={lang}

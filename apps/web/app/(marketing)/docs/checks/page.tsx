@@ -26,8 +26,9 @@ export default async function DocsChecksPage() {
 
   const findings: readonly [string, string, string, string][] = [
     ['ORIGIN', 'info', t('Provenance', '溯源'), t('First public tape-out of this netlist on X Layer (carries sealed-commitment scope note).', '该网表在 X Layer 上的首次公开流片（附带密封提交范围说明）。')],
+    ['REFERENCE_DESIGN', 'info', t('Provenance', '溯源'), t('Passing PoD design matching the task published reference cost (C = Cref); neutral baseline.', '通过测试向量且成本等于任务公布参考成本（C = Cref）的公开基线设计。')],
     ['COMMON_TEMPLATE', 'info', t('Provenance', '溯源'), t('Starter or reference circuit held across >= 10 wallets and >= 2 processors (or outside PoD).', '在 >= 10 个钱包与 >= 2 个处理器（或非 PoD）间复用的公开起始/示例电路。')],
-    ['DUPLICATE', 'caution', t('Provenance', '溯源'), t('Same netlist bytes as an earlier origin circuit, without accusing intent.', '与更早的起源电路网表字节完全相同，仅陈述事实与起点。')],
+    ['DUPLICATE', 'caution', t('Provenance', '溯源'), t('Same netlist bytes as an earlier origin circuit, with neutral holder concentration.', '与更早的起源电路网表字节完全相同，并附带中性钱包集中度统计。')],
     ['ALREADY_TAPED_OUT', 'caution', t('Provenance', '溯源'), t('Bare netlist bytes already exist in the X Layer index.', '未流片网表的字节已经存在于 X Layer 索引中。')],
     ['NO_MATCH', 'info', t('Index', '索引'), t('No public exact or functional match found at the snapshot block.', '截至快照区块，未发现公开的完全相同或同行为电路。')],
     ['SAME_FUNCTION', 'caution', t('Logic', '逻辑'), t('Different wiring, identical truth table or 16,384-vector behaviour.', '接线不同，但完整真值表或 16,384 组测试向量行为一致。')],
@@ -38,6 +39,7 @@ export default async function DocsChecksPage() {
     ['SAME_DEPLOYER', 'info', t('Processor', '处理器'), t('Same deployer wallet operates another processor with this name.', '同一部署者钱包还部署了其他同名处理器。')],
     ['NO_CIRCUITS', 'info', t('Processor', '处理器'), t('Zero circuits minted on the processor at snapshot block.', '截至快照区块，该处理器还没有电路。')],
     ['POD_LEADER', 'info', t('Mining', '挖矿'), t('Lowest-cost revealed design passing FabX test vectors for its task.', '通过 FabX 测试向量且已公开设计中成本最低。')],
+    ['POD_REFERENCE_COST', 'info', t('Mining', '挖矿'), t('Runs at the task published reference cost (C = Cref); neutral baseline.', '以任务公布的参考成本（C = Cref）运行，属于中性参考基线。')],
     ['POD_NOT_BEST', 'caution', t('Mining', '挖矿'), t('Passes vectors, but a lower-cost design already leads the task.', '通过测试向量，但已有成本更低的设计领先。')],
     ['POD_TIE_LOST', 'caution', t('Mining', '挖矿'), t('Tie-loss risk: equal cost to the leader, but started at a later block.', '同分落后风险：成本与领先者相同，但开始区块更晚。')],
     ['POD_FAILS_VECTORS', 'caution', t('Mining', '挖矿'), t('Fails one or more FabX test vectors; earns no task bonus.', '未通过 FabX 测试向量，无法获得任务奖励。')],
@@ -55,7 +57,7 @@ export default async function DocsChecksPage() {
       meta={[
         { label: t('Format', '网表格式'), value: 'TAP-02' },
         { label: t('Vectors', '向量数'), value: '16,384 (ZHN1)' },
-        { label: t('Finding codes', '代码总数'), value: '17' },
+        { label: t('Finding codes', '代码总数'), value: '19' },
       ]}
       toc={toc}
     >

@@ -10,6 +10,11 @@ export function siteOrigin(): URL {
   )
 }
 
+/** Normalized site origin without trailing slash so `${siteBaseUrl()}/api/...` never emits double slashes. */
+export function siteBaseUrl(): string {
+  return siteOrigin().origin
+}
+
 /** Link-preview fields every page shares. A page's openGraph replaces the layout's, so each page spreads this in. */
 export const SHARE = {
   type: 'website',

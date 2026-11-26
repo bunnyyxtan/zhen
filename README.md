@@ -19,7 +19,7 @@ Live app: **[usezhen.xyz](https://usezhen.xyz)** · Discovery: **[OpenAPI 3.1](h
 
 ## Why
 
-Out of **12,277** taped-out circuits across **455** processors on X Layer, only **2,290** are distinct designs. Some repeats are harmless starter templates; others are copies of earlier Proof-of-Design (PoD) submissions or circuits with hidden tie-loss risk:
+Out of **12,280** taped-out circuits across **455** processors on X Layer (as of block **76,928,093**), **2,290** are distinct designs. Some repeats are PoD reference baselines or starter templates; others are duplicates of earlier Proof-of-Design (PoD) submissions or circuits with tie-loss risk:
 
 - **Every design has an origin:** Listings do not show which circuit taped out a netlist first, or whether a circuit is a common starter template vs. a duplicate of an earlier design.
 - **Tie-loss risk costs miners money:** FabX PoD pays only the lowest-cost valid design per task, breaking ties by earliest `start` block. Buying or mining an equal-cost later design can never win.
@@ -32,8 +32,9 @@ Zhen reads all of it from public X Layer and FabX state and returns a determinis
 | Label | Code | Severity | Meaning |
 |---|---|---|---|
 | **Origin** | `ORIGIN` | `info` (`clear`) | Birth certificate for the first public tape-out of this netlist on X Layer. |
+| **Reference design** | `REFERENCE_DESIGN` | `info` (`clear`) | Neutral baseline for PoD designs running at the task's exact reference cost (`C = Cref`). |
 | **Common template** | `COMMON_TEMPLATE` | `info` (`clear`) | Neutral classification for starter/reference designs (`>= 10` wallets across `>= 2` processors or outside PoD). |
-| **Duplicate** | `DUPLICATE` | `caution` | Factual pointer to the earlier origin circuit (`#X`), without accusing intent. |
+| **Duplicate** | `DUPLICATE` | `caution` | Factual pointer to the earlier origin circuit (`#X`), with neutral wallet concentration. |
 | **Tie-loss / Mining risk** | `POD_TIE_LOST`, `POD_NOT_BEST`, `POD_FAILS_VECTORS` | `caution` | Warns when an earlier block holds the same cost, a cheaper design leads, or task vectors fail. |
 | **Impersonator** | `IMPERSONATES_KNOWN` | `danger` | Reserved strictly for processors using a known name (`FAB-Genisis`) from a different deployer wallet. |
 
@@ -43,10 +44,10 @@ Zhen reads all of it from public X Layer and FabX state and returns a determinis
 
 [`packages/indexer/test/real-snapshot.test.ts`](packages/indexer/test/real-snapshot.test.ts) verifies real X Layer circuits directly against the snapshot:
 
-- **`1961.2.323` (`FAB-Genisis #1961`)** -> `DUPLICATE` pointing to origin **`#1648`**.
-- **`1648.2.323` (`FAB-Genisis #1648`)** -> `ORIGIN` (taped out first).
+- **`1056.2.323` (`FAB-Genisis #1056`)** -> `DUPLICATE` pointing to origin **`#363`** (`GC-100`, `C = 134,000 < Cref = 144,000`).
+- **`1961.2.323` (`FAB-Genisis #1961`)** -> `REFERENCE_DESIGN` + `POD_REFERENCE_COST` (`GC-048`, `C = Cref = 2,500`, `clear`).
 - **`80.2.323` (`FAB-Genisis #80`)** -> `ORIGIN` + `POD_LEADER` for FabX task `13`.
-- **`1.2.2` (`Xehemoth #1`)** -> `COMMON_TEMPLATE` (`clear`, shared across starter circuits).
+- **`48.2.265` (`TAPELIQUID #48`)** -> `COMMON_TEMPLATE` (`clear`, shared across starter circuits).
 - **`0x00586a4c37039acbfc6ac135cadd49367abf390a`** -> `IMPERSONATES_KNOWN` (`danger`).
 
 ## Reusable Public Good: `@zhen/core` (MIT)

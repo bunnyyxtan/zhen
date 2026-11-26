@@ -31,7 +31,7 @@ async function indexed() {
   ])
   const and = ['00', '01', '02', '03'].map((input, index) => ({ index, input: `0x${input}`, expectedOut: input === '03' ? '0x01' : '0x00' }))
   const allZero = ['00', '01', '02', '03'].map((input, index) => ({ index, input: `0x${input}`, expectedOut: '0x00' }))
-  const task = (id: number, name: string) => ({ id, name, kind: 'comb', nIn: 2, nOut: 1, cycles: 1, Cref: 256 })
+  const task = (id: number, name: string) => ({ id, name, kind: 'comb', nIn: 2, nOut: 1, cycles: 1, Cref: 500 })
   chain.fabx = {
     taskbank: { tasks: [task(3, 'GC-003 AND'), task(9, 'GC-009 broken')] },
     vectors: { 3: and, 9: allZero },

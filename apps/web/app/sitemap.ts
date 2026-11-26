@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/processors',
     '/pod',
     '/badges',
+    '/watch',
     '/check',
     '/docs',
     '/docs/checks',

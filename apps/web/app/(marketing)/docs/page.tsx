@@ -162,12 +162,6 @@ export default async function DocsOverviewPage() {
                 <td className="mono">{t('0 OKB launch (then 0.001 OKB)', '上线期 0 OKB（之后 0.001 OKB）')}</td>
                 <td>{t('Free until 2027-02-19 or 50 badges, whichever comes first (gas only); lapses automatically when a circuit transfers.', '在 2027-02-19 或满 50 枚徽章前免费（以先到为准，仅需 gas）；电路转手后自动失效。')}</td>
               </tr>
-              <tr>
-                <td>{t('High-volume integrator', '高频集成方')}</td>
-                <td>{t('Marketplaces & bots', '交易市场与机器人')}</td>
-                <td className="mono">$0.01 / call (&gt;15k/day)</td>
-                <td>{t('Free up to 15,000 calls/day; metered x402 stablecoin billing planned for high-volume integrators.', '每日 15,000 次以内免费；超出部分规划采用 x402 按次计费。')}</td>
-              </tr>
             </tbody>
           </table>
         </div>

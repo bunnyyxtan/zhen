@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { KNOWN_PROCESSORS } from '@zhen/indexer'
 import { CostLadder } from '@/components/Viz'
+import { WatchButton } from '@/components/WatchButton'
 import { i18n } from '@/lib/i18n'
 import { podBoard } from '@/lib/pod'
 import type { DesignStatus } from '@/lib/pod'
@@ -59,16 +60,19 @@ export default async function PodTaskPage({ params }: { params: Params }) {
           </li>
         </ol>
       </nav>
-      <header className="pg-head">
-        <h1>
-          {task.code} {task.title ? <span className="pg-head__sub">{task.title}</span> : null}
-        </h1>
-        <p>
-          {t(
-            `${task.nIn} inputs, ${task.nOut} outputs, ${task.cycles} ${task.cycles === 1 ? 'cycle' : 'cycles'}. Designs are ranked by cost among those that pass FabX’s test vectors; the lowest cost, started first, earns the task bonus.`,
-            `${task.nIn} 个输入，${task.nOut} 个输出，${task.cycles} 个周期。在通过 FabX 测试向量的设计中按成本排名；成本最低、最早开始的拿到任务奖励。`,
-          )}
-        </p>
+      <header className="pg-head pg-head--row">
+        <div>
+          <h1>
+            {task.code} {task.title ? <span className="pg-head__sub">{task.title}</span> : null}
+          </h1>
+          <p>
+            {t(
+              `${task.nIn} inputs, ${task.nOut} outputs, ${task.cycles} ${task.cycles === 1 ? 'cycle' : 'cycles'}. Designs are ranked by cost among those that pass FabX’s test vectors; the lowest cost, started first, earns the task bonus.`,
+              `${task.nIn} 个输入，${task.nOut} 个输出，${task.cycles} 个周期。在通过 FabX 测试向量的设计中按成本排名；成本最低、最早开始的拿到任务奖励。`,
+            )}
+          </p>
+        </div>
+        <WatchButton lang={lang} target={`task:${task.id}`} label={task.code} baselineBestCost={task.bestCost} />
       </header>
 
       <section className="kpis kpis--4" aria-label={t('Task in numbers', '任务数据')}>

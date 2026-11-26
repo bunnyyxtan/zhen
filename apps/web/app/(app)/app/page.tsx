@@ -56,8 +56,8 @@ export default async function OverviewPage() {
           </p>
           <p className="heat__lede">
             {t(
-              `of ${fmt(s.circuits)} circuits share a netlist; ${fmt(s.templateRepeats)} are common template reuses across ${fmt(s.templateNetlists)} starter designs.`,
-              `的电路（共 ${fmt(s.circuits)} 个）共用网表；其中 ${fmt(s.templateRepeats)} 次来自 ${fmt(s.templateNetlists)} 种常见起始模板。`,
+              `of ${fmt(s.circuits)} circuits share a netlist; ${fmt(s.referenceRepeats)} are PoD reference-cost reuses (${fmt(s.referenceNetlists)} baselines) and ${fmt(s.templateRepeats)} are common templates (${fmt(s.templateNetlists)} starters).`,
+              `的电路（共 ${fmt(s.circuits)} 个）共用网表；其中 ${fmt(s.referenceRepeats)} 次为 PoD 参考基线复用，${fmt(s.templateRepeats)} 次为常见起始模板复用。`,
             )}
           </p>
           <dl className="heat__facts">

@@ -13,17 +13,20 @@ const byIdx = (idx) => db.prepare('SELECT address FROM processors WHERE idx = ?'
 const codes = (subject) => check(db, subject).findings.map((f) => f.code)
 
 const pinned = [
-  ['1961.2.323 (hero, duplicate of #1648)', { kind: 'circuit', processor: POD, id: 1961 }, ['DUPLICATE', 'OFFICIAL_PROCESSOR']],
-  ['1648.2.323 (origin of #1961 group)', { kind: 'circuit', processor: POD, id: 1648 }, ['ORIGIN', 'OFFICIAL_PROCESSOR']],
-  ['80.2.323 (origin + PoD task 13 leader)', { kind: 'circuit', processor: POD, id: 80 }, ['ORIGIN', 'POD_LEADER', 'OFFICIAL_PROCESSOR']],
-  ['1.2.2 (common template)', { kind: 'circuit', processor: byIdx(2), id: 1 }, ['COMMON_TEMPLATE']],
-  ['look-alike processor chip (impersonator)', { kind: 'processor', address: '0x00586a4c37039acbfc6ac135cadd49367abf390a' }, ['IMPERSONATES_KNOWN']],
-  ['30.2.275 (origin chip)', { kind: 'circuit', processor: byIdx(275), id: 30 }, ['ORIGIN']],
-  ['58.2.80 (twins panel)', { kind: 'circuit', processor: byIdx(80), id: 58 }, ['SAME_FUNCTION']],
+  ['1056.2.323 (hero, true optimized PoD duplicate of #363)', { kind: 'circuit', processor: POD, id: 1056 }, ['DUPLICATE', 'POD_NOT_BEST', 'OFFICIAL_PROCESSOR'], 'caution'],
+  ['363.2.323 (origin of #1056 group)', { kind: 'circuit', processor: POD, id: 363 }, ['ORIGIN', 'POD_NOT_BEST', 'OFFICIAL_PROCESSOR'], 'caution'],
+  ['1961.2.323 (GC-048 reference-cost baseline)', { kind: 'circuit', processor: POD, id: 1961 }, ['REFERENCE_DESIGN', 'POD_REFERENCE_COST', 'OFFICIAL_PROCESSOR'], 'clear'],
+  ['80.2.323 (origin + PoD task 13 leader)', { kind: 'circuit', processor: POD, id: 80 }, ['ORIGIN', 'POD_LEADER', 'OFFICIAL_PROCESSOR'], 'clear'],
+  ['48.2.265 (common template)', { kind: 'circuit', processor: byIdx(265), id: 48 }, ['COMMON_TEMPLATE'], 'clear'],
+  ['look-alike processor chip (impersonator)', { kind: 'processor', address: '0x00586a4c37039acbfc6ac135cadd49367abf390a' }, ['IMPERSONATES_KNOWN'], 'danger'],
+  ['30.2.275 (origin chip)', { kind: 'circuit', processor: byIdx(275), id: 30 }, ['ORIGIN'], 'clear'],
+  ['58.2.80 (twins panel)', { kind: 'circuit', processor: byIdx(80), id: 58 }, ['SAME_FUNCTION'], 'caution'],
 ]
-for (const [name, subject, expected] of pinned) {
-  const got = codes(subject)
+for (const [name, subject, expected, expectedLevel] of pinned) {
+  const v = check(db, subject)
+  const got = v.findings.map((f) => f.code)
   for (const code of expected) assert.ok(got.includes(code), `${name}: expected ${code}, got ${got.join(', ')}`)
+  assert.equal(v.level, expectedLevel, `${name}: expected level ${expectedLevel}, got ${v.level}`)
   console.log(`ok  ${name}`)
 }
 const rank = db.prepare('SELECT COUNT(*) AS n FROM pod_designs WHERE task_id = 48 AND passes = 1').get().n

@@ -1,9 +1,9 @@
-/** Shared CORS and discovery headers so AI agents, bots, and browser frontends can query Zhen cross-origin. */
+/** Shared CORS and discovery headers so bots, marketplaces, and browser frontends can query Zhen cross-origin. */
 export const MACHINE_CORS_HEADERS: Readonly<Record<string, string>> = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, HEAD, OPTIONS',
-  'access-control-allow-headers': 'Accept, Content-Type, X-Payment, Payment-Signature',
-  'access-control-expose-headers': 'X-Zhen-Block, X-Payment-Response, Link',
+  'access-control-allow-headers': 'Accept, Content-Type',
+  'access-control-expose-headers': 'X-Zhen-Block, Link',
   link: '</openapi.json>; rel="service-desc", </llms.txt>; rel="help"',
 }
 

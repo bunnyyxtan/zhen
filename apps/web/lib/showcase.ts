@@ -17,17 +17,17 @@ export interface Case {
 
 /** Real cases from the index, one per kind of result, shown in the case browser. */
 const CASES: readonly { query: string; kind: string }[] = [
-  { query: '1961.2.323', kind: 'Circuit' },
+  { query: '1056.2.323', kind: 'Circuit' },
   { query: '0x00586a4c37039acbfc6ac135cadd49367abf390a', kind: 'Processor' },
   { query: '4895.2.323', kind: 'Circuit' },
   { query: '1946.2.323', kind: 'Circuit' },
-  { query: '912.2.323', kind: 'Circuit' },
+  { query: '1961.2.323', kind: 'Circuit' },
   { query: '58.2.80', kind: 'Circuit' },
   { query: '4.2.123', kind: 'Circuit' },
   { query: '422.2.323', kind: 'Circuit' },
   { query: '80.2.323', kind: 'Circuit' },
   { query: '30.2.275', kind: 'Circuit' },
-  { query: '1.2.2', kind: 'Circuit' },
+  { query: '48.2.265', kind: 'Circuit' },
   { query: POD, kind: 'Processor' },
 ]
 
@@ -74,8 +74,12 @@ let panelsCache: Panels | undefined
 export function panels(): Panels {
   if (panelsCache) return panelsCache
   const db = indexDb()
-  const v = check(db, { kind: 'circuit', processor: POD, id: 1961 })
+  const v = check(db, { kind: 'circuit', processor: POD, id: 1056 })
   const copy = v.findings.find((f) => f.code === 'DUPLICATE')!.data as { circuits: number; wallets: number; firstId: number; sample: { id: number }[] }
+  const officialProc = v.findings.find((f) => f.code === 'OFFICIAL_PROCESSOR')!.data as {
+    deployer: string
+    others: { address: string; deployer: string; circuits: number }[]
+  }
 
   const twinA = processorByIdx(80)
   const twinRows = [
@@ -99,20 +103,16 @@ export function panels(): Panels {
       .all(POD) as { cost: number; circuit: number }[]
   ).map((r, i) => ({ rank: i + 1, circuit: r.circuit, cost: r.cost }))
 
-  const official = v.findings.find((f) => f.code === 'OFFICIAL_PROCESSOR')!.data as {
-    deployer: string
-    others: { address: string; deployer: string; circuits: number }[]
-  }
   const podCircuits = (db.prepare('SELECT COUNT(*) AS n FROM circuits WHERE processor = ? AND missing IS NULL').get(POD) as { n: number }).n
 
   panelsCache = {
-    copies: { first: copy.firstId, rows: copy.sample.slice(1, 4).map((s) => s.id).concat(1961), circuits: copy.circuits + 1, wallets: copy.wallets },
+    copies: { first: copy.firstId, rows: copy.sample.slice(1, 3).map((s) => s.id).concat(1056), circuits: copy.circuits + 1, wallets: copy.wallets },
     twins: { rows: twinRows },
     rank: { task: 'GC-048', rows: rankRows },
     lookalikes: {
       rows: [
-        { address: short(POD), deployer: short(official.deployer), circuits: podCircuits, official: true },
-        ...official.others.map((o) => ({ address: short(o.address), deployer: short(o.deployer), circuits: o.circuits, official: false })),
+        { address: short(POD), deployer: short(officialProc.deployer), circuits: podCircuits, official: true },
+        ...officialProc.others.map((o) => ({ address: short(o.address), deployer: short(o.deployer), circuits: o.circuits, official: false })),
       ],
     },
   }

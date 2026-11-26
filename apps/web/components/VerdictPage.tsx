@@ -28,6 +28,8 @@ interface VerdictPageProps {
   lang: Lang
   /** Shown under the facts in the side column (the seller badge). */
   badge?: ReactNode
+  /** Optional header action rendered beside Verdict as JSON / Check another. */
+  action?: ReactNode
   children?: ReactNode
 }
 
@@ -117,7 +119,7 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
 }
 
 /** One subject's page: what it is, Zhen's reading of it, the facts behind it, and related records under it. */
-export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, apiHref, lang, badge, children }: VerdictPageProps) {
+export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, apiHref, lang, badge, action, children }: VerdictPageProps) {
   const t = pick(lang)
   return (
     <>
@@ -137,6 +139,7 @@ export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, ap
             <p className="vx__sub">{sub}</p>
           </div>
           <div className="vx__actions">
+            {action}
             <a className="link" href={apiHref}>
               {t('Verdict as JSON', '结果 JSON')}
             </a>
