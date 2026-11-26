@@ -2,12 +2,11 @@
 
 # Zhen
 
-**Copy checks for TapeOut circuits and processors on X Layer.**
+**The provenance and risk layer for TapeOut on X Layer.**
 
-Before you pay for a TapeOut circuit or processor, Zhen tells you whether it is a copy, a look-alike or a losing
-mining design, from every circuit ever taped out on X Layer.
+Before a human or autonomous agent pays for a TapeOut circuit or processor, Zhen traces its on-chain origin, separates common starter templates from duplicates, checks FabX PoD tie-loss risk, and verifies processor deployers.
 
-Live app: **[usezhen.xyz](https://usezhen.xyz)**
+Live app: **[usezhen.xyz](https://usezhen.xyz)** · Discovery: **[OpenAPI 3.1](https://usezhen.xyz/openapi.json)** · **[llms.txt](https://usezhen.xyz/llms.txt)**
 
 [![CI](https://github.com/bunnyyxtan/zhen/actions/workflows/ci.yml/badge.svg)](https://github.com/bunnyyxtan/zhen/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
@@ -20,43 +19,48 @@ Live app: **[usezhen.xyz](https://usezhen.xyz)**
 
 ## Why
 
-TapeOut turns logic circuits into onchain assets on X Layer, and FabX's proof-of-design (PoD) mining pays a bonus
-to the lowest-cost design for each task. That makes circuits worth buying, and worth copying:
+Out of **12,277** taped-out circuits across **455** processors on X Layer, only **2,290** are distinct designs. Some repeats are harmless starter templates; others are copies of earlier Proof-of-Design (PoD) submissions or circuits with hidden tie-loss risk:
 
-- **Most circuits repeat a netlist that was taped out earlier.** A listing never says which one came first.
-- **Processor names can be reused.** Several processors carry the FabX PoD processor's name, deployed by other
-  wallets.
-- **Most mining designs do not lead their task.** Only the lowest-cost design that passes FabX's test vectors earns
-  the task bonus, and a buyer cannot see the ranking.
+- **Every design has an origin:** Listings do not show which circuit taped out a netlist first, or whether a circuit is a common starter template vs. a duplicate of an earlier design.
+- **Tie-loss risk costs miners money:** FabX PoD pays only the lowest-cost valid design per task, breaking ties by earliest `start` block. Buying or mining an equal-cost later design can never win.
+- **Processor names can repeat:** Look-alike processors reuse trusted names like `FAB-Genisis` from unrelated deployer wallets.
 
-Zhen reads all of it from public chain data and FabX's public PoD data, and gives a buyer a verdict in one step.
+Zhen reads all of it from public X Layer and FabX state and returns a deterministic, verifiable verdict for humans and agents.
 
-## What it does
+## Five Provenance Labels & Explicit Limits
 
-| | |
-|---|---|
-| **Check** | Paste a TapeOut name (`1961.2.323`), a processor or wallet address, `address #id` or a netlist hash and get a verdict with every finding and the X Layer block it was read at. |
-| **Verdict pages** | Every circuit (`/c/<processor>/<id>`), processor (`/processors/<address>`) and netlist (`/n/<hash>`) has its own server-rendered page that can be linked from a listing. |
-| **Overview** | The index in numbers, the most repeated netlists and the names used by several processors. |
-| **Processors** | A directory of every processor: circuits, deployer, creation block and whether its name is shared. |
-| **PoD tasks** | Every FabX task's revealed designs ranked by cost, exactly as the verdict engine ranks them. |
-| **Address pages** | What a seller holds and which processors it deployed. |
-| **Check API** | `GET /api/v1/check` for marketplaces and bots. |
-| **Seller badges** | A seller can record a signed, non-danger verdict onchain in `ZhenRegistry`. A circuit badge belongs to the holder who recorded it and stops counting once the circuit changes hands. |
+| Label | Code | Severity | Meaning |
+|---|---|---|---|
+| **Origin** | `ORIGIN` | `info` (`clear`) | Birth certificate for the first public tape-out of this netlist on X Layer. |
+| **Common template** | `COMMON_TEMPLATE` | `info` (`clear`) | Neutral classification for starter/reference designs (`>= 10` wallets across `>= 2` processors or outside PoD). |
+| **Duplicate** | `DUPLICATE` | `caution` | Factual pointer to the earlier origin circuit (`#X`), without accusing intent. |
+| **Tie-loss / Mining risk** | `POD_TIE_LOST`, `POD_NOT_BEST`, `POD_FAILS_VECTORS` | `caution` | Warns when an earlier block holds the same cost, a cheaper design leads, or task vectors fail. |
+| **Impersonator** | `IMPERSONATES_KNOWN` | `danger` | Reserved strictly for processors using a known name (`FAB-Genisis`) from a different deployer wallet. |
 
-### Findings
+**What Zhen cannot see:** FabX PoD miners submit sealed `commitDesign` hashes before revealing. Every origin and leader verdict carries `checkedAtBlock` and states that unrevealed commitments cannot be checked until revealed. Enforced by [`docs/claims.md`](docs/claims.md) and [`claims.test.ts`](packages/indexer/test/claims.test.ts).
 
-Each verdict is a list of findings. The level is the most severe one: **Issues found**, **Worth a closer look** or
-**No issues found in these checks**. Zhen never says a subject is "safe".
+## Verify on Real X Layer Circuits (`npm test`)
 
-| Area | Findings |
-|---|---|
-| Copies | `COPY_OF_EARLIER` copy of a circuit taped out earlier · `COPIED_LATER` first public taper, copied later · `UNIQUE_NETLIST` no public copy on X Layer yet · `ALREADY_TAPED_OUT` / `NO_MATCH` for a bare netlist |
-| Logic | `SAME_FUNCTION` same behaviour as differently wired circuits (truth-table fingerprint) |
-| Processor | `OFFICIAL_PROCESSOR` · `IMPERSONATES_KNOWN` known processor's name, different deployer · `NAME_SHARED_EARLIER` / `NAME_SHARED_LATER` · `SAME_DEPLOYER` · `NO_CIRCUITS` |
-| Mining | `POD_LEADER` · `POD_NOT_BEST` rank n of m · `POD_TIE_LOST` · `POD_FAILS_VECTORS` · `POD_INELIGIBLE_REF` |
+[`packages/indexer/test/real-snapshot.test.ts`](packages/indexer/test/real-snapshot.test.ts) verifies real X Layer circuits directly against the snapshot:
 
-What Zhen can and cannot claim is written down in [docs/claims.md](docs/claims.md) and enforced by a test.
+- **`1961.2.323` (`FAB-Genisis #1961`)** -> `DUPLICATE` pointing to origin **`#1648`**.
+- **`1648.2.323` (`FAB-Genisis #1648`)** -> `ORIGIN` (taped out first).
+- **`80.2.323` (`FAB-Genisis #80`)** -> `ORIGIN` + `POD_LEADER` for FabX task `13`.
+- **`1.2.2` (`Xehemoth #1`)** -> `COMMON_TEMPLATE` (`clear`, shared across starter circuits).
+- **`0x00586a4c37039acbfc6ac135cadd49367abf390a`** -> `IMPERSONATES_KNOWN` (`danger`).
+
+## Reusable Public Good: `@zhen/core` (MIT)
+
+`@zhen/core` has zero database or server lock-in. Any TapeOut builder, wallet, or agent can reuse the TAP-02 decoder, 32-lane bit-sliced evaluator, PoD cost calculator, and truth-table fingerprinter:
+
+```ts
+import { decodeNetlist, designCost, functionalFingerprint, linkCircuit, netlistId } from '@zhen/core'
+
+const nid = netlistId(bytes, nIn, nOut)
+const circuit = linkCircuit(bytes, nIn, nOut)
+const fp = functionalFingerprint(circuit) // exhaustive truth-table (<=20 inputs) or 16,384-vector ZHN1
+const cost = designCost(circuit)          // C = (NAND + 6 * LATCH) * max(depth, 1)^3
+```
 
 ## How it works
 
@@ -116,33 +120,31 @@ More detail: [docs/architecture.md](docs/architecture.md).
 
 The badge fee is whatever the registry's `fee()` returns, and the site reads it live: 0 (free, gas only) during the launch period, set with `contracts/scripts/set-fee.mjs`. Deployment record and runbook: [contracts/DEPLOY.md](contracts/DEPLOY.md).
 
-## Check API
+## Agent & Machine Discovery
+
+Zhen is open to crawlers, LLM agents, and browser-hosted pages with CORS (`Access-Control-Allow-Origin: *`):
+
+- `GET /openapi.json` — OpenAPI 3.1.0 schema
+- `GET /llms.txt` — LLM & agent integration guide
+- `GET /.well-known/agent.json` — machine capability card (`eip155:196`)
 
 ```bash
 curl "https://usezhen.xyz/api/v1/check?name=1961.2.323"
-curl "https://usezhen.xyz/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=1961"
-curl "https://usezhen.xyz/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6"
-curl "https://usezhen.xyz/api/v1/check?netlistId=<32-byte hash>&cost=351"
-curl "https://usezhen.xyz/api/v1/badge/svg?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=1961"
+curl "https://usezhen.xyz/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=80"
+curl "https://usezhen.xyz/api/v1/badge/svg?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=80"
 ```
 
-```json
-{
-  "ok": true,
-  "verdict": {
-    "subject": { "kind": "circuit", "processor": "0x87bf…f9a6", "id": 1961 },
-    "level": "danger",
-    "checkedAtBlock": 76405593,
-    "findings": [
-      { "code": "COPY_OF_EARLIER", "severity": "danger", "title": "Copy of circuit #1648, taped out earlier", "detail": "…", "data": {} }
-    ],
-    "verdictHash": "0x…"
-  }
-}
-```
+Full reference: [docs/api.md](docs/api.md).
 
-Errors return `{ "ok": false, "error": "…" }` with status 400 (bad input), 404 (not in the index) or 500. Full
-reference: [docs/api.md](docs/api.md).
+## Hackathon Build Timeline
+
+All code in this repository was written from scratch during **X Layer TapeOut Accelerate** (`git log --reverse` starts at `5356ec1`):
+
+| Date | Milestone | Commit / Record |
+|---|---|---|
+| Nov 18, 2026 | `@zhen/core`, `@zhen/indexer`, verdict engine, Next.js app, `ZhenRegistry` deployed on X Layer | `5356ec1` .. `caa1124` |
+| Nov 19–25, 2026 | Bilingual EN/ZH, `claims.test.ts`, daily X Layer snapshot pipeline, Sourcify 196 verification | `refresh.yml` |
+| Nov 26, 2026 | Live RPC fallback (`checkLive`), `/badges`, wallet audit, mobile UX, provenance model & agent discovery | `3175dc7` .. `HEAD` |
 
 ## Run it
 

@@ -34,7 +34,7 @@ export function area(code: string): readonly [string, string] {
   if (code === 'SAME_FUNCTION') return ['Logic', '逻辑']
   if (code === 'NO_MATCH') return ['Index', '索引']
   if (/PROCESSOR|NAME|IMPERSON|DEPLOYER|NO_CIRCUITS/.test(code)) return ['Processor', '处理器']
-  return ['Copies', '副本']
+  return ['Provenance', '溯源']
 }
 
 export function subjectLabel(v: Verdict, lang: Lang): string {
@@ -87,6 +87,8 @@ export function VerdictView({ verdict, lang, title }: VerdictViewProps) {
       <footer className="vd__foot">
         <span>
           {t('X Layer block', 'X Layer 区块')} {verdict.checkedAtBlock.toLocaleString('en-US')}
+          {' · '}
+          {t('Public state only; sealed FabX commits unseen', '仅限公开链上状态；未公开的 FabX 密封提交不可见')}
         </span>
         <span title={verdict.verdictHash}>
           {t('Verdict', '结果哈希')} {verdict.verdictHash.slice(0, 10)}…{verdict.verdictHash.slice(-6)}

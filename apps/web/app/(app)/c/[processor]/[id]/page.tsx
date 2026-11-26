@@ -9,7 +9,7 @@ import type { Address } from 'viem'
 import { badgeConfig } from '@/lib/badge-signer'
 import { circuitSubject } from '@/lib/badge-typed'
 import { bytesMetrics, verdictOrReasonLive } from '@/lib/live-chain'
-import { HIDDEN_CODES, badgeable, pathFor } from '@/lib/public-verdict'
+import { badgeable, isVerdictBadgeable, pathFor } from '@/lib/public-verdict'
 import { readBadge, readFee } from '@/lib/registry'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { circuitInfo, circuitPodTask, earlierCopyId, holdersAsOf, netlistMetrics, processorInfo, twinCircuits } from '@/lib/records'
@@ -65,8 +65,7 @@ export default async function CircuitPage({ params }: { params: Params }) {
   const name = label(p?.name, subject.id, t)
   const procHref = pathFor({ kind: 'processor', address: subject.processor })
   const asOf = liveCirc ? undefined : holdersAsOf()
-  const canRecordLive =
-    typeof d.verdict !== 'string' && d.verdict.level !== 'danger' && !d.verdict.findings.some((f) => HIDDEN_CODES.has(f.code))
+  const canRecordLive = typeof d.verdict !== 'string' && isVerdictBadgeable(d.verdict)
   // Both read X Layer; neither waits for the other.
   const [badge, fee] = await Promise.all([p ? readBadge(circuitSubject(subject.processor as Address, subject.id)) : undefined, readFee()])
 
@@ -135,7 +134,7 @@ export default async function CircuitPage({ params }: { params: Params }) {
         ...(earlierId != null
           ? [
               {
-                label: t('Earlier copy', '更早的相同电路'),
+                label: t('Origin on processor', '同处理器起点'),
                 value: <a href={l(pathFor({ kind: 'circuit', processor: subject.processor, id: earlierId }))}>#{earlierId}</a>,
               },
             ]

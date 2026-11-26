@@ -13,9 +13,12 @@ const byIdx = (idx) => db.prepare('SELECT address FROM processors WHERE idx = ?'
 const codes = (subject) => check(db, subject).findings.map((f) => f.code)
 
 const pinned = [
-  ['1961.2.323 (hero, "A copied circuit", copies panel)', { kind: 'circuit', processor: POD, id: 1961 }, ['COPY_OF_EARLIER', 'OFFICIAL_PROCESSOR']],
-  ['look-alike processor chip', { kind: 'processor', address: '0x00586a4c37039acbfc6ac135cadd49367abf390a' }, ['IMPERSONATES_KNOWN']],
-  ['30.2.275 ("No public copy" chip)', { kind: 'circuit', processor: byIdx(275), id: 30 }, ['UNIQUE_NETLIST']],
+  ['1961.2.323 (hero, duplicate of #1648)', { kind: 'circuit', processor: POD, id: 1961 }, ['DUPLICATE', 'OFFICIAL_PROCESSOR']],
+  ['1648.2.323 (origin of #1961 group)', { kind: 'circuit', processor: POD, id: 1648 }, ['ORIGIN', 'OFFICIAL_PROCESSOR']],
+  ['80.2.323 (origin + PoD task 13 leader)', { kind: 'circuit', processor: POD, id: 80 }, ['ORIGIN', 'POD_LEADER', 'OFFICIAL_PROCESSOR']],
+  ['1.2.2 (common template)', { kind: 'circuit', processor: byIdx(2), id: 1 }, ['COMMON_TEMPLATE']],
+  ['look-alike processor chip (impersonator)', { kind: 'processor', address: '0x00586a4c37039acbfc6ac135cadd49367abf390a' }, ['IMPERSONATES_KNOWN']],
+  ['30.2.275 (origin chip)', { kind: 'circuit', processor: byIdx(275), id: 30 }, ['ORIGIN']],
   ['58.2.80 (twins panel)', { kind: 'circuit', processor: byIdx(80), id: 58 }, ['SAME_FUNCTION']],
 ]
 for (const [name, subject, expected] of pinned) {

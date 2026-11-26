@@ -20,12 +20,13 @@ lists what that data supports. `packages/indexer/test/claims.test.ts` fails the 
 
 | Say | Never say |
 |---|---|
-| No public copy on X Layer yet | No copy anywhere; unique; original |
-| First public taper on this processor | The original; the real creator |
+| No other taped-out circuit carries these bytes yet | No copy anywhere; unique; original |
+| Origin design: first public tape-out | The original; the real creator |
+| Common template held by N wallets | Scam; copycat (for shared starter templates) |
 | Taped out first (public order) | Invented first; came up with it first |
 | Leading revealed design for GC-xxx | The best design; will win the task |
-| No issues found in these checks | Safe; safe to buy; verified original; guaranteed |
-| Not the FabX PoD processor: same name, different deployer | Scam; fake; stolen (the evidence is the deployer, not intent) |
+| No issues found in these checks | Safe; safe to buy; verified original; guaranteed; Zhen Verified |
+| Impersonator: uses FAB-Genisis name, different deployer | Scam; fake; stolen (the evidence is the deployer, not intent) |
 | As of block N | Now; currently (without the block) |
 
 Rules:

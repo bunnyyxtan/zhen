@@ -13,10 +13,10 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, t } = await i18n()
   return pageMeta(
-    t('Copy checks for TapeOut circuits on X Layer', 'X Layer 上 TapeOut 电路的副本检查'),
+    t('Provenance for TapeOut circuits on X Layer', 'X Layer 上 TapeOut 电路的链上溯源'),
     t(
-      'Before you buy a TapeOut circuit or processor, Zhen tells you if it is a copy, a look-alike or a losing mining design, from the whole X Layer index.',
-      '买 TapeOut 电路或处理器之前，Zhen 根据整个 X Layer 索引告诉你：它是不是副本、是不是同名处理器、挖矿设计会不会输。',
+      'Before you pay for a TapeOut circuit or processor, Zhen traces its origin, separates common templates from duplicates, and checks PoD tie-loss risk and deployers.',
+      '买 TapeOut 电路或处理器之前，Zhen 追溯它的链上起点，区分常见模板与重复设计，并核对 PoD 同分风险与部署者。',
     ),
     '/',
     lang,
@@ -45,11 +45,11 @@ export default async function Home() {
                     {t('X Layer block', 'X Layer 区块')} {fmt(s.block)}
                   </span>
                 </a>
-                <h1 id="hero-h">{t('Copy checks for TapeOut circuits', 'TapeOut 电路的副本检查')}</h1>
+                <h1 id="hero-h">{t('Provenance for TapeOut circuits on X Layer', 'X Layer 上 TapeOut 电路的链上溯源')}</h1>
                 <p className="hero__lead">
                   {t(
-                    `Zhen reads all ${fmt(s.processors)} processors and ${fmt(s.circuits)} circuits on X Layer, then tells a buyer if a circuit is a copy, a look-alike or a losing mining design.`,
-                    `Zhen 读取 X Layer 上全部 ${fmt(s.processors)} 个处理器和 ${fmt(s.circuits)} 个电路，然后告诉买家：电路是不是副本、处理器是不是同名的、挖矿设计会不会输。`,
+                    `Out of ${fmt(s.circuits)} circuits across ${fmt(s.processors)} processors on X Layer, ${fmt(s.uniqueNetlists)} are distinct designs. Zhen shows the origin, template status, PoD tie-loss risk and deployer of every one.`,
+                    `在 X Layer 上 ${fmt(s.processors)} 个处理器的 ${fmt(s.circuits)} 个电路中，共有 ${fmt(s.uniqueNetlists)} 种不同设计。Zhen 展示每个设计的流片起点、模板属性、PoD 同分风险与部署者。`,
                   )}
                 </p>
                 <div className="btn-row">
@@ -119,28 +119,28 @@ export default async function Home() {
               </div>
               <div className="grid">
                 <article className="card card--open card--row span-6">
-                  <h3>{t('Finds the first public circuit with each netlist', '找到每个网表第一个公开的电路')}</h3>
+                  <h3>{t('Traces every design to its origin', '追溯每个设计的首次流片起点')}</h3>
                   <p>
                     {t(
                       `Circuit #${p.copies.first} was taped out first. ${fmt(p.copies.circuits)} circuits from ${p.copies.wallets} wallets carry the same netlist.`,
                       `电路 #${p.copies.first} 最先流片。来自 ${p.copies.wallets} 个钱包的 ${fmt(p.copies.circuits)} 个电路带有相同的网表。`,
                     )}
                   </p>
-                  <div className="panel" role="img" aria-label={t(`Circuit #${p.copies.first} first, then copies with the same netlist`, `电路 #${p.copies.first} 在先，之后是网表相同的副本`)}>
+                  <div className="panel" role="img" aria-label={t(`Circuit #${p.copies.first} origin, then duplicates with the same netlist`, `电路 #${p.copies.first} 为起点，之后是网表相同的重复电路`)}>
                     <div className="stage stage--fade-b">
                       <div className="at-rise fit mini-host">
                         <div className="ui ui-panel mini" aria-hidden="true">
-                          <p className="mini__h">{t('Netlist holders', '网表持有者')} · FAB-Genisis</p>
+                          <p className="mini__h">{t('Netlist provenance', '网表溯源')} · FAB-Genisis</p>
                           <div className="mini__row">
                             <b>#{p.copies.first}</b>
                             <span>{t('Taped out first', '最先流片')}</span>
-                            <em data-tone="clear">{t('First public', '最先公开')}</em>
+                            <em data-tone="clear">{t('Origin', '首次公开')}</em>
                           </div>
                           {p.copies.rows.map((id) => (
                             <div key={id} className="mini__row">
                               <b>#{id}</b>
                               <span>{t('Same bytes', '字节相同')}</span>
-                              <em data-tone="danger">{t('Copy', '副本')}</em>
+                              <em data-tone="caution">{t('Duplicate', '重复')}</em>
                             </div>
                           ))}
                         </div>
@@ -223,7 +223,7 @@ export default async function Home() {
                             <div key={r.address} className="mini__row">
                               <b>{r.address}</b>
                               <span>{t('Deployer', '部署者')} {r.deployer}</span>
-                              <em data-tone={r.official ? 'clear' : 'danger'}>{r.official ? 'FabX' : t('Look-alike', '同名')}</em>
+                              <em data-tone={r.official ? 'clear' : 'danger'}>{r.official ? 'FabX' : t('Impersonator', '冒名风险')}</em>
                             </div>
                           ))}
                         </div>
@@ -240,29 +240,32 @@ export default async function Home() {
           <div className="wrap">
             <div data-moment="liquid-type" className="section-head statement__head">
               <h2 id="copies-h" className="mo-lt__type">
-                {t(`${fmt(s.copies)} circuits are copies`, `${fmt(s.copies)} 个电路是副本`)}
+                {t(`${fmt(s.uniqueNetlists)} distinct designs in ${fmt(s.circuits)} circuits`, `${fmt(s.circuits)} 个电路中，共有 ${fmt(s.uniqueNetlists)} 种不同设计`)}
               </h2>
               <p>
                 {t(
-                  `${fmt(s.circuits)} circuits on X Layer share ${fmt(s.uniqueNetlists)} netlists. A listing never says which one was taped out first.`,
-                  `X Layer 上的 ${fmt(s.circuits)} 个电路共用 ${fmt(s.uniqueNetlists)} 个网表。挂单从不告诉你哪一个最先流片。`,
+                  `Every design on X Layer has an origin. Zhen separates ${fmt(s.uniqueNetlists)} origin tape-outs, ${fmt(s.templateRepeats)} common template reuses across ${fmt(s.templateNetlists)} starter designs, and ${fmt(s.duplicates)} later duplicates.`,
+                  `X Layer 上的每种设计都有起点。Zhen 将 ${fmt(s.uniqueNetlists)} 个首次流片起点、${fmt(s.templateNetlists)} 种常见模板的 ${fmt(s.templateRepeats)} 次复用与 ${fmt(s.duplicates)} 个后续重复区分开。`,
                 )}
               </p>
             </div>
             <div
               className="share"
               role="img"
-              aria-label={t(`${fmt(s.copies)} of ${fmt(s.circuits)} circuits repeat a netlist an earlier circuit carries`, `${fmt(s.circuits)} 个电路中有 ${fmt(s.copies)} 个重复了更早电路的网表`)}
+              aria-label={t(`${fmt(s.uniqueNetlists)} origin circuits, ${fmt(s.templateRepeats)} template reuses, and ${fmt(s.duplicates)} later duplicates`, `${fmt(s.uniqueNetlists)} 个起源电路、${fmt(s.templateRepeats)} 次模板复用与 ${fmt(s.duplicates)} 个后续重复`)}
             >
               <div className="share__bar" aria-hidden="true">
-                <i style={{ width: `${(s.copies / s.circuits) * 100}%` }} />
+                <i style={{ width: `${(s.duplicates / Math.max(1, s.circuits)) * 100}%` }} />
               </div>
               <div className="share__legend" aria-hidden="true">
                 <span>
-                  <b>{fmt(s.copies)}</b> {t('repeat an earlier circuit', '个重复了更早的电路')}
+                  <b>{fmt(s.uniqueNetlists)}</b> {t('origin tape-outs', '个首次流片起点')}
                 </span>
                 <span>
-                  <b>{fmt(s.circuits - s.copies)}</b> {t('were the first public circuit with their netlist', '个是该网表第一个公开的电路')}
+                  <b>{fmt(s.templateRepeats)}</b> {t('common template reuses', '次常见模板复用')}
+                </span>
+                <span>
+                  <b>{fmt(s.duplicates)}</b> {t('later duplicates', '个后续重复设计')}
                 </span>
               </div>
             </div>
@@ -273,13 +276,21 @@ export default async function Home() {
           <div className="wrap">
             <div className="grid">
               <div className="span-5 stack-5">
-                <h2 id="api-h">{t('The check API for marketplaces and bots', '给交易市场和机器人用的检查 API')}</h2>
+                <h2 id="api-h">{t('The provenance API for humans, marketplaces and agents', '面向开发者、交易市场与 AI 代理的溯源 API')}</h2>
                 <p className="measure">
                   {t(
-                    'Send a TapeOut name, a processor or a netlist hash. The answer carries the block it was read at and a verdict hash to compare later.',
-                    '发送 TapeOut 名称、处理器或网表哈希。返回结果带有读取时的区块和一个结果哈希，方便以后比对。',
+                    'Send a TapeOut name, a processor or a netlist hash. Every answer carries the block it was read at, explicit scope limits, and a verdict hash, with OpenAPI 3.1 and llms.txt discovery built in.',
+                    '发送 TapeOut 名称、处理器或网表哈希。每次返回都附带读取区块、明确边界说明与结果哈希，并内置 OpenAPI 3.1 与 llms.txt 机器发现入口。',
                   )}
                 </p>
+                <div className="btn-row">
+                  <a className="btn btn--secondary" href="/openapi.json">
+                    OpenAPI 3.1
+                  </a>
+                  <a className="btn btn--secondary" href="/llms.txt">
+                    llms.txt
+                  </a>
+                </div>
               </div>
               <div className="span-6 start-7">
                 <div className="ui code-win" data-visual="" role="img" aria-label={t('A request to the Zhen check API and its JSON answer', '一次 Zhen 检查 API 请求及其 JSON 返回')}>

@@ -9,7 +9,7 @@ import type { Address } from 'viem'
 import { badgeConfig } from '@/lib/badge-signer'
 import { processorSubject } from '@/lib/badge-typed'
 import { verdictOrReasonLive } from '@/lib/live-chain'
-import { HIDDEN_CODES, badgeable, pathFor } from '@/lib/public-verdict'
+import { badgeable, isVerdictBadgeable, pathFor } from '@/lib/public-verdict'
 import { readBadge, readFee } from '@/lib/registry'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { PAGE_SIZE, pageParam, processorCircuits, processorInfo } from '@/lib/records'
@@ -51,8 +51,7 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
   if (!p) redirect(l(`/a/${subject.address}`))
   const page = pageParam((await searchParams).page)
   const rows = d.p ? processorCircuits(subject.address, page) : []
-  const canRecordLive =
-    typeof d.verdict !== 'string' && d.verdict.level !== 'danger' && !d.verdict.findings.some((f) => HIDDEN_CODES.has(f.code))
+  const canRecordLive = typeof d.verdict !== 'string' && isVerdictBadgeable(d.verdict)
   // Both read X Layer; neither waits for the other.
   const [badge, fee] = await Promise.all([readBadge(processorSubject(subject.address as Address)), readFee()])
 

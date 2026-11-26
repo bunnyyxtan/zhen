@@ -25,9 +25,12 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [new RegExp(`^${N} processors? from ${FROM} share its name: ${LIST}\\.$`), (m) => `另有 ${m[1]} 个处理器使用同一名称，来自${from(m[2]!)}：${m[3]}。`],
   [/^No other processor shares its name\.$/, () => '没有其他处理器使用这个名称。'],
   [new RegExp(`^Not the ${KNOWN}: same name, different deployer$`), (m) => `不是 ${name(m[1]!)}：名称相同，部署者不同`],
+  [new RegExp(`^Impersonator: uses ${KNOWN} name, different deployer$`), (m) => `冒名风险：使用了 ${name(m[1]!)} 名称，但部署者不同`],
   [new RegExp(`^Shares its name with the ${KNOWN}$`), (m) => `与 ${name(m[1]!)} 同名`],
-  [new RegExp(`^The real one is ${ADDR}, deployed by ${SHORT}\\. This one was deployed by ${SHORT}\\.$`), (m) => `FabX 的处理器是 ${m[1]}，由 ${m[2]} 部署。这个由 ${m[3]} 部署。`],
-  [new RegExp(`^The real one is ${ADDR}\\. The deployer of this one is not confirmed yet\\.$`), (m) => `FabX 的处理器是 ${m[1]}。这个的部署者还未确认。`],
+  [new RegExp(`^The (?:real|known) one is ${ADDR}, deployed by ${SHORT}\\. This one was deployed by ${SHORT}\\.$`), (m) => `已知处理器是 ${m[1]}，由 ${m[2]} 部署。这个由 ${m[3]} 部署。`],
+  [new RegExp(`^The (?:real|known) one is ${ADDR}\\. The deployer of this one is not confirmed yet\\.$`), (m) => `已知处理器是 ${m[1]}。这个的部署者还未确认。`],
+  [new RegExp(`^The known processor is ${ADDR}, deployed by ${SHORT}\\. This one was deployed by ${SHORT}\\.$`), (m) => `已知处理器是 ${m[1]}，由 ${m[2]} 部署。这个由 ${m[3]} 部署。`],
+  [new RegExp(`^The known processor is ${ADDR}\\. The deployer of this one is not confirmed yet\\.$`), (m) => `已知处理器是 ${m[1]}。这个的部署者还未确认。`],
   [new RegExp(`^Shares its name with ${N} earlier processors? from ${FROM}$`), (m) => `与 ${m[1]} 个更早的处理器同名，来自${from(m[2]!)}`],
   [new RegExp(`^The first is ${ADDR} \\(processor #${N}\\)\\. Names can repeat on TapeOut; check the address\\.$`), (m) => `第一个是 ${m[1]}（处理器 #${m[2]}）。TapeOut 上的名称可以重复，请核对地址。`],
   [new RegExp(`^First to use this name; ${N} later processors? from ${FROM} share it$`), (m) => `最先使用这个名称；之后有 ${m[1]} 个处理器同名，来自${from(m[2]!)}`],
@@ -36,19 +39,42 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [new RegExp(`^Redeploys by ${SHORT}: ${LIST}\\.$`), (m) => `${m[1]} 重新部署的：${m[2]}。`],
   [/^No circuits taped out yet$/, () => '还没有流片的电路'],
   [/^Nothing on this processor has been built\.$/, () => '这个处理器上还没有任何电路。'],
-  // copies
-  [new RegExp(`^Copy of circuit #${N}, taped out earlier$`), (m) => `与电路 #${m[1]} 相同，#${m[1]} 流片更早`],
+  // provenance: origin, common templates, duplicates
+  [/^Origin design: first public tape-out on X Layer$/, () => '起源设计：X Layer 上首次公开流片'],
+  [/^No other taped-out circuit carries these bytes at this block\.$/, () => '截至当前区块，没有其他已流片电路带有相同字节。'],
+  [new RegExp(`^Origin of a common template, reused ${N} times?$`), (m) => `常见模板的起源设计，之后被复用 ${m[1]} 次`],
   [
-    new RegExp(`^#${N} on this processor has the exact same netlist\\. ${N} other circuits? from ${N} wallets? carry it\\.$`),
-    (m) => `这个处理器上的 #${m[1]} 网表完全相同。另有 ${m[2]} 个电路带有这个网表，来自 ${m[3]} 个钱包。`,
+    new RegExp(`^First public tape-out of a design held by ${N} wallets? across ${N} processors?\\.$`),
+    (m) => `该设计首次公开流片，目前由 ${m[1]} 个钱包在 ${m[2]} 个处理器上持有。`,
   ],
-  [new RegExp(`^First public taper on this processor, copied ${N} times?$`), (m) => `这个处理器上最先公开流片，之后有 ${m[1]} 个相同副本`],
+  [new RegExp(`^Origin design: first public tape-out, duplicated ${N} times? later$`), (m) => `起源设计：首次公开流片，之后出现 ${m[1]} 个相同设计`],
   [
-    new RegExp(`^${N} wallets? hold exact copies on ${N} processors?\\. Owning it is not exclusive\\.$`),
-    (m) => `${m[1]} 个钱包在 ${m[2]} 个处理器上持有完全相同的副本。拥有它并不独占。`,
+    new RegExp(`^Taped out before ${N} later circuits? from ${N} wallets? on ${N} processors?\\.$`),
+    (m) => `早于之后来自 ${m[2]} 个钱包在 ${m[3]} 个处理器上的 ${m[1]} 个电路流片。`,
   ],
-  [/^No public copy on X Layer yet$/, () => 'X Layer 上还没有公开的副本'],
-  [/^No other taped-out circuit has these bytes at this block\.$/, () => '在这个区块，没有其他已流片的电路有相同的字节。'],
+  [new RegExp(`^Common template held by ${N} wallets?$`), (m) => `常见模板，共有 ${m[1]} 个钱包持有`],
+  [
+    new RegExp(`^Shared across ${N} circuits? on ${N} processors?; first public tape-out was circuit #${N} on this processor\\. Likely a public starter or reference circuit\\.$`),
+    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用；首次公开流片为本处理器上的 #${m[3]}。属于常见的公开起始或示例电路。`,
+  ],
+  [
+    new RegExp(`^Shared across ${N} circuits? on ${N} processors?; first public tape-out was ${SHORT} #${N}\\. Likely a public starter or reference circuit\\.$`),
+    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用；首次公开流片为 ${m[3]} #${m[4]}。属于常见的公开起始或示例电路。`,
+  ],
+  [
+    new RegExp(`^Shared across ${N} circuits? on ${N} processors?; first public tape-out was ${SHORT} #${N}\\.$`),
+    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用；首次公开流片为 ${m[3]} #${m[4]}。`,
+  ],
+  [new RegExp(`^Duplicate of circuit #${N}, taped out earlier$`), (m) => `与更早流片的电路 #${m[1]} 相同`],
+  [
+    new RegExp(`^Origin on this processor is #${N}\\. ${N} other circuits? from ${N} wallets? carry this exact design\\.$`),
+    (m) => `本处理器上的起点是 #${m[1]}。另有 ${m[2]} 个电路（来自 ${m[3]} 个钱包）带有完全相同的设计。`,
+  ],
+  [new RegExp(`^Duplicate of ${SHORT} #${N}, taped out earlier$`), (m) => `与更早流片的 ${m[1]} #${m[2]} 相同`],
+  [
+    new RegExp(`^First public tape-out was ${SHORT} #${N}\\. ${N} other circuits? from ${N} wallets? carry this exact design\\.$`),
+    (m) => `首次公开流片是 ${m[1]} #${m[2]}。另有 ${m[3]} 个电路（来自 ${m[4]} 个钱包）带有完全相同的设计。`,
+  ],
   // same logic, different wiring
   [new RegExp(`^(Same function|Same behaviour) as ${N} other circuits? with different wiring$`), (m) => `与 ${m[2]} 个接线不同的电路${m[1] === 'Same function' ? '功能相同' : '行为相同'}`],
   [/^Proved on the full truth table: a rewired copy, or an independent design of the same logic\.$/, () => '已在完整真值表上证明：可能是重新接线的副本，也可能是同一逻辑的独立设计。'],
@@ -71,10 +97,23 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
     new RegExp(`^Circuit #${N} by ${SHORT} reached C = ${N} at block ${N}\\. On an equal score the earlier one wins\\.$`),
     (m) => `${m[2]} 的电路 #${m[1]} 在区块 ${m[4]} 达到 C = ${m[3]}。成本相同时，更早的获胜。`,
   ],
+  [/^Tie-loss risk for (.+): equal-cost design started first$/, (m) => `${m[1]} 同分落后风险：相同成本的设计更早开始`],
+  [
+    new RegExp(`^Circuit #${N} by ${SHORT} reached C = ${N} at block ${N}\\. Tied designs cannot win the task lead\\.$`),
+    (m) => `${m[2]} 的电路 #${m[1]} 在区块 ${m[4]} 达到 C = ${m[3]}。同分设计无法拿到任务领先。`,
+  ],
   [/^Not eligible for PoD mining$/, () => '不能用于 PoD 挖矿'],
   [/^FabX rejects circuits that contain REF\.$/, () => 'FabX 不接受包含 REF 的电路。'],
   // netlists
-  [new RegExp(`^Already taped out ${N} times?$`), (m) => `已经流片过 ${m[1]} 次`],
+  [new RegExp(`^Matches a common template held by ${N} wallets?$`), (m) => `匹配常见模板，共有 ${m[1]} 个钱包持有`],
+  [
+    new RegExp(`^Already taped out ${N} times?$`),
+    (m) => `已经流片过 ${m[1]} 次`,
+  ],
+  [
+    new RegExp(`^Origin: ${SHORT} #${N}\\. ${N} wallets? hold this design\\. A new tape-out does not inherit the origin's record\\.$`),
+    (m) => `首次公开流片：${m[1]} #${m[2]}。${m[3]} 个钱包持有该设计。重新流片不会继承起点记录。`,
+  ],
   [
     new RegExp(`^First indexed copy: ${SHORT} #${N}\\. ${N} wallets? hold it\\. Anyone can copy a public netlist\\.$`),
     (m) => `索引中的第一个：${m[1]} #${m[2]}。${m[3]} 个钱包持有它。公开的网表任何人都能复制。`,

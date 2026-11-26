@@ -27,8 +27,8 @@ const CASES: readonly { query: string; kind: string }[] = [
   { query: '422.2.323', kind: 'Circuit' },
   { query: '80.2.323', kind: 'Circuit' },
   { query: '30.2.275', kind: 'Circuit' },
+  { query: '1.2.2', kind: 'Circuit' },
   { query: POD, kind: 'Processor' },
-  { query: '2.2.400', kind: 'Circuit' },
 ]
 
 const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
@@ -75,7 +75,7 @@ export function panels(): Panels {
   if (panelsCache) return panelsCache
   const db = indexDb()
   const v = check(db, { kind: 'circuit', processor: POD, id: 1961 })
-  const copy = v.findings.find((f) => f.code === 'COPY_OF_EARLIER')!.data as { circuits: number; wallets: number; firstId: number; sample: { id: number }[] }
+  const copy = v.findings.find((f) => f.code === 'DUPLICATE')!.data as { circuits: number; wallets: number; firstId: number; sample: { id: number }[] }
 
   const twinA = processorByIdx(80)
   const twinRows = [

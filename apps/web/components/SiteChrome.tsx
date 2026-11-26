@@ -21,12 +21,12 @@ export function Logo({ href }: { href: string }) {
   )
 }
 
-const LINKS = [
+const LINKS: readonly (readonly [string, string, string, boolean?])[] = [
   ['/#cases', 'Cases', '案例'],
   ['/docs', 'Docs', '文档'],
   ['/security', 'Security', '风控'],
-  ['/status', 'Status', '状态'],
-] as const
+  ['https://github.com/bunnyyxtan/zhen', 'GitHub', 'GitHub', true],
+]
 
 export async function Nav() {
   const { lang, t, l, here } = await i18n()
@@ -38,9 +38,9 @@ export async function Nav() {
         </a>
         <Logo href={l('/')} />
         <nav className="nav__links" aria-label={t('Main', '主导航')}>
-          {LINKS.map(([href, en, zh]) => (
+          {LINKS.map(([href, en, zh, external]) => (
             <div key={href} className="nav__item">
-              <a className="nav__link" href={l(href)}>
+              <a className="nav__link" href={external ? href : l(href)} {...(external ? { rel: 'noopener noreferrer' } : {})}>
                 {t(en, zh)}
               </a>
             </div>
@@ -96,6 +96,7 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
   {
     title: ['Sources', '数据来源'],
     links: [
+      ['https://github.com/bunnyyxtan/zhen', ['GitHub (MIT)', 'GitHub 开源仓库'], true],
       ['https://www.okx.com/web3/explorer/xlayer/address/0x1f09daefa827f02cbb40967cc91b259763760761', ['TapeOut factory', 'TapeOut 工厂合约'], true],
       ['https://fabx.tech', ['FabX PoD', 'FabX PoD'], true],
       ['https://web3.okx.com/xlayer/build-x-series', ['TapeOut Accelerate', 'TapeOut Accelerate'], true],
@@ -130,7 +131,7 @@ export async function Footer({ closing = false }: { closing?: boolean }) {
           <div className="grid">
             <div className="span-4 stack-4">
               <Logo href={l('/')} />
-              <p className="footer__lede">{t('Copy checks for TapeOut circuits on X Layer.', 'X Layer 上 TapeOut 电路的副本检查。')}</p>
+              <p className="footer__lede">{t('Provenance and risk checks for TapeOut circuits on X Layer.', 'X Layer 上 TapeOut 电路的链上溯源与风险检查。')}</p>
             </div>
             {COLUMNS.map((c) => (
               <div key={c.title[0]} className="span-2 footer__col">

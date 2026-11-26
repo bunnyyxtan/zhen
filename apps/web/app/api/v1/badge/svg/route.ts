@@ -1,10 +1,15 @@
 import type { Address } from 'viem'
 import { circuitSubject, processorSubject } from '@/lib/badge-typed'
+import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { parseSubjectLive } from '@/lib/live-chain'
 import { readBadge } from '@/lib/registry'
 import { isAddress } from '@/lib/subject'
 
 export const runtime = 'nodejs'
+
+export async function OPTIONS(): Promise<Response> {
+  return optionsResponse()
+}
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
@@ -50,6 +55,6 @@ export async function GET(req: Request): Promise<Response> {
   else svg = renderSvg(`On X Layer #${badge.checkedAtBlock.toLocaleString('en-US')}`, '#F4F4F5', '#000000')
 
   return new Response(svg, {
-    headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=60' },
+    headers: { ...MACHINE_CORS_HEADERS, 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=60' },
   })
 }

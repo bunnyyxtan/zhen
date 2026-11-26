@@ -96,7 +96,7 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
         <div className="kpi">
           <p className="kpi__label">{t('Eligible to badge', '可记录徽章')}</p>
           <p className="kpi__value">{fmt(eligibleOnPage)}</p>
-          <p className="kpi__note">{t('Non-danger items on this view', '当前页非高危项目')}</p>
+          <p className="kpi__note">{t('Origin circuits & compliant processors', '起源电路与合规处理器')}</p>
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Badges on X Layer', '链上有效徽章')}</p>

@@ -25,23 +25,23 @@ export default async function DocsChecksPage() {
   ]
 
   const findings: readonly [string, string, string, string][] = [
-    ['COPY_OF_EARLIER', 'danger', t('Copies', '副本'), t('Same netlist bytes as an earlier circuit on the processor.', '与处理器上更早流片的电路网表字节相同。')],
-    ['COPIED_LATER', 'caution', t('Copies', '副本'), t('First public taper on the processor, repeated by later circuits.', '该处理器上最先公开流片，之后出现相同副本。')],
-    ['UNIQUE_NETLIST', 'info', t('Copies', '副本'), t('No public copy on X Layer at the snapshot block.', '截至快照区块，X Layer 上没有公开的相同网表。')],
-    ['ALREADY_TAPED_OUT', 'danger', t('Copies', '副本'), t('Bare netlist bytes already exist in the X Layer index.', '未流片网表的字节已经存在于 X Layer 索引中。')],
+    ['ORIGIN', 'info', t('Provenance', '溯源'), t('First public tape-out of this netlist on X Layer (carries sealed-commitment scope note).', '该网表在 X Layer 上的首次公开流片（附带密封提交范围说明）。')],
+    ['COMMON_TEMPLATE', 'info', t('Provenance', '溯源'), t('Starter or reference circuit held across >= 10 wallets and >= 2 processors (or outside PoD).', '在 >= 10 个钱包与 >= 2 个处理器（或非 PoD）间复用的公开起始/示例电路。')],
+    ['DUPLICATE', 'caution', t('Provenance', '溯源'), t('Same netlist bytes as an earlier origin circuit, without accusing intent.', '与更早的起源电路网表字节完全相同，仅陈述事实与起点。')],
+    ['ALREADY_TAPED_OUT', 'caution', t('Provenance', '溯源'), t('Bare netlist bytes already exist in the X Layer index.', '未流片网表的字节已经存在于 X Layer 索引中。')],
     ['NO_MATCH', 'info', t('Index', '索引'), t('No public exact or functional match found at the snapshot block.', '截至快照区块，未发现公开的完全相同或同行为电路。')],
     ['SAME_FUNCTION', 'caution', t('Logic', '逻辑'), t('Different wiring, identical truth table or 16,384-vector behaviour.', '接线不同，但完整真值表或 16,384 组测试向量行为一致。')],
     ['OFFICIAL_PROCESSOR', 'info', t('Processor', '处理器'), t('Matches the known FabX PoD processor (FAB-Genisis).', '匹配已知的 FabX PoD 处理器（FAB-Genisis）。')],
-    ['IMPERSONATES_KNOWN', 'danger', t('Processor', '处理器'), t('Uses a known processor name with a different deployer.', '使用了已知处理器的名称，但部署者不同。')],
+    ['IMPERSONATES_KNOWN', 'danger', t('Processor', '处理器'), t('Impersonator: uses a known processor name with a different deployer.', '冒名风险：使用了已知处理器的名称，但部署者不同。')],
     ['NAME_SHARED_EARLIER', 'caution', t('Processor', '处理器'), t('Shares a normalized name with an earlier processor from another deployer.', '与更早部署的处理器名称相同，来自其他部署者。')],
     ['NAME_SHARED_LATER', 'info', t('Processor', '处理器'), t('First to use this normalized name; later processors share it.', '最先使用该名称，之后有其他处理器重名。')],
     ['SAME_DEPLOYER', 'info', t('Processor', '处理器'), t('Same deployer wallet operates another processor with this name.', '同一部署者钱包还部署了其他同名处理器。')],
     ['NO_CIRCUITS', 'info', t('Processor', '处理器'), t('Zero circuits minted on the processor at snapshot block.', '截至快照区块，该处理器还没有电路。')],
     ['POD_LEADER', 'info', t('Mining', '挖矿'), t('Lowest-cost revealed design passing FabX test vectors for its task.', '通过 FabX 测试向量且已公开设计中成本最低。')],
     ['POD_NOT_BEST', 'caution', t('Mining', '挖矿'), t('Passes vectors, but a lower-cost design already leads the task.', '通过测试向量，但已有成本更低的设计领先。')],
-    ['POD_TIE_LOST', 'danger', t('Mining', '挖矿'), t('Equal cost to the leader, but started at a later block.', '成本与领先者相同，但开始区块更晚。')],
-    ['POD_FAILS_VECTORS', 'danger', t('Mining', '挖矿'), t('Fails one or more FabX test vectors; earns no task bonus.', '未通过 FabX 测试向量，无法获得任务奖励。')],
-    ['POD_INELIGIBLE_REF', 'danger', t('Mining', '挖矿'), t('Contains REF opcodes, which FabX excludes from PoD mining.', '包含 REF 指令，不符合 FabX PoD 挖矿条件。')],
+    ['POD_TIE_LOST', 'caution', t('Mining', '挖矿'), t('Tie-loss risk: equal cost to the leader, but started at a later block.', '同分落后风险：成本与领先者相同，但开始区块更晚。')],
+    ['POD_FAILS_VECTORS', 'caution', t('Mining', '挖矿'), t('Fails one or more FabX test vectors; earns no task bonus.', '未通过 FabX 测试向量，无法获得任务奖励。')],
+    ['POD_INELIGIBLE_REF', 'caution', t('Mining', '挖矿'), t('Contains REF opcodes, which FabX excludes from PoD mining.', '包含 REF 指令，不符合 FabX PoD 挖矿条件。')],
   ]
 
   return (

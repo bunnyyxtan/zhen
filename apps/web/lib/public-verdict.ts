@@ -37,16 +37,31 @@ export function verdictOrReason(subject: Subject): Verdict | string {
   }
 }
 
+/** Findings that disqualify a circuit or processor from receiving a seller badge. */
+export const NON_BADGEABLE_CODES: ReadonlySet<string> = new Set([
+  ...HIDDEN_CODES,
+  'DUPLICATE',
+  'COMMON_TEMPLATE',
+  'ALREADY_TAPED_OUT',
+  'POD_FAILS_VECTORS',
+  'POD_INELIGIBLE_REF',
+])
+
 /**
- * Whether a seller may record a badge for this subject: a circuit or processor whose full verdict is not danger and
- * has no hidden finding. A badge is public and permanent, so it must never carry a level the page does not explain.
- * The sign API applies the same rule.
+ * Whether a seller may record a badge for this subject: an origin circuit or non-impersonating processor whose
+ * full verdict is not danger and carries no disqualifying finding. The sign API applies the same rule.
+ */
+export function isVerdictBadgeable(v: Verdict): boolean {
+  return v.level !== 'danger' && !v.findings.some((f) => NON_BADGEABLE_CODES.has(f.code))
+}
+
+/**
+ * Whether a seller may record a badge for this subject from the snapshot.
  */
 export function badgeable(subject: Subject): boolean {
   if (subject.kind === 'netlist') return false
   try {
-    const v = check(indexDb(), subject)
-    return v.level !== 'danger' && !v.findings.some((f) => HIDDEN_CODES.has(f.code))
+    return isVerdictBadgeable(check(indexDb(), subject))
   } catch {
     return false
   }

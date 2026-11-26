@@ -79,6 +79,14 @@ function processorRow(db: DatabaseSync, address: string): ProcessorInfo {
   return row as unknown as ProcessorInfo
 }
 
+/** Minimum distinct holder wallets for a netlist to be treated as a common template when shared across processors or outside PoD. */
+export const COMMON_TEMPLATE_MIN_WALLETS = 10
+
+/** Heuristic separating widely shared starter/reference templates from PoD copy-mining clusters. */
+export function isCommonTemplateStats(s: { wallets: number; processors: number; podCircuits: number }): boolean {
+  return s.wallets >= COMMON_TEMPLATE_MIN_WALLETS && (s.processors >= 2 || s.podCircuits === 0)
+}
+
 /** Name findings. Only processors from a different, known deployer count as look-alikes. */
 function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
   const out: Finding[] = []
@@ -107,10 +115,10 @@ function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
     out.push({
       code: 'IMPERSONATES_KNOWN',
       severity: proven ? 'danger' : 'caution',
-      title: proven ? `Not the ${KNOWN_PROCESSORS[official.address]}: same name, different deployer` : `Shares its name with the ${KNOWN_PROCESSORS[official.address]}`,
+      title: proven ? `Impersonator: uses ${KNOWN_PROCESSORS[official.address]} name, different deployer` : `Shares its name with the ${KNOWN_PROCESSORS[official.address]}`,
       detail: proven
-        ? `The real one is ${official.address}, deployed by ${short(official.creator!)}. This one was deployed by ${short(p.creator!)}.`
-        : `The real one is ${official.address}. The deployer of this one is not confirmed yet.`,
+        ? `The known processor is ${official.address}, deployed by ${short(official.creator!)}. This one was deployed by ${short(p.creator!)}.`
+        : `The known processor is ${official.address}. The deployer of this one is not confirmed yet.`,
       data: { ...data, official: official.address },
     })
   } else if (earlier.length > 0) {
@@ -170,9 +178,19 @@ function holdersOf(db: DatabaseSync, netlistId: string): Holder[] {
   return db
     .prepare(
       `SELECT c.processor, p.idx, c.id, c.owner FROM circuits c JOIN processors p ON p.address = c.processor
-       WHERE c.netlist_id = ? ORDER BY p.idx, c.id`,
+       WHERE c.netlist_id = ? AND c.missing IS NULL ORDER BY p.idx, c.id`,
     )
     .all(netlistId) as unknown as Holder[]
+}
+
+function netlistPodCount(db: DatabaseSync, netlistId: string): number {
+  const row = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM circuits c JOIN pod_circuits pc ON pc.processor = c.processor AND pc.circuit_id = c.id
+       WHERE c.netlist_id = ? AND c.missing IS NULL`,
+    )
+    .get(netlistId) as { n: number } | undefined
+  return Number(row?.n ?? 0)
 }
 
 const summary = (h: Holder[]): Record<string, unknown> => ({
@@ -182,35 +200,89 @@ const summary = (h: Holder[]): Record<string, unknown> => ({
   sample: h.slice(0, 5).map((x) => ({ processor: x.processor, id: x.id })),
 })
 
-function copyFindingForCircuit(db: DatabaseSync, processor: string, id: number, netlistId: string): Finding {
-  const others = holdersOf(db, netlistId).filter((h) => !(h.processor === processor && h.id === id))
-  const earlierHere = others.filter((h) => h.processor === processor && h.id < id)
+function provenanceFindingForCircuit(
+  db: DatabaseSync,
+  processor: string,
+  id: number,
+  netlistId: string,
+  liveSelf?: { idx: number; owner: string | null },
+): Finding {
+  const indexed = holdersOf(db, netlistId)
+  const others = indexed.filter((h) => !(h.processor === processor && h.id === id))
+  const hasSelf = indexed.some((h) => h.processor === processor && h.id === id)
+  const allIncludingSelf: Holder[] = hasSelf
+    ? indexed
+    : [...indexed, { processor, idx: liveSelf?.idx ?? Number.MAX_SAFE_INTEGER, id, owner: liveSelf?.owner ?? null }].sort(
+        (a, b) => a.idx - b.idx || a.id - b.id,
+      )
+  const first = allIncludingSelf[0]!
+  const totalWallets = new Set(allIncludingSelf.map((x) => x.owner).filter(Boolean)).size
+  const totalProcessors = new Set(allIncludingSelf.map((x) => x.processor)).size
+  const podCircuits = netlistPodCount(db, netlistId)
+  const isTemplate = isCommonTemplateStats({ wallets: totalWallets, processors: totalProcessors, podCircuits })
   const data = summary(others)
-  if (earlierHere.length > 0) {
-    const first = earlierHere[0]!
+
+  if (first.processor === processor && first.id === id) {
+    if (others.length === 0) {
+      return {
+        code: 'ORIGIN',
+        severity: 'info',
+        title: 'Origin design: first public tape-out on X Layer',
+        detail: `No other taped-out circuit carries these bytes at this block. ${SEALED_NOTE}`,
+        data: { reuseCount: 0, template: false },
+      }
+    }
+    if (isTemplate) {
+      return {
+        code: 'ORIGIN',
+        severity: 'info',
+        title: `Origin of a common template, reused ${plural(others.length, 'time')}`,
+        detail: `First public tape-out of a design held by ${plural(totalWallets, 'wallet')} across ${plural(totalProcessors, 'processor')}. ${SEALED_NOTE}`,
+        data: { ...data, reuseCount: others.length, template: true },
+      }
+    }
     return {
-      code: 'COPY_OF_EARLIER',
-      severity: 'danger',
-      title: `Copy of circuit #${first.id}, taped out earlier`,
-      detail: `#${first.id} on this processor has the exact same netlist. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry it.`,
-      data: { ...data, firstId: first.id },
+      code: 'ORIGIN',
+      severity: 'info',
+      title: `Origin design: first public tape-out, duplicated ${plural(others.length, 'time')} later`,
+      detail: `Taped out before ${plural(others.length, 'later circuit')} from ${plural(data.wallets as number, 'wallet')} on ${plural(data.processors as number, 'processor')}. ${SEALED_NOTE}`,
+      data: { ...data, reuseCount: others.length, template: false },
     }
   }
-  if (others.length > 0) {
+
+  const earlierSameProc = others.find((h) => h.processor === processor && h.id < id)
+  if (isTemplate) {
+    const originLabel = first.processor === processor ? `circuit #${first.id} on this processor` : `${short(first.processor)} #${first.id}`
     return {
-      code: 'COPIED_LATER',
-      severity: 'caution',
-      title: `First public taper on this processor, copied ${plural(others.length, 'time')}`,
-      detail: `${plural(data.wallets as number, 'wallet')} hold exact copies on ${plural(data.processors as number, 'processor')}. Owning it is not exclusive. ${SEALED_NOTE}`,
-      data,
+      code: 'COMMON_TEMPLATE',
+      severity: 'info',
+      title: `Common template held by ${plural(totalWallets, 'wallet')}`,
+      detail: `Shared across ${plural(allIncludingSelf.length, 'circuit')} on ${plural(totalProcessors, 'processor')}; first public tape-out was ${originLabel}. Likely a public starter or reference circuit.`,
+      data: {
+        ...data,
+        totalCircuits: allIncludingSelf.length,
+        totalWallets,
+        totalProcessors,
+        originProcessor: first.processor,
+        originId: first.id,
+        ...(earlierSameProc ? { firstId: earlierSameProc.id } : {}),
+      },
     }
   }
+
+  const refId = earlierSameProc ? earlierSameProc.id : first.id
   return {
-    code: 'UNIQUE_NETLIST',
-    severity: 'info',
-    title: 'No public copy on X Layer yet',
-    detail: `No other taped-out circuit has these bytes at this block. ${SEALED_NOTE}`,
-    data: {},
+    code: 'DUPLICATE',
+    severity: 'caution',
+    title:
+      first.processor === processor
+        ? `Duplicate of circuit #${first.id}, taped out earlier`
+        : `Duplicate of ${short(first.processor)} #${first.id}, taped out earlier`,
+    detail:
+      first.processor === processor
+        ? `Origin on this processor is #${first.id}. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry this exact design.`
+        : `First public tape-out was ${short(first.processor)} #${first.id}. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry this exact design.`,
+    data: { ...data, originProcessor: first.processor, originId: first.id, firstId: refId },
   }
 }
 
@@ -298,7 +370,7 @@ function podFinding(db: DatabaseSync, taskId: number, netlistId: string | undefi
   if (mine && !mine.passes) {
     return {
       code: 'POD_FAILS_VECTORS',
-      severity: 'danger',
+      severity: 'caution',
       title: `Fails FabX's test vectors for ${task.name}`,
       detail: mine.error ?? `First failing vector: #${mine.failedVector}. It earns no task bonus.`,
       data: { taskId, task: task.name, failedVector: mine.failedVector, error: mine.error },
@@ -340,9 +412,9 @@ function podFinding(db: DatabaseSync, taskId: number, netlistId: string | undefi
   }
   return {
     code: 'POD_TIE_LOST',
-    severity: 'danger',
-    title: `Equal-cost design for ${data.task} was started first`,
-    detail: `Circuit #${bestFirst.firstId} by ${short(bestFirst.firstMiner)} reached C = ${best.toLocaleString('en-US')} at block ${bestFirst.firstStart.toLocaleString('en-US')}. On an equal score the earlier one wins.`,
+    severity: 'caution',
+    title: `Tie-loss risk for ${data.task}: equal-cost design started first`,
+    detail: `Circuit #${bestFirst.firstId} by ${short(bestFirst.firstMiner)} reached C = ${best.toLocaleString('en-US')} at block ${bestFirst.firstStart.toLocaleString('en-US')}. Tied designs cannot win the task lead.`,
     data,
   }
 }
@@ -381,16 +453,17 @@ export function checkCircuit(db: DatabaseSync, processor: string, id: number): V
     .get(p, id) as { netlist_id: string | null; missing: string | null; fp_hash: string | null; fp_kind: string | null; has_ref: number } | undefined
   if (!row) throw new NotIndexedError(`circuit ${p}#${id} is not indexed`)
   if (!row.netlist_id) throw new NotIndexedError(`circuit ${p}#${id} does not exist (${row.missing})`)
-  const findings: Finding[] = [copyFindingForCircuit(db, p, id, row.netlist_id)]
+  const prov = provenanceFindingForCircuit(db, p, id, row.netlist_id)
+  const findings: Finding[] = [prov]
   const pod = db.prepare('SELECT task_id FROM pod_circuits WHERE processor = ? AND circuit_id = ?').get(p, id) as { task_id: number } | undefined
   if (pod) {
     if (row.has_ref) {
-      findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'danger', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
+      findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'caution', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
     } else {
       const f = podFinding(db, pod.task_id, row.netlist_id, undefined)
       if (f) findings.push(f)
     }
-  } else {
+  } else if (prov.code !== 'COMMON_TEMPLATE') {
     const twin = twinFinding(db, row.netlist_id, row.fp_hash, row.fp_kind)
     if (twin) findings.push(twin)
   }
@@ -402,15 +475,30 @@ export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind:
   const netlistId = subject.netlistId.toLowerCase()
   const exact = holdersOf(db, netlistId)
   const findings: Finding[] = []
+  let isTemplate = false
   if (exact.length > 0) {
     const data = summary(exact)
-    findings.push({
-      code: 'ALREADY_TAPED_OUT',
-      severity: 'danger',
-      title: `Already taped out ${plural(exact.length, 'time')}`,
-      detail: `First indexed copy: ${short(exact[0]!.processor)} #${exact[0]!.id}. ${plural(data.wallets as number, 'wallet')} hold it. Anyone can copy a public netlist.`,
-      data,
-    })
+    const totalWallets = data.wallets as number
+    const totalProcessors = data.processors as number
+    const podCircuits = netlistPodCount(db, netlistId)
+    isTemplate = isCommonTemplateStats({ wallets: totalWallets, processors: totalProcessors, podCircuits })
+    if (isTemplate) {
+      findings.push({
+        code: 'COMMON_TEMPLATE',
+        severity: 'info',
+        title: `Matches a common template held by ${plural(totalWallets, 'wallet')}`,
+        detail: `Shared across ${plural(exact.length, 'circuit')} on ${plural(totalProcessors, 'processor')}; first public tape-out was ${short(exact[0]!.processor)} #${exact[0]!.id}.`,
+        data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, template: true },
+      })
+    } else {
+      findings.push({
+        code: 'ALREADY_TAPED_OUT',
+        severity: 'caution',
+        title: `Already taped out ${plural(exact.length, 'time')}`,
+        detail: `Origin: ${short(exact[0]!.processor)} #${exact[0]!.id}. ${plural(totalWallets, 'wallet')} hold this design. A new tape-out does not inherit the origin's record.`,
+        data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, template: false },
+      })
+    }
   }
   const fp = subject.fpHash?.toLowerCase()
   if (fp && exact.length === 0) {
@@ -419,7 +507,7 @@ export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind:
     if (twin) findings.push(twin)
   }
   // Same behaviour as a design that passes a task's vectors => this netlist solves that task too.
-  const podTask = fp
+  const podTask = fp && !isTemplate
     ? (db
         .prepare(
           `SELECT d.task_id FROM netlists n JOIN pod_designs d ON d.netlist_id = n.netlist_id
@@ -644,41 +732,12 @@ export async function checkLive(db: DatabaseSync, reader: TapeOutReader, subject
     ? { hasRef: stored.has_ref === 1, fpKind: stored.fp_kind, fpHash: stored.fp_hash }
     : await fingerprintLive(db, reader, c.netlist, c.nIn, c.nOut)
 
-  const others = holdersOf(db, nid).filter((h) => !(h.processor === proc.address && h.id === subject.id))
-  const earlierHere = others.filter((h) => h.processor === proc.address && h.id < subject.id)
-  const findings: Finding[] = []
-  if (earlierHere.length > 0) {
-    const first = earlierHere[0]!
-    const data = summary(others)
-    findings.push({
-      code: 'COPY_OF_EARLIER',
-      severity: 'danger',
-      title: `Copy of circuit #${first.id}, taped out earlier`,
-      detail: `#${first.id} on this processor has the exact same netlist. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry it.`,
-      data: { ...data, firstId: first.id },
-    })
-  } else if (others.length > 0) {
-    const data = summary(others)
-    findings.push({
-      code: 'ALREADY_TAPED_OUT',
-      severity: 'danger',
-      title: `Already taped out ${plural(others.length, 'time')}`,
-      detail: `First indexed copy: ${short(others[0]!.processor)} #${others[0]!.id}. ${plural(data.wallets as number, 'wallet')} hold it. Anyone can copy a public netlist.`,
-      data,
-    })
-  } else {
-    findings.push({
-      code: 'UNIQUE_NETLIST',
-      severity: 'info',
-      title: 'No public copy on X Layer yet',
-      detail: `No other taped-out circuit has these bytes at this block. ${SEALED_NOTE}`,
-      data: {},
-    })
-  }
+  const prov = provenanceFindingForCircuit(db, proc.address, subject.id, nid, { idx: proc.idx, owner: c.owner })
+  const findings: Finding[] = [prov]
 
   if (proc.address === POD_PROCESSOR && fp.hasRef) {
-    findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'danger', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
-  } else {
+    findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'caution', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
+  } else if (prov.code !== 'COMMON_TEMPLATE') {
     const twin = twinFinding(db, nid, fp.fpHash, fp.fpKind)
     if (twin) findings.push(twin)
   }

@@ -39,6 +39,7 @@ export default async function SecurityPage() {
       meta={[
         { label: t('Registry', '注册合约'), value: <a href={`${XLAYER_EXPLORER}/address/0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819`} rel="noopener noreferrer">0xba2B…9819</a> },
         { label: t('Source (Sourcify 196)', '源码校验 (Sourcify 196)'), value: <a href="https://repo.sourcify.dev/196/0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819" rel="noopener noreferrer">exact_match</a> },
+        { label: 'GitHub', value: <a href="https://github.com/bunnyyxtan/zhen" rel="noopener noreferrer">bunnyyxtan/zhen</a> },
         { label: t('Holder gas cap', '持有者查询上限'), value: '50,000 gas' },
         { label: t('Ack SLA', '响应时限'), value: '72h / 7d' },
       ]}

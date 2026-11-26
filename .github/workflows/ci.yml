@@ -25,6 +25,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Check secret hygiene
+        run: |
+          if git ls-files | grep -E '(^|/)\.env(\.|$)' | grep -vE '\.example'; then
+            echo "Tracked .env file found"
+            exit 1
+          fi
+          if git grep -nE '(PRIVATE_KEY|SIGNER_KEY|DEPLOYER_KEY)[[:space:]]*[:=][[:space:]]*["'\'']?(0x)?[0-9a-fA-F]{64}' -- . ':!*.md' ':!*.example*'; then
+            echo "Hardcoded private key literal found"
+            exit 1
+          fi
+
       - name: Install
         run: npm ci
 

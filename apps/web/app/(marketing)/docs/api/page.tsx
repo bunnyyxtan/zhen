@@ -22,6 +22,7 @@ export default async function DocsApiPage() {
     { id: 's1', label: t('GET /api/v1/check', 'GET /api/v1/check 查询接口') },
     { id: 's2', label: t('GET /api/v1/badge/svg', 'GET /api/v1/badge/svg 徽章图') },
     { id: 's3', label: t('POST /api/v1/badge/sign', 'POST /api/v1/badge/sign 签名') },
+    { id: 's4', label: t('Agent discovery & CORS', 'AI 代理发现与跨域') },
   ]
 
   return (
@@ -87,8 +88,8 @@ curl "https://usezhen.xyz/api/v1/check?netlistId=<32-byte-hash>&fpHash=<hash>&co
       <DocSection id="s3" num="03" title="POST /api/v1/badge/sign">
         <p>
           {t(
-            'Issues a short-lived (15-minute) EIP-712 signature bound to the caller wallet address (seller), subject, verdictHash, checkedAtBlock, and a 256-bit nonce. Refuses danger verdicts (level >= 2) and verdicts with hidden findings.',
-            '签发有效期 15 分钟的 EIP-712 签名，绑定调用者钱包地址（seller）、subject、verdictHash、checkedAtBlock 与 256 位随机数。高危结果（level >= 2）将被拒绝签发。',
+            'Issues a short-lived (15-minute) EIP-712 signature bound to the caller wallet address (seller), subject, verdictHash, checkedAtBlock, and a 256-bit nonce. Refuses danger verdicts, duplicates, common templates, and hidden findings.',
+            '签发有效期 15 分钟的 EIP-712 签名，绑定调用者钱包地址（seller）、subject、verdictHash、checkedAtBlock 与 256 位随机数。高危结果、重复设计、常见模板与未公开检出项将被拒绝签发。',
           )}
         </p>
         <pre className="doc-code">
@@ -97,10 +98,30 @@ curl "https://usezhen.xyz/api/v1/check?netlistId=<32-byte-hash>&fpHash=<hash>&co
   -d '{
     "kind": "circuit",
     "processor": "0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6",
-    "id": "1961",
+    "id": "80",
     "seller": "0xYourWalletAddress"
   }'`}</code>
         </pre>
+      </DocSection>
+
+      <DocSection id="s4" num="04" title={t('Agent discovery & CORS', 'AI 代理发现与跨域')}>
+        <p>
+          {t(
+            'All read endpoints send Access-Control-Allow-Origin: * and OPTIONS preflight headers so autonomous agents and browser-hosted frontends can query Zhen directly.',
+            '所有只读接口均返回 Access-Control-Allow-Origin: * 与 OPTIONS 预检响应头，支持 AI 代理与浏览器端前端直接跨域调用。',
+          )}
+        </p>
+        <ul>
+          <li>
+            <a href="/openapi.json">/openapi.json</a> — {t('OpenAPI 3.1.0 schema', 'OpenAPI 3.1.0 接口规范')}
+          </li>
+          <li>
+            <a href="/llms.txt">/llms.txt</a> — {t('LLM & agent quick guide', '大模型与 AI 代理接入指南')}
+          </li>
+          <li>
+            <a href="/.well-known/agent.json">/.well-known/agent.json</a> — {t('Agent capability manifest (eip155:196)', 'AI 代理能力清单 (eip155:196)')}
+          </li>
+        </ul>
       </DocSection>
     </DocPage>
   )

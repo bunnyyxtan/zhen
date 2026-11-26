@@ -12,7 +12,7 @@
 
 Checked after deploy with `node scripts/verify-deploy.mjs <address>`: the owner, signer and fee read back as set, and `circuitSubject` matches the web API's. Ignition's record is in `ignition/deployments/chain-196`.
 
-The deployer key lives in `contracts/.env` and the signer key in `contracts/.env.signer`. Git ignores both. Copy `ZHEN_SIGNER_KEY` from `.env.signer` into Vercel when the site goes up, keep an offline backup of both, and never commit or paste either.
+Keep deployer and signer private keys strictly in untracked local environment files or encrypted Hardhat keystores (`XLAYER_DEPLOYER_KEY`), inject `ZHEN_SIGNER_KEY` only via host secret settings, and never commit or paste private keys.
 
 ## How it was deployed
 

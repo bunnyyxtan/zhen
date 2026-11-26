@@ -58,17 +58,18 @@ const fpOf = (hex: string): string => {
 }
 
 describe('circuit verdicts on the PoD processor', () => {
-  it('first, lowest-cost design: leader, copied later, official processor', async () => {
+  it('first, lowest-cost design: origin, leader, official processor', async () => {
     const v = check(await indexed(), { kind: 'circuit', processor: POD_PROCESSOR, id: 1 })
-    expect(codes(v)).toEqual(['COPIED_LATER', 'POD_LEADER', 'OFFICIAL_PROCESSOR'])
-    expect(v.level).toBe('caution')
+    expect(codes(v)).toEqual(['ORIGIN', 'POD_LEADER', 'OFFICIAL_PROCESSOR'])
+    expect(v.level).toBe('clear')
     expect(v.checkedAtBlock).toBe(100)
   })
 
-  it('exact copy of an earlier circuit is danger', async () => {
+  it('duplicate of an earlier circuit is caution with origin pointer', async () => {
     const v = check(await indexed(), { kind: 'circuit', processor: POD_PROCESSOR, id: 2 })
-    expect(codes(v)[0]).toBe('COPY_OF_EARLIER')
-    expect(v.level).toBe('danger')
+    expect(codes(v)[0]).toBe('DUPLICATE')
+    expect(v.findings[0]!.data.originId).toBe(1)
+    expect(v.level).toBe('caution')
   })
 
   it('higher-cost design is ranked against the task', async () => {
@@ -95,10 +96,10 @@ describe('circuit verdicts on the PoD processor', () => {
     ])
   })
 
-  it('equal cost started later loses the tie', async () => {
+  it('equal cost started later loses the tie (caution tie-loss risk)', async () => {
     const v = check(await indexed(), { kind: 'circuit', processor: POD_PROCESSOR, id: 4 })
     expect(codes(v)).toContain('POD_TIE_LOST')
-    expect(v.level).toBe('danger')
+    expect(v.level).toBe('caution')
   })
 })
 
@@ -118,9 +119,10 @@ describe('processor verdicts', () => {
 })
 
 describe('netlist verdicts (hashes only)', () => {
-  it('an already taped-out netlist is danger', async () => {
+  it('an already taped-out non-template netlist is caution', async () => {
     const v = check(await indexed(), { kind: 'netlist', netlistId: netlistId(hexToBytes(NAND), 2, 1) })
     expect(codes(v)).toEqual(['ALREADY_TAPED_OUT'])
+    expect(v.level).toBe('caution')
   })
 
   it('a new netlist solving a PoD task is ranked by its claimed cost', async () => {
@@ -197,17 +199,17 @@ describe('live fallback (checkLive)', () => {
     expect(cached.live).toBe(false)
     expect(cached.verdict.checkedAtBlock).toBe(100)
 
-    // 2. Post-sync copy on same processor -> COPY_OF_EARLIER at block 150
+    // 2. Post-sync duplicate on same processor -> DUPLICATE at block 150
     const liveCopy = await checkLive(db, reader, { kind: 'circuit', processor: POD_PROCESSOR, id: 7 })
     expect(liveCopy.live).toBe(true)
     expect(liveCopy.verdict.checkedAtBlock).toBe(150)
-    expect(codes(liveCopy.verdict)).toContain('COPY_OF_EARLIER')
-    expect(liveCopy.verdict.level).toBe('danger')
+    expect(codes(liveCopy.verdict)).toContain('DUPLICATE')
+    expect(liveCopy.verdict.level).toBe('caution')
 
-    // 3. Post-sync brand-new circuit -> UNIQUE_NETLIST
+    // 3. Post-sync brand-new circuit -> ORIGIN
     const liveNew = await checkLive(db, reader, { kind: 'circuit', processor: POD_PROCESSOR, id: 8 })
     expect(liveNew.live).toBe(true)
-    expect(codes(liveNew.verdict)).toEqual(['UNIQUE_NETLIST', 'OFFICIAL_PROCESSOR'])
+    expect(codes(liveNew.verdict)).toEqual(['ORIGIN', 'OFFICIAL_PROCESSOR'])
     expect(liveNew.verdict.level).toBe('clear')
 
     // 4. Post-sync newly deployed processor reusing FAB-Genisis -> IMPERSONATES_KNOWN
@@ -216,11 +218,11 @@ describe('live fallback (checkLive)', () => {
     expect(codes(liveProc.verdict)).toEqual(['IMPERSONATES_KNOWN'])
     expect(liveProc.processor?.circuits).toBe(2)
 
-    // 5. Post-sync circuit on new processor copying indexed NAND -> ALREADY_TAPED_OUT
+    // 5. Post-sync circuit on new processor duplicating indexed NAND -> DUPLICATE
     const liveCrossCopy = await checkLive(db, reader, { kind: 'circuit', processor: NEW_PROC, id: 1 })
     expect(liveCrossCopy.live).toBe(true)
-    expect(codes(liveCrossCopy.verdict)).toContain('ALREADY_TAPED_OUT')
-    expect(liveCrossCopy.verdict.level).toBe('danger')
+    expect(codes(liveCrossCopy.verdict)).toContain('DUPLICATE')
+    expect(liveCrossCopy.verdict.level).toBe('caution')
 
     // 6. Post-sync rewired clone on new processor -> SAME_FUNCTION
     const liveTwin = await checkLive(db, reader, { kind: 'circuit', processor: NEW_PROC, id: 2 })

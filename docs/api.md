@@ -20,18 +20,27 @@ Check a circuit, a processor or a netlist.
   "ok": true,
   "verdict": {
     "subject": { "kind": "circuit", "processor": "0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6", "id": 1961 },
-    "level": "danger",
-    "checkedAtBlock": 76405593,
+    "level": "caution",
+    "checkedAtBlock": 76911650,
     "findings": [
       {
-        "code": "COPY_OF_EARLIER",
-        "severity": "danger",
-        "title": "Copy of circuit #1648, taped out earlier",
-        "detail": "#1648 on this processor has the exact same netlist. …",
-        "data": { "firstId": 1648, "circuits": 1491, "wallets": 53 }
+        "code": "DUPLICATE",
+        "severity": "caution",
+        "title": "Duplicate of circuit #1648, taped out earlier",
+        "detail": "Origin on this processor is #1648. …",
+        "data": { "originId": 1648, "firstId": 1648, "circuits": 1532, "wallets": 55 }
       }
     ],
     "verdictHash": "0x…"
+  },
+  "live": false,
+  "limits": {
+    "chainId": 196,
+    "checkedAtBlock": 76911650,
+    "unseen": [
+      "Designs still sealed in unrevealed FabX commit-reveal commitments are not visible until revealed.",
+      "Off-chain netlists and circuits on other chains are outside scope."
+    ]
   }
 }
 ```
