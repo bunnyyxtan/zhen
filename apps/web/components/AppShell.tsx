@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { i18n } from '@/lib/i18n'
 import { fmt, indexStats } from '@/lib/stats'
 import { LangSwitch } from './LangSwitch'
-import { SideNav } from './SideNav'
+import { MobileTabBar, SideNav } from './SideNav'
 
 function SearchIcon() {
   return (
@@ -39,12 +39,19 @@ export async function AppShell({ children }: { children: ReactNode }) {
       <input type="checkbox" id="as-menu" className="as__toggle sr-only" aria-hidden="true" tabIndex={-1} />
       <header className="as__top">
         <Brand href={l('/app')} />
-        <label htmlFor="as-menu" className="as__burger">
-          <span className="sr-only">{t('Menu', '菜单')}</span>
-          <svg viewBox="0 0 18 18" aria-hidden="true">
-            <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-        </label>
+        <div className="as__top-actions">
+          <Link className="as__top-search" href={l('/check')} aria-label={t('Check a circuit', '检查电路')}>
+            <SearchIcon />
+            <span>{t('Check', '检查')}</span>
+          </Link>
+          <LangSwitch lang={lang} here={here} className="as__top-lang" />
+          <label htmlFor="as-menu" className="as__burger">
+            <span className="sr-only">{t('Menu', '菜单')}</span>
+            <svg viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </label>
+        </div>
       </header>
       <aside className="as__side" aria-label={t('App', '应用')}>
         <div className="as__head">
@@ -79,6 +86,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
           )}
         </footer>
       </main>
+      <MobileTabBar lang={lang} />
     </div>
   )
 }

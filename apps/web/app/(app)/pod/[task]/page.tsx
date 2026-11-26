@@ -127,24 +127,24 @@ export default async function PodTaskPage({ params }: { params: Params }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.netlistId} data-status={r.status}>
-                <td className="num">{r.rank ?? '—'}</td>
-                <td>
+                <td className="num" data-label={t('Rank', '排名')}>{r.rank ?? '—'}</td>
+                <td className="td-head">
                   <a className="mono" href={l(pathFor({ kind: 'netlist', netlistId: r.netlistId }))}>
                     {short(r.netlistId)}
                   </a>
                 </td>
-                <td className="num">{r.cost != null ? fmt(r.cost) : '—'}</td>
-                <td>
+                <td className="num" data-label={t('Cost C', '成本 C')}>{r.cost != null ? fmt(r.cost) : '—'}</td>
+                <td className="td-lead" data-label={t('Status', '状态')}>
                   <span className="status" data-status={r.status}>
                     {t(...STATUS[r.status])}
                     {r.status === 'fails' && r.failedVector != null ? t(` (vector ${r.failedVector})`, `（向量 ${r.failedVector}）`) : ''}
                   </span>
                 </td>
-                <td>
+                <td data-label={t('First circuit', '第一个电路')}>
                   <a href={l(pathFor({ kind: 'circuit', processor: POD, id: r.firstId }))}>#{r.firstId}</a>
                 </td>
-                <td className="num">{fmt(r.firstStart)}</td>
-                <td className="num">{fmt(r.circuits)}</td>
+                <td className="num" data-label={t('Started at block', '开始区块')}>{fmt(r.firstStart)}</td>
+                <td className="num" data-label={t('Circuits with it', '用它的电路')}>{fmt(r.circuits)}</td>
               </tr>
             ))}
           </tbody>

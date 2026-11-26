@@ -128,43 +128,45 @@ export function CostLadder({ points, lang }: { points: readonly LadderPoint[]; l
   const most = placed.reduce((m, p) => (p.circuits > m.circuits ? p : m), placed[0]!)
   return (
     <figure className="ladder">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t(`${points.length} passing designs by cost${lead ? `, leader at cost ${fmt(lead.cost)}` : ''}`, `${points.length} 个通过的设计，按成本排列${lead ? `，领先者成本 ${fmt(lead.cost)}` : ''}`)}>
-        <defs>
-          <linearGradient id="ladder-heat" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#ff5b32" stopOpacity=".16" />
-            <stop offset=".35" stopColor="#ff5b32" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <rect x="40" y="36" width={W - 80} height="124" fill="url(#ladder-heat)" />
-        {ticks.map((t) => (
-          <g key={t} className="ladder__tick">
-            <line x1={x(10 ** t)} x2={x(10 ** t)} y1="36" y2="160" />
-            <text x={x(10 ** t)} y="182" textAnchor="middle">
-              {t <= 6 ? fmt(10 ** t) : `1e${t}`}
-            </text>
-          </g>
-        ))}
-        {placed.map((p) => (
-          <circle key={p.id} className="ladder__dot" data-lead={p.lead || undefined} cx={p.px} cy={p.py} r={r(p.circuits)}>
-            <title>{p.label}</title>
-          </circle>
-        ))}
-        {lead ? (
-          <g className="ladder__lead">
-            <line x1={lead.px} x2={lead.px} y1="22" y2="34" />
-            <text x={lead.px} y="16" textAnchor={lead.px > W / 2 ? 'end' : 'start'}>
-              {t('Leading revealed design', '已公开设计中的领先者')} · C {fmt(lead.cost)}
-            </text>
-          </g>
-        ) : null}
-        {most && !most.lead && most.circuits > 1 ? (
-          <g className="ladder__most">
-            <text x={most.px} y={most.py + r(most.circuits) + 16} textAnchor="middle">
-              {t(`${fmt(most.circuits)} circuits carry this design`, `${fmt(most.circuits)} 个电路用这个设计`)} · C {fmt(most.cost)}
-            </text>
-          </g>
-        ) : null}
-      </svg>
+      <div className="ladder__scroll">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t(`${points.length} passing designs by cost${lead ? `, leader at cost ${fmt(lead.cost)}` : ''}`, `${points.length} 个通过的设计，按成本排列${lead ? `，领先者成本 ${fmt(lead.cost)}` : ''}`)}>
+          <defs>
+            <linearGradient id="ladder-heat" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#ff5b32" stopOpacity=".16" />
+              <stop offset=".35" stopColor="#ff5b32" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <rect x="40" y="36" width={W - 80} height="124" fill="url(#ladder-heat)" />
+          {ticks.map((t) => (
+            <g key={t} className="ladder__tick">
+              <line x1={x(10 ** t)} x2={x(10 ** t)} y1="36" y2="160" />
+              <text x={x(10 ** t)} y="182" textAnchor="middle">
+                {t <= 6 ? fmt(10 ** t) : `1e${t}`}
+              </text>
+            </g>
+          ))}
+          {placed.map((p) => (
+            <circle key={p.id} className="ladder__dot" data-lead={p.lead || undefined} cx={p.px} cy={p.py} r={r(p.circuits)}>
+              <title>{p.label}</title>
+            </circle>
+          ))}
+          {lead ? (
+            <g className="ladder__lead">
+              <line x1={lead.px} x2={lead.px} y1="22" y2="34" />
+              <text x={lead.px} y="16" textAnchor={lead.px > W / 2 ? 'end' : 'start'}>
+                {t('Leading revealed design', '已公开设计中的领先者')} · C {fmt(lead.cost)}
+              </text>
+            </g>
+          ) : null}
+          {most && !most.lead && most.circuits > 1 ? (
+            <g className="ladder__most">
+              <text x={most.px} y={most.py + r(most.circuits) + 16} textAnchor="middle">
+                {t(`${fmt(most.circuits)} circuits carry this design`, `${fmt(most.circuits)} 个电路用这个设计`)} · C {fmt(most.cost)}
+              </text>
+            </g>
+          ) : null}
+        </svg>
+      </div>
       <figcaption>
         <span>{t('Lower cost earns the bonus', '成本越低越能拿到奖励')}</span>
         <span>{t('Dot size: circuits carrying the design', '圆点大小：用这个设计的电路数')}</span>

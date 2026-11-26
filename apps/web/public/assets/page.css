@@ -99,12 +99,18 @@
 .cb__st[data-level="caution"] { color: var(--u-ink); }
 .cb__st[data-level="clear"] { color: var(--u-muted); }
 .cb__open { height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--u-line-2) transparent; padding: var(--s-5) var(--s-6) 80px; }
+.cb__filters { display: none; }
 .cb__pick { display: none; }
 /* under 1024 the list pane would be cut mid row, so a picker takes its place */
 @media (max-width: 1023px) {
   .app.ui { grid-template-rows: minmax(0, 1fr) !important; }
   .app > .app__pane--list { display: none; }
   .app > .app__pane + .app__pane { border-top: 0 !important; }
+  .cb__filters { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 6px; margin-bottom: var(--s-2); }
+  .cb__filters::-webkit-scrollbar { display: none; }
+  .cb__filters button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid var(--u-border); border-radius: 99px; background: transparent; color: var(--u-ink); font: 500 12.5px/1 var(--font-text); white-space: nowrap; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+  .cb__filters button span { font: 400 11.5px/1 var(--font-mono); opacity: .72; }
+  .cb__filters button.is-on { background: var(--u-ink); color: var(--u-bg); border-color: var(--u-ink); }
   .cb__pick { display: block; width: 100%; height: 44px; margin-bottom: var(--s-4); padding: 0 var(--s-3); border: 1px solid var(--u-border); border-radius: var(--r-sm); background: var(--u-fill); color: var(--u-ink); font: 500 16px/1 var(--font-text); }
 }
 @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } .app .ui-win__side { display: none; } .app .ui-win__body { grid-template-columns: minmax(0, 1fr); } }
@@ -277,6 +283,7 @@ main.vp > .vp__more { padding: 0 0 var(--s-9); }
 }
 .doc-toc a span:first-child { font: 500 11.5px/1.3 var(--font-mono); color: var(--p-muted); }
 .doc-toc a:hover { color: var(--p-ink); background: rgb(0 0 0 / .04); }
+.doc-mobile-toc { display: none; }
 
 .doc-sheet {
   background: #ffffff; border: 1px solid rgb(0 0 0 / .09); border-radius: 16px;
@@ -371,10 +378,20 @@ html:lang(zh-CN) .doc-sec__h h2 { letter-spacing: 0; }
 
 @media (max-width: 1023px) {
   .doc-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
-  .doc-rail { position: static; }
-  .doc-nav { display: flex; flex-wrap: wrap; gap: 6px; }
-  .doc-nav a { border: 1px solid rgb(0 0 0 / .1); background: #fff; }
-  .doc-toc { display: none; }
+  .doc-rail { position: static; gap: var(--s-3); }
+  .doc-nav { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 6px; padding-bottom: 2px; }
+  .doc-nav::-webkit-scrollbar { display: none; }
+  .doc-nav li { flex: none; }
+  .doc-nav a { min-height: 40px; padding: 0 12px; white-space: nowrap; border: 1px solid rgb(0 0 0 / .1); background: #fff; }
+  .doc-rail__group--toc, .doc-toc { display: none; }
+  .doc-mobile-toc { display: block; background: #fff; border: 1px solid rgb(0 0 0 / .1); border-radius: 10px; padding: 0 14px; }
+  .doc-mobile-toc summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; font: 500 13.5px/1.3 var(--font-text); color: var(--p-ink); cursor: pointer; list-style: none; }
+  .doc-mobile-toc summary::-webkit-details-marker { display: none; }
+  .doc-mobile-toc summary::after { content: "▾"; font-size: 12px; color: var(--p-muted); transition: transform .15s ease; }
+  .doc-mobile-toc[open] summary::after { transform: rotate(180deg); }
+  .doc-mobile-toc ol { list-style: none; margin: 0; padding: 8px 0 10px; display: grid; gap: 2px; border-top: 1px solid rgb(0 0 0 / .08); }
+  .doc-mobile-toc ol a { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 6px; min-height: 38px; padding: 4px 6px; border-radius: 6px; font: 400 13.5px/1.35 var(--font-text); color: var(--p-ink); text-decoration: none; }
+  .doc-mobile-toc ol a span:first-child { font: 500 11.5px/1.3 var(--font-mono); color: var(--p-muted); }
 }
 @media (max-width: 767px) {
   .sp-cards { grid-template-columns: minmax(0, 1fr); }
