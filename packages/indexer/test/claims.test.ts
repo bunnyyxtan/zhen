@@ -102,7 +102,7 @@ describe('claims', () => {
 
   it('attaches the sealed-commitment note to every originality and rank finding', () => {
     const src = read('packages/indexer/src/verdict.ts')
-    for (const code of ['COPIED_LATER', 'UNIQUE_NETLIST', 'POD_LEADER', 'NO_MATCH']) {
+    for (const code of ['ORIGIN', 'POD_LEADER', 'NO_MATCH']) {
       const at = src.indexOf(`code: '${code}'`)
       expect(at, code).toBeGreaterThan(-1)
       expect(src.slice(at, at + 600), code).toContain('SEALED_NOTE')

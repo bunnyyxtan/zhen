@@ -10,6 +10,7 @@ interface Item {
   readonly label: readonly [string, string]
   /** Paths that count as this section (the item's own page and its detail pages). */
   readonly match: readonly string[]
+  readonly external?: boolean
 }
 
 const GROUPS: readonly { title: readonly [string, string]; items: readonly Item[] }[] = [
@@ -25,6 +26,13 @@ const GROUPS: readonly { title: readonly [string, string]; items: readonly Item[
   {
     title: ['Check', '检查'],
     items: [{ href: '/check', label: ['Check a subject', '检查电路或处理器'], match: ['/check', '/c/', '/n/'] }],
+  },
+  {
+    title: ['Open Source', '开源代码'],
+    items: [
+      { href: '/docs', label: ['Docs & API', '文档与接口'], match: ['/docs'] },
+      { href: 'https://github.com/bunnyyxtan/zhen', label: ['GitHub (MIT)', 'GitHub 仓库 (MIT)'], match: [], external: true },
+    ],
   },
 ]
 
@@ -47,9 +55,15 @@ export function SideNav({ lang }: { lang: Lang }) {
           <ul>
             {g.items.map((i) => (
               <li key={i.href}>
-                <Link href={localize(lang, i.href)} onClick={closeDrawer} {...(on(i) ? { 'aria-current': 'page' as const } : {})}>
-                  {t(...i.label)}
-                </Link>
+                {i.external ? (
+                  <a href={i.href} target="_blank" rel="noopener noreferrer" onClick={closeDrawer}>
+                    {t(...i.label)}
+                  </a>
+                ) : (
+                  <Link href={localize(lang, i.href)} onClick={closeDrawer} {...(on(i) ? { 'aria-current': 'page' as const } : {})}>
+                    {t(...i.label)}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

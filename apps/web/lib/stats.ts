@@ -1,5 +1,5 @@
 import 'server-only'
-import { getMeta, KNOWN_PROCESSORS } from '@zhen/indexer'
+import { COMMON_TEMPLATE_MIN_WALLETS, getMeta, KNOWN_PROCESSORS } from '@zhen/indexer'
 import { indexDb } from './index-db'
 
 export interface IndexStats {
@@ -10,6 +10,10 @@ export interface IndexStats {
   copiedCircuits: number
   /** Circuits that repeat a netlist an earlier circuit already carries (each group's first circuit excluded). */
   copies: number
+  templateNetlists: number
+  templateCircuits: number
+  templateRepeats: number
+  duplicates: number
   twinGroups: number
   podDesigns: number
   podFailing: number
@@ -25,12 +29,31 @@ export function indexStats(): IndexStats {
   const db = indexDb()
   const one = (sql: string, ...args: (string | number)[]): number => Number(Object.values(db.prepare(sql).get(...args) as object)[0] ?? 0)
   const pod = Object.keys(KNOWN_PROCESSORS)[0]!
+  const copies = one('SELECT COALESCE(SUM(n - 1), 0) FROM (SELECT COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL AND missing IS NULL GROUP BY netlist_id)')
+  const tpl = db
+    .prepare(
+      `SELECT COUNT(*) AS netlists, COALESCE(SUM(n), 0) AS circuits, COALESCE(SUM(n - 1), 0) AS repeats
+       FROM (
+         SELECT c.netlist_id, COUNT(*) AS n, COUNT(DISTINCT c.owner) AS w, COUNT(DISTINCT c.processor) AS p,
+                SUM(CASE WHEN pc.circuit_id IS NOT NULL THEN 1 ELSE 0 END) AS pod
+         FROM circuits c
+         LEFT JOIN pod_circuits pc ON pc.processor = c.processor AND pc.circuit_id = c.id
+         WHERE c.netlist_id IS NOT NULL AND c.missing IS NULL
+         GROUP BY c.netlist_id
+         HAVING w >= ? AND (p >= 2 OR pod = 0)
+       )`,
+    )
+    .get(COMMON_TEMPLATE_MIN_WALLETS) as { netlists: number; circuits: number; repeats: number }
   cached = {
     block: Number(getMeta(db, 'last_sync_block') ?? 0),
     processors: one('SELECT COUNT(*) FROM processors'),
     circuits: one('SELECT COUNT(*) FROM circuits WHERE missing IS NULL'),
     uniqueNetlists: one('SELECT COUNT(*) FROM netlists'),
-    copies: one('SELECT COALESCE(SUM(n - 1), 0) FROM (SELECT COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL AND missing IS NULL GROUP BY netlist_id)'),
+    copies,
+    templateNetlists: Number(tpl.netlists),
+    templateCircuits: Number(tpl.circuits),
+    templateRepeats: Number(tpl.repeats),
+    duplicates: Math.max(0, copies - Number(tpl.repeats)),
     copiedCircuits: one('SELECT COALESCE(SUM(n), 0) FROM (SELECT COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL GROUP BY netlist_id HAVING n > 1)'),
     twinGroups: one('SELECT COUNT(*) FROM (SELECT fp_hash FROM netlists WHERE fp_hash IS NOT NULL GROUP BY fp_hash HAVING COUNT(*) > 1)'),
     podDesigns: one('SELECT COUNT(*) FROM pod_designs'),

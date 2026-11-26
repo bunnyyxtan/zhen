@@ -45,10 +45,10 @@ Finding codes:
 
 | Area | Codes |
 |---|---|
-| Copies | `COPY_OF_EARLIER` (danger), `COPIED_LATER`, `UNIQUE_NETLIST`, `ALREADY_TAPED_OUT` (netlist, danger) |
+| Provenance | `ORIGIN`, `COMMON_TEMPLATE`, `DUPLICATE` (caution), `ALREADY_TAPED_OUT` (netlist, caution) |
 | Twins | `SAME_FUNCTION` (truth-table or sampled proof) |
-| PoD | `POD_LEADER`, `POD_NOT_BEST`, `POD_TIE_LOST` (danger), `POD_FAILS_VECTORS` (danger), `POD_WEAK_VECTORS`, `POD_INELIGIBLE_REF` (danger) |
-| Processor | `OFFICIAL_PROCESSOR`, `IMPERSONATES_KNOWN` (danger), `NAME_USED_EARLIER` (danger), `NAME_COPIED_LATER`, `NO_CIRCUITS` |
+| PoD | `POD_LEADER`, `POD_NOT_BEST`, `POD_TIE_LOST` (caution), `POD_FAILS_VECTORS` (caution), `POD_WEAK_VECTORS`, `POD_INELIGIBLE_REF` (caution) |
+| Processor | `OFFICIAL_PROCESSOR`, `IMPERSONATES_KNOWN` (danger), `NAME_SHARED_EARLIER`, `NAME_SHARED_LATER`, `SAME_DEPLOYER`, `NO_CIRCUITS` |
 
 Level is the worst severity (`clear` / `caution` / `danger`). `verdictHash` = keccak256 of the canonical JSON of {v, subject, level, checkedAtBlock, findings(code, severity, data)}.
 

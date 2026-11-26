@@ -6,7 +6,7 @@ import { KIND, LEVEL, circuitSubject, processorSubject, signVerdict } from '@/li
 import type { BadgeVerdict } from '@/lib/badge-typed'
 import { indexDb } from '@/lib/index-db'
 import { checkLiveRaw, parseSubjectLive } from '@/lib/live-chain'
-import { HIDDEN_CODES } from '@/lib/public-verdict'
+import { HIDDEN_CODES, isVerdictBadgeable } from '@/lib/public-verdict'
 import { isAddress } from '@/lib/subject'
 
 export const runtime = 'nodejs'
@@ -60,8 +60,18 @@ export async function POST(req: Request): Promise<NextResponse> {
     return fail(500, 'check failed')
   }
   if (verdict.level === 'danger') return fail(422, 'This verdict found issues, so it cannot be badged')
-  // A badge is public and permanent: never sign a verdict whose level rests on a finding the site does not show.
+  // A badge is public and permanent: never sign a verdict whose level rests on a finding the site does not show,
+  // nor duplicates, common templates, or circuits failing PoD vectors.
   if (verdict.findings.some((f) => HIDDEN_CODES.has(f.code))) return fail(422, 'This verdict cannot be badged yet')
+  if (!isVerdictBadgeable(verdict)) {
+    const isNonOrigin = verdict.findings.some((f) => f.code === 'DUPLICATE' || f.code === 'COMMON_TEMPLATE')
+    return fail(
+      422,
+      isNonOrigin
+        ? 'Seller badges cover origin circuits and non-impersonating processors, not duplicates or templates'
+        : 'This verdict cannot be badged',
+    )
+  }
 
   let subjectId
   // What attest needs beside the signed verdict: the circuit's processor and id (zero for a processor badge).

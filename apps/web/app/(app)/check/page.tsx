@@ -34,14 +34,17 @@ const short = (h: string, a = 6, b = 4): string => `${h.slice(0, a)}…${h.slice
 /** What each level means, in words a buyer can act on. Never "safe": clear only says these checks found nothing. */
 const MEANING: Record<Verdict['level'], readonly [string, string]> = {
   danger: [
-    'A copy of an earlier circuit, a look-alike of a known processor, or a mining design that fails its task.',
-    '与更早的电路相同、与已知处理器同名但部署者不同，或挖矿设计没有通过任务测试。',
+    'Processor impersonation: reuses a known processor name (such as FAB-Genisis) from a different deployer wallet.',
+    '处理器冒名风险：使用了已知处理器名称（如 FAB-Genisis），但部署者钱包不同。',
   ],
   caution: [
-    'Worth checking before you pay, like a mining design that is not the cheapest for its task.',
-    '付款前值得再看看，比如挖矿设计不是该任务成本最低的。',
+    'Factual provenance or mining notice: a duplicate of an earlier circuit, a tie-loss PoD risk, or failing task vectors.',
+    '溯源或挖矿提醒：与更早电路重复、存在 PoD 同分落后风险，或未通过任务测试向量。',
   ],
-  clear: ['None of these checks found a problem. Zhen does not judge what a circuit is worth.', '这些检查都没有发现问题。Zhen 不评判电路值多少钱。'],
+  clear: [
+    'Origin design or common template with no processor impersonation found in these checks. Zhen does not judge worth.',
+    '起源设计或常见模板，且这些检查未发现处理器冒名问题。Zhen 不评判电路价值。',
+  ],
 }
 
 /** The input error in the page's language. parseQuery writes English. */

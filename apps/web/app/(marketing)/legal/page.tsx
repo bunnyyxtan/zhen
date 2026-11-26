@@ -64,7 +64,10 @@ export default async function LegalPage() {
           {t(
             'Zhen’s smart contracts, indexer, @zhen/core bit-sliced simulator and web application are released under the MIT License. Anyone can audit the source code, recompute verdicts from X Layer state, or run their own verifier.',
             'Zhen 的智能合约、索引器、@zhen/core 并行模拟器与网页应用均采用 MIT 协议开源。任何人均可在本地审计源码、复算 X Layer 状态结论或独立运行验证节点。',
-          )}
+          )}{' '}
+          <a href="https://github.com/bunnyyxtan/zhen" rel="noopener noreferrer">
+            github.com/bunnyyxtan/zhen
+          </a>
         </p>
       </DocSection>
 

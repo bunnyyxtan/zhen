@@ -48,14 +48,17 @@ export default async function OverviewPage() {
       <section className="panel-app heatmap" aria-labelledby="heat-h">
         <div className="heat__copy">
           <h2 id="heat-h" className="eyebrow">
-            {t('Shared netlists, by processor', '各处理器的共用网表')}
+            {t('Distinct designs vs. shared netlists', '不同设计与共用网表')}
           </h2>
           <p className="heat__figure">
             {pct}
             <span>%</span>
           </p>
           <p className="heat__lede">
-            {t(`of all ${fmt(s.circuits)} circuits carry a netlist that another circuit also carries.`, `的电路（共 ${fmt(s.circuits)} 个）带有另一个电路也有的网表。`)}
+            {t(
+              `of ${fmt(s.circuits)} circuits share a netlist; ${fmt(s.templateRepeats)} are common template reuses across ${fmt(s.templateNetlists)} starter designs.`,
+              `的电路（共 ${fmt(s.circuits)} 个）共用网表；其中 ${fmt(s.templateRepeats)} 次来自 ${fmt(s.templateNetlists)} 种常见起始模板。`,
+            )}
           </p>
           <dl className="heat__facts">
             <div>
@@ -63,11 +66,11 @@ export default async function OverviewPage() {
               <dd>{fmt(s.processors)}</dd>
             </div>
             <div>
-              <dt>{t('Distinct netlists', '不同的网表')}</dt>
+              <dt>{t('Distinct designs (origins)', '不同设计（起点）')}</dt>
               <dd>{fmt(s.uniqueNetlists)}</dd>
             </div>
             <div>
-              <dt>{t('Use the FabX PoD processor’s name', '使用 FabX PoD 处理器名称的')}</dt>
+              <dt>{t('Impersonator processors', '冒名风险处理器')}</dt>
               <dd>{fmt(s.podLookalikes)}</dd>
             </div>
           </dl>

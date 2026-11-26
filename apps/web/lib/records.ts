@@ -3,7 +3,7 @@ import { decodeNetlist, designCost, linkCircuit } from '@zhen/core'
 import { check } from '@zhen/indexer'
 import type { Verdict } from '@zhen/indexer'
 import { indexDb } from './index-db'
-import { HIDDEN_CODES, publicVerdict } from './public-verdict'
+import { HIDDEN_CODES, isVerdictBadgeable, publicVerdict } from './public-verdict'
 
 export interface NetlistMetrics {
   readonly nIn: number
@@ -162,7 +162,7 @@ export function heldCircuitsEnriched(address: string, page: number): EnrichedCir
     try {
       const full = check(db, { kind: 'circuit', processor: r.processor, id: r.id })
       const pub = publicVerdict(full)
-      const canBadge = full.level !== 'danger' && !full.findings.some((f) => HIDDEN_CODES.has(f.code))
+      const canBadge = isVerdictBadgeable(full)
       return { ...r, level: pub.level, canBadge }
     } catch {
       return { ...r, level: 'caution', canBadge: false }
@@ -186,7 +186,7 @@ export function deployedProcessorsEnriched(address: string): EnrichedDeployedRow
     try {
       const full = check(db, { kind: 'processor', address: p.address })
       const pub = publicVerdict(full)
-      const canBadge = full.level !== 'danger' && !full.findings.some((f) => HIDDEN_CODES.has(f.code))
+      const canBadge = isVerdictBadgeable(full)
       return { ...p, level: pub.level, canBadge }
     } catch {
       return { ...p, level: 'caution', canBadge: false }
