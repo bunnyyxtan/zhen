@@ -137,18 +137,18 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
                 const href = l(pathFor({ kind: 'processor', address: p.address }))
                 return (
                   <tr key={p.address}>
-                    <td>
+                    <td className="td-head">
                       <a href={href}>{p.name || t('Unnamed processor', '未命名处理器')}</a>
                       <span className="tbl__sub mono">{short(p.address)}</span>
                     </td>
-                    <td>
+                    <td data-label={t('Verdict', '检查结果')}>
                       <span className="heat-cell">
                         <Heat level={p.level} />
                         <span>{levelText(p.level, lang)}</span>
                       </span>
                     </td>
-                    <td className="num">{fmt(p.circuits)}</td>
-                    <td>
+                    <td className="num" data-label={t('Circuits', '电路')}>{fmt(p.circuits)}</td>
+                    <td className="td-wide" data-label={t('Badge', '链上徽章')}>
                       {b?.active && !b.revoked ? (
                         <span className="badge-tag badge-tag--on">{t('On X Layer', '已上链')}</span>
                       ) : b?.revoked ? (
@@ -196,26 +196,26 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
                 const href = l(pathFor({ kind: 'circuit', processor: r.processor, id: r.id }))
                 return (
                   <tr key={`${r.processor}-${r.id}`}>
-                    <td>
+                    <td className="td-head">
                       <a href={href}>
                         {r.processorName || t('Unnamed processor', '未命名处理器')} #{r.id}
                       </a>
                       <span className="tbl__sub mono">{r.id}.2.{r.idx}</span>
                     </td>
-                    <td>
+                    <td data-label={t('Verdict', '检查结果')}>
                       <span className="heat-cell">
                         <Heat level={r.level} />
                         <span>{levelText(r.level, lang)}</span>
                       </span>
                     </td>
-                    <td>
+                    <td data-label={t('Netlist copies', '网表复用')}>
                       {r.shared > 0 ? (
                         <span className="tag">{t(`Shared by ${fmt(r.shared)} more`, `另有 ${fmt(r.shared)} 个相同`)}</span>
                       ) : (
                         <span className="muted">{t('No public copy', '无公开副本')}</span>
                       )}
                     </td>
-                    <td>
+                    <td className="td-wide" data-label={t('Badge', '链上徽章')}>
                       {b?.active && !b.revoked ? (
                         <span className="badge-tag badge-tag--on">{t('On X Layer', '已上链')}</span>
                       ) : b?.revoked ? (

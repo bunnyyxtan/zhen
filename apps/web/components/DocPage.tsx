@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { KitScripts } from '@/components/KitScripts'
 import { Footer, Nav } from '@/components/SiteChrome'
 import { i18n } from '@/lib/i18n'
 
@@ -93,19 +94,34 @@ export async function DocPage({ current, title, lead, meta, toc, children }: Doc
                 </ul>
               </div>
               {toc.length > 0 ? (
-                <div className="doc-rail__group">
-                  <p className="doc-rail__h">{t('On this page', '本页小节')}</p>
-                  <ol className="doc-toc">
-                    {toc.map((entry, i) => (
-                      <li key={entry.id}>
-                        <a href={`#${entry.id}`}>
-                          <span>{String(i + 1).padStart(2, '0')}</span>
-                          <span>{entry.label}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
+                <>
+                  <div className="doc-rail__group doc-rail__group--toc">
+                    <p className="doc-rail__h">{t('On this page', '本页小节')}</p>
+                    <ol className="doc-toc">
+                      {toc.map((entry, i) => (
+                        <li key={entry.id}>
+                          <a href={`#${entry.id}`}>
+                            <span>{String(i + 1).padStart(2, '0')}</span>
+                            <span>{entry.label}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  <details className="doc-mobile-toc">
+                    <summary>{t('On this page', '本页小节')}</summary>
+                    <ol>
+                      {toc.map((entry, i) => (
+                        <li key={entry.id}>
+                          <a href={`#${entry.id}`}>
+                            <span>{String(i + 1).padStart(2, '0')}</span>
+                            <span>{entry.label}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                </>
               ) : null}
             </aside>
 
@@ -132,6 +148,7 @@ export async function DocPage({ current, title, lead, meta, toc, children }: Doc
         </div>
       </main>
       <Footer />
+      <KitScripts />
     </>
   )
 }
@@ -184,6 +201,7 @@ export async function ProtocolStandalonePage({ eyebrow, title, lead, meta, child
         </div>
       </main>
       <Footer />
+      <KitScripts />
     </>
   )
 }
@@ -230,6 +248,7 @@ export async function LegalStandalonePage({ eyebrow, title, lead, meta, children
         </div>
       </main>
       <Footer />
+      <KitScripts />
     </>
   )
 }

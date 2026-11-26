@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Zhen DeWEB · X Layer Badge & Circuit Reader</title>
   <style>
     :root { --bg:#F4F4F5; --ink:#000000; --muted:#52525B; --accent:#FF5B32; --danger:#B31D00; --line:rgba(0,0,0,.1); }
     * { box-sizing:border-box; }
     [hidden] { display:none !important; }
     body { margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.55 system-ui,-apple-system,sans-serif; }
-    main { max-width:780px; margin:0 auto; padding:32px 20px 64px; display:grid; gap:20px; }
+    main { max-width:780px; margin:0 auto; padding:max(24px, env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); display:grid; gap:20px; }
     header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding-bottom:16px; }
     .hdr-right { display:flex; align-items:center; gap:8px; flex:none; }
     h1 { margin:0; font:600 22px/1.2 system-ui,sans-serif; letter-spacing:-.02em; }
     .tag { font:500 12px/1 ui-monospace,Menlo,monospace; padding:6px 10px; border-radius:6px; background:#000; color:#fff; }
-    .lang-btn { height:26px; padding:0 10px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); font:500 12px/1 system-ui,sans-serif; cursor:pointer; }
+    .lang-btn { min-height:36px; padding:0 12px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); font:500 12px/1 system-ui,sans-serif; cursor:pointer; }
     .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; display:grid; gap:14px; }
     form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
     input { height:44px; padding:0 12px; border:1px solid rgba(0,0,0,.18); border-radius:8px; font:400 14px/1 ui-monospace,Menlo,monospace; background:#fafafa; min-width:0; }
@@ -28,7 +28,13 @@
     .muted { color:var(--muted); font-size:13px; margin:0; }
     .links { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; }
     a { color:var(--ink); }
-    @media (max-width:600px) { form { grid-template-columns:1fr; } }
+    @media (max-width:600px) {
+      header { flex-wrap:wrap; }
+      form { grid-template-columns:1fr; }
+      input { font-size:16px; }
+      dl > div { flex-direction:column; gap:4px; }
+      dd { text-align:left; }
+    }
   </style>
 </head>
 <body>

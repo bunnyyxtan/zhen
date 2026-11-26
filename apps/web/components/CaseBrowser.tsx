@@ -94,6 +94,26 @@ export function CaseBrowser({ rows, lang }: { rows: readonly CaseRow[]; lang: La
       </div>
       <div className="app__pane app__pane--open">
         <div className="cb__open">
+          <div className="cb__filters" role="group" aria-label={t('Filter cases', '筛选案例')}>
+            {(
+              [
+                ['all', t('All', '全部'), rows.length],
+                ['danger', t('Issues', '有问题'), counts.danger],
+                ['caution', t('Closer look', '值得细看'), counts.caution],
+                ['clear', t('No issues', '没有问题'), counts.clear],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                className={filter === key ? 'is-on' : undefined}
+                aria-pressed={filter === key}
+                onClick={() => pickFilter(key)}
+              >
+                {label} <span>{count}</span>
+              </button>
+            ))}
+          </div>
           <label className="sr-only" htmlFor="case-pick">
             {t('Real case', '真实案例')}
           </label>

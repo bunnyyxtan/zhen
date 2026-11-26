@@ -62,23 +62,23 @@ export default async function PodTasksPage() {
           <tbody>
             {tasks.map((task) => (
               <tr key={task.id}>
-                <td>
+                <td className="td-head">
                   <a href={l(`/pod/${task.id}`)}>{task.code}</a>
                   <span className="tbl__sub">
                     {task.kind === 'comb' ? t('Combinational', '组合逻辑') : task.kind === 'seq' ? t('Sequential', '时序逻辑') : task.kind}
                     {task.title ? ` · ${task.title}` : ''}
                   </span>
                 </td>
-                <td className="num">
+                <td className="num" data-label={t('In / out', '输入 / 输出')}>
                   {task.nIn} / {task.nOut}
                 </td>
-                <td className="num">{fmt(task.designs)}</td>
-                <td className="num">{fmt(task.passing)}</td>
-                <td className="num">{task.bestCost != null ? fmt(task.bestCost) : '—'}</td>
-                <td className="cs-cell">
+                <td className="num" data-label={t('Designs', '设计')}>{fmt(task.designs)}</td>
+                <td className="num" data-label={t('Passing', '通过')}>{fmt(task.passing)}</td>
+                <td className="num" data-label={t('Lowest cost', '最低成本')}>{task.bestCost != null ? fmt(task.bestCost) : '—'}</td>
+                <td className="cs-cell td-wide" data-label={t('Cost spread (log)', '成本分布（对数）')}>
                   <CostStrip costs={spreads.get(task.id) ?? []} lang={lang} />
                 </td>
-                <td className="num">{fmt(task.circuits)}</td>
+                <td className="num" data-label={t('Circuits mined', '挖矿电路')}>{fmt(task.circuits)}</td>
               </tr>
             ))}
           </tbody>

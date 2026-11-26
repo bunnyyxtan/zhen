@@ -17,10 +17,10 @@ node zhen/deweb/bundle-deweb.mjs
 Current payload:
 - Source: `zhen/deweb/index.html`
 - Web mirror: `zhen/apps/web/public/deweb/index.html` (`https://usezhen.xyz/deweb/index.html`)
-- Size: `15,544` bytes
-- SHA-256: `0xea2245002f4e82caead6827b77f04e2b4c2959686a6779e246a2f3bfb0401485`
+- Size: `16,121` bytes
+- SHA-256: `0xf128ef424e79f4693f004fceba3ad823ca98001664acbe99597231073f5b6d17`
 
 ## Publish on X Layer DeWEB (`SiteRegistry`)
 1. Run `node zhen/deweb/bundle-deweb.mjs` to confirm the exact byte length and SHA-256 digest.
 2. Open **TapeCode** or **TapeKit** connected to X Layer (Chain ID `196`), select **Deploy to DeWEB (`SiteRegistry` `0xd6EFb7adCc9c83dC4924Ad56f6a8E4e969b9ADB6`)**, and upload `zhen/deweb/index.html`.
-3. Verify the stored SHA-256 on `SiteRegistry` matches `0xea2245002f4e82caead6827b77f04e2b4c2959686a6779e246a2f3bfb0401485`, and paste the resulting DeWEB URL + transaction hash into the hackathon submission form.
+3. Verify the stored SHA-256 on `SiteRegistry` matches `0xf128ef424e79f4693f004fceba3ad823ca98001664acbe99597231073f5b6d17`, and paste the resulting DeWEB URL + transaction hash into the hackathon submission form.

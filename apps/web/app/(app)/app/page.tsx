@@ -73,7 +73,7 @@ export default async function OverviewPage() {
           </dl>
         </div>
         <div className="heat__field">
-          <p className="heat__hint">{t('One cell per processor, largest first. Hover for details, click to open.', '每个处理器一个格子，大的在前。悬停看详情，点击打开。')}</p>
+          <p className="heat__hint">{t('One cell per processor, largest first. Tap or hover to inspect and open.', '每个处理器一个格子，大的在前。轻点或悬停可查看并打开。')}</p>
           <HeatField cells={cells} lang={lang} />
         </div>
       </section>

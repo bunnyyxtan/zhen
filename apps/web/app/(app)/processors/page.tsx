@@ -105,26 +105,26 @@ export default async function ProcessorsPage({ searchParams }: { searchParams: S
             <tbody>
               {rows.map((r) => (
                 <tr key={r.address}>
-                  <td>
+                  <td className="td-head">
                     <a href={l(pathFor({ kind: 'processor', address: r.address }))}>{r.name || t('Unnamed processor', '未命名处理器')}</a>
                     <span className="tbl__sub">{t('Index', '编号')} {r.idx}</span>
                   </td>
-                  <td className="mono">{short(r.address)}</td>
-                  <td className="num">
+                  <td className="mono" data-label={t('Address', '地址')}>{short(r.address)}</td>
+                  <td className="num" data-label={t('Circuits', '电路')}>
                     <span className="num-bar">
                       {fmt(r.circuits)}
                       <Bar value={Math.log10(r.circuits + 1)} max={Math.log10(maxCircuits + 1)} />
                     </span>
                   </td>
-                  <td>
+                  <td data-label={t('Shared netlists', '共用网表')}>
                     <span className="heat-cell">
                       <HeatCells step={heatStep(r.circuits, r.shared)} lang={lang} />
                       <span className="muted">{r.circuits ? `${Math.round((r.shared / r.circuits) * 100)}%` : '—'}</span>
                     </span>
                   </td>
-                  <td className="mono">{r.creator ? short(r.creator) : '—'}</td>
-                  <td className="num">{r.createdBlock != null ? fmt(r.createdBlock) : '—'}</td>
-                  <td>{r.namesakes > 0 ? <span className="tag">{t(`With ${r.namesakes} more`, `另有 ${r.namesakes} 个`)}</span> : <span className="muted">{t('No', '否')}</span>}</td>
+                  <td className="mono" data-label={t('Deployer', '部署者')}>{r.creator ? short(r.creator) : '—'}</td>
+                  <td className="num" data-label={t('Created at block', '创建区块')}>{r.createdBlock != null ? fmt(r.createdBlock) : '—'}</td>
+                  <td data-label={t('Name shared', '名称重复')}>{r.namesakes > 0 ? <span className="tag">{t(`With ${r.namesakes} more`, `另有 ${r.namesakes} 个`)}</span> : <span className="muted">{t('No', '否')}</span>}</td>
                 </tr>
               ))}
             </tbody>

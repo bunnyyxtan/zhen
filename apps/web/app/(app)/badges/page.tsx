@@ -100,18 +100,18 @@ export default async function BadgesPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.subject}>
-                  <td>
+                  <td className="td-head">
                     {r.href ? <a href={l(r.href)}>{r.label}</a> : <span className="mono">{r.label}</span>}
                     <span className="tbl__sub mono">{r.sub}</span>
                   </td>
-                  <td>{r.kind === 'processor' ? t('Processor', '处理器') : t('Circuit', '电路')}</td>
-                  <td>
+                  <td data-label={t('Kind', '类型')}>{r.kind === 'processor' ? t('Processor', '处理器') : t('Circuit', '电路')}</td>
+                  <td data-label={t('Verdict', '检查结果')}>
                     <span className="heat-cell">
                       <Heat level={r.level} />
                       <span>{levelText(r.level, lang)}</span>
                     </span>
                   </td>
-                  <td>
+                  <td data-label={t('Status', '链上状态')}>
                     {r.revoked ? (
                       <span className="badge-tag badge-tag--revoked">{t('Revoked', '已撤销')}</span>
                     ) : r.active === true ? (
@@ -122,11 +122,11 @@ export default async function BadgesPage() {
                       <span className="muted">{t('Unread', '未读取')}</span>
                     )}
                   </td>
-                  <td className="mono">
+                  <td className="mono" data-label={t('Recorder', '记录者')}>
                     <a href={l(`/a/${r.seller}`)}>{short(r.seller)}</a>
                   </td>
-                  <td className="num mono">{r.checkedAtBlock ? fmt(r.checkedAtBlock) : '—'}</td>
-                  <td className="num mono">
+                  <td className="num mono" data-label={t('Checked block', '检查区块')}>{r.checkedAtBlock ? fmt(r.checkedAtBlock) : '—'}</td>
+                  <td className="num mono" data-label={t('Issued block', '上链区块')}>
                     {r.tx ? (
                       <a href={`${XLAYER_EXPLORER}/tx/${r.tx}`} rel="noopener noreferrer">
                         {r.issuedAtBlock ? fmt(r.issuedAtBlock) : t('Tx', '交易')}
