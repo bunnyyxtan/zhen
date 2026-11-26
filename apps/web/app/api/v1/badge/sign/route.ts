@@ -7,6 +7,9 @@ import type { BadgeVerdict } from '@/lib/badge-typed'
 import { indexDb } from '@/lib/index-db'
 import { checkLiveRaw, parseSubjectLive } from '@/lib/live-chain'
 import { HIDDEN_CODES, isVerdictBadgeable } from '@/lib/public-verdict'
+import { countOnChainBadges } from '@/lib/badges-list'
+import { PRICING } from '@/lib/pricing'
+import { readFee } from '@/lib/registry'
 import { isAddress } from '@/lib/subject'
 
 export const runtime = 'nodejs'
@@ -50,6 +53,15 @@ export async function POST(req: Request): Promise<NextResponse> {
   const subject = await parseSubjectLive(q)
   if (typeof subject === 'string') return fail(400, subject)
   if (subject.kind === 'netlist') return fail(400, 'Badges cover circuits and processors, not bare netlists')
+
+  // Enforce the 25-badge free launch cap from live on-chain mints while ZhenRegistry.fee() is still 0.
+  const [fee, mintedCount] = await Promise.all([readFee(), countOnChainBadges()])
+  if (fee === '0' && mintedCount >= PRICING.freeBadgesCap) {
+    return fail(
+      402,
+      `All ${PRICING.freeBadgesCap} free launch badges have been claimed. Update ZhenRegistry fee to ${PRICING.badgeFeeAfterCapOkb} OKB via set-fee.mjs.`,
+    )
+  }
 
   let verdict
   try {

@@ -1,4 +1,6 @@
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
+import { getLaunchSwitch } from '@/lib/launch-switch'
+import { PRICING, activeTokenAsset } from '@/lib/pricing'
 import { siteBaseUrl } from '@/lib/share'
 
 export const runtime = 'nodejs'
@@ -9,20 +11,33 @@ export async function OPTIONS(): Promise<Response> {
 
 export async function GET(): Promise<Response> {
   const origin = siteBaseUrl()
+  const asset = activeTokenAsset()
+  const sw = await getLaunchSwitch()
   const body = `# Zhen
 
 > Provenance and risk verification layer for TapeOut circuits and processors on X Layer (Chain ID 196).
 
 Zhen traces every taped-out netlist back to its public on-chain origin, separates PoD reference-cost designs and common starter templates from duplicates, checks FabX Proof-of-Design (PoD) tie-loss risk, and verifies processor deployers. Every response includes the X Layer block height (\`checkedAtBlock\`), a canonical \`verdictHash\`, and explicit scope limits.
 
+## Pricing & x402 Agent Payments
+
+- Status: ${sw.paymentsEnabled ? `Active on ${asset.network}` : 'Free during launch (all endpoints free while launch switch is off)'}
+- Web UI & verdict pages: ${PRICING.humanWeb} for humans
+- \`GET ${origin}/api/v1/check\`: ${PRICING.freeDailyChecks} free checks/day per IP or \`X-Wallet-Address\`, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} (${PRICING.standardCheckAmount} base units) via OKX x402 on \`${asset.network}\` (\`${asset.address}\`)
+- \`GET ${origin}/api/v1/deep-check\`: $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} (${PRICING.deepCheckAmount} base units) via OKX x402 for live \`ownerOf\`, badge check, and EIP-712 signed receipt
+- Seller badges (\`ZhenRegistry\`): First ${PRICING.freeBadgesCap} badges free (gas only), then ${PRICING.badgeFeeAfterCapOkb} OKB
+- Watchlist push alerts: ${PRICING.alertsStatus}
+
 ## Endpoints
 
 - \`GET ${origin}/api/v1/check?name=1056.2.323\` — Check by TapeOut dot-name (\`<circuitId>.2.<processorIdx>\`)
+- \`GET ${origin}/api/v1/deep-check?name=1056.2.323\` — Live-verified provenance check + EIP-712 signed receipt
 - \`GET ${origin}/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=80\` — Check by processor + circuit ID
 - \`GET ${origin}/api/v1/check?processor=0x00586a4c37039acbfc6ac135cadd49367abf390a\` — Check a processor and deployer identity
 - \`GET ${origin}/api/v1/check?netlistId=0x...&fpHash=0x...&cost=351\` — Check an untaped netlist hash without uploading raw bytes
 - \`GET ${origin}/api/v1/watch?targets=80.2.323,1056.2.323,task:100&format=json\` — Watchlist alerts feed (\`format=json\` or \`format=rss\`)
 - \`GET ${origin}/api/v1/badge/svg?processor=0x...&id=80\` — Live SVG status shield from \`ZhenRegistry\`
+- \`GET ${origin}/usage\` — Public ledger of settled x402 checks and on-chain badges
 - \`GET ${origin}/openapi.json\` — OpenAPI 3.1.0 schema
 - \`GET ${origin}/.well-known/agent.json\` — Machine capability manifest (CORS enabled)
 

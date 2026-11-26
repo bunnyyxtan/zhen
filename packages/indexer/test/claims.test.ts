@@ -3,6 +3,7 @@
 // first anywhere. Scans the verdict engine's finding text and the website's copy.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { PRICING } from '../../../apps/web/lib/pricing.js'
 import { SEALED_NOTE } from '../src/verdict.js'
 
 const ROOT = new URL('../../../', import.meta.url)
@@ -20,7 +21,6 @@ const BANNED: readonly RegExp[] = [
   /\bno one else\b/i,
   /\bonly (one|copy) in existence\b/i,
   /\bzhen verified\b/i,
-  /\bx402\b/i,
   // Chinese: safe, genuine, original, unique, guaranteed, official, and words that accuse a seller (plagiarise,
   // pirate, fake, scam). Copies are 副本 or 相同: the same bytes, nothing about intent.
   /安全/,
@@ -87,6 +87,11 @@ function siteText(): string[] {
     'apps/web/components/WatchButton.tsx',
     'apps/web/components/WatchClient.tsx',
     'apps/web/app/(app)/watch/page.tsx',
+    'apps/web/app/(app)/usage/page.tsx',
+    'apps/web/app/api/v1/deep-check/route.ts',
+    'apps/web/lib/pricing.ts',
+    'apps/web/lib/launch-switch.ts',
+    'apps/web/lib/x402.ts',
   ]
   return files.flatMap((f) =>
     read(f)
@@ -115,5 +120,25 @@ describe('claims', () => {
       expect(src.slice(at, at + 600), code).toContain('SEALED_NOTE')
     }
     expect(SEALED_NOTE).toMatch(/sealed/i)
+  })
+
+  it('keeps advertised x402, quota, and badge prices aligned with lib/pricing.ts', () => {
+    const openapi = read('apps/web/app/openapi.json/route.ts')
+    const agent = read('apps/web/app/.well-known/agent.json/route.ts')
+    const llms = read('apps/web/app/llms.txt/route.ts')
+    const docs = read('apps/web/app/(marketing)/docs/page.tsx')
+    const home = read('apps/web/app/(marketing)/page.tsx')
+
+    for (const src of [openapi, agent, llms, docs, home]) {
+      expect(src).toContain('PRICING')
+    }
+    expect(PRICING.standardCheckUsd).toBe('0.005')
+    expect(PRICING.standardCheckAmount).toBe('5000')
+    expect(PRICING.deepCheckUsd).toBe('0.02')
+    expect(PRICING.deepCheckAmount).toBe('20000')
+    expect(PRICING.freeDailyChecks).toBe(100)
+    expect(PRICING.freeBadgesCap).toBe(25)
+    expect(PRICING.badgeFeeAfterCapOkb).toBe('0.001')
+    expect(PRICING.alertsStatus).toBe('Coming soon')
   })
 })

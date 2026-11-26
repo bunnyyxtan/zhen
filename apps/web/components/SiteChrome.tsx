@@ -72,6 +72,8 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
       ['/check', ['Check a circuit', '检查电路']],
       ['/processors', ['Processors', '处理器']],
       ['/pod', ['PoD tasks', 'PoD 任务']],
+      ['/watch', ['Watchlist', '关注提醒']],
+      ['/usage', ['Usage & proof', '用量证明']],
     ],
   },
   {
@@ -97,7 +99,7 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
     title: ['Sources', '数据来源'],
     links: [
       ['https://github.com/bunnyyxtan/zhen', ['GitHub (MIT)', 'GitHub 开源仓库'], true],
-      ['https://www.okx.com/web3/explorer/xlayer/address/0x1f09daefa827f02cbb40967cc91b259763760761', ['TapeOut factory', 'TapeOut 工厂合约'], true],
+      ['https://web3.okx.com/explorer/x-layer/address/0x1f09daefa827f02cbb40967cc91b259763760761', ['TapeOut factory', 'TapeOut 工厂合约'], true],
       ['https://fabx.tech', ['FabX PoD', 'FabX PoD'], true],
       ['https://web3.okx.com/xlayer/build-x-series', ['TapeOut Accelerate', 'TapeOut Accelerate'], true],
     ],

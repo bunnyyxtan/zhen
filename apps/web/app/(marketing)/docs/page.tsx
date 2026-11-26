@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
 import { DocPage, DocSection } from '@/components/DocPage'
 import { i18n } from '@/lib/i18n'
+import { getLaunchSwitch } from '@/lib/launch-switch'
+import { PRICING } from '@/lib/pricing'
 import { pageMeta } from '@/lib/share'
+
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, t } = await i18n()
@@ -18,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DocsOverviewPage() {
   const { t, l } = await i18n()
+  const sw = await getLaunchSwitch()
   const toc = [
     { id: 's1', label: t('What Zhen indexes', '索引内容') },
     { id: 's2', label: t('Three ways to check', '三种检查方式') },
@@ -141,33 +146,56 @@ export default async function DocsOverviewPage() {
 
       <DocSection id="s4" num="04" title={t('Pricing & free commitment', '定价与免费承诺')}>
         <p>
-          {t(
-            'Buyers never pay to verify. Every verdict page, /api/v1/check, /api/v1/badge/svg and on-chain ZhenRegistry read remains permanently free.',
-            '买家验证永远免费。所有结果页面、/api/v1/check、/api/v1/badge/svg 以及 ZhenRegistry 链上只读接口长期免费开放。',
-          )}
+          {sw.paymentsEnabled
+            ? t(
+                'Zhen stays free for people on the web. Automated machines get 100 free API checks/day, then pay per call in USD₮0 via OKX x402 on X Layer.',
+                'Zhen 网页端对人类永久免费。机器调用每日免费 100 次，超出后通过 OKX x402 在 X Layer 按次支付 USD₮0。',
+              )
+            : t(
+                'Free during launch: all API checks are currently free while the launch switch is off. Human verdict pages stay free forever.',
+                '上线期免费：当前支付开关处于关闭状态，全部接口免费开放。人类浏览检查结果页面永久免费。',
+              )}
         </p>
         <div className="doc-tbl-wrap">
           <table className="doc-tbl">
             <thead>
               <tr>
                 <th>{t('Tier', '层级')}</th>
-                <th>{t('Payer', '付费方')}</th>
+                <th>{t('Audience', '适用对象')}</th>
                 <th>{t('Price', '价格')}</th>
                 <th>{t('Notes', '说明')}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>{t('Checks & API', '检查与公共 API')}</td>
-                <td>{t('Buyers & public', '买家与公众')}</td>
-                <td className="mono">{t('Free', '免费')}</td>
-                <td>{t('Every verdict page, JSON API and on-chain badge read.', '包含全部结果页面、JSON 接口及链上徽章读取。')}</td>
+                <td>{t('Web & verdict pages', '网页与结果页面')}</td>
+                <td>{t('People', '人类用户')}</td>
+                <td className="mono">{PRICING.humanWeb}</td>
+                <td>{t('Every verdict page, /check, /watch, and on-chain badge read.', '全部结果页面、检查页、关注列表与链上徽章读取。')}</td>
+              </tr>
+              <tr>
+                <td>{t('Standard Check API', '标准检查接口')}</td>
+                <td>{t('Bots & marketplaces', '机器人与交易市场')}</td>
+                <td className="mono">{sw.paymentsEnabled ? `$${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}` : t('Free during launch', '上线期免费')}</td>
+                <td>{t(`${PRICING.freeDailyChecks} free checks/day per IP or wallet, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} via x402 (eip155:196).`, `每 IP 或钱包每日免费 ${PRICING.freeDailyChecks} 次，超出后 $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} (x402)。`)}</td>
+              </tr>
+              <tr>
+                <td>{t('Signed Deep Check', '签名深度检查')}</td>
+                <td>{t('Agents & integrators', 'AI 代理与集成方')}</td>
+                <td className="mono">{sw.paymentsEnabled ? `$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}` : t('Free during launch', '上线期免费')}</td>
+                <td>{t(`$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} per call via x402: live ownerOf + badge state + EIP-712 signed receipt.`, `$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}/次 (x402)：含实时持有者、徽章状态与 EIP-712 签名回执。`)}</td>
               </tr>
               <tr>
                 <td>{t('Seller badge', '卖家上链徽章')}</td>
                 <td>{t('Current holder / deployer', '当前持有者 / 部署者')}</td>
-                <td className="mono">{t('0 OKB launch (then 0.001 OKB)', '上线期 0 OKB（之后 0.001 OKB）')}</td>
-                <td>{t('Free until 2027-02-19 or 50 badges, whichever comes first (gas only); lapses automatically when a circuit transfers.', '在 2027-02-19 或满 50 枚徽章前免费（以先到为准，仅需 gas）；电路转手后自动失效。')}</td>
+                <td className="mono">{t(`First ${PRICING.freeBadgesCap} free, then ${PRICING.badgeFeeAfterCapOkb} OKB`, `前 ${PRICING.freeBadgesCap} 个免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB`)}</td>
+                <td>{t('Gas only for first 25 badges; lapses automatically when a circuit transfers.', '前 25 枚仅需 gas；电路转手后自动失效。')}</td>
+              </tr>
+              <tr>
+                <td>{t('Watchlist alerts', '推送提醒')}</td>
+                <td>{t('Miners & sellers', '矿工与卖家')}</td>
+                <td className="mono">{t(PRICING.alertsStatus, '即将推出')}</td>
+                <td>{t('Push alerts are coming soon; RSS and JSON feeds on /watch are free.', '推送提醒即将推出；/watch 页面 RSS 与 JSON 订阅免费。')}</td>
               </tr>
             </tbody>
           </table>

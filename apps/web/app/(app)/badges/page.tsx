@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import { Heat, levelText } from '@/components/VerdictView'
 import { WalletAuditButton } from '@/components/WalletAuditButton'
-import { listBadges } from '@/lib/badges-list'
+import { countOnChainBadges, listBadges } from '@/lib/badges-list'
 import { i18n } from '@/lib/i18n'
 import { readFee } from '@/lib/registry'
 import { REGISTRY_ADDRESS, XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
 import { fmt } from '@/lib/stats'
+import { PRICING } from '@/lib/pricing'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function BadgesPage() {
   const { lang, t, l } = await i18n()
-  const [rows, fee] = await Promise.all([listBadges(), readFee()])
+  const [rows, totalMinted, fee] = await Promise.all([listBadges(), countOnChainBadges(), readFee()])
   const activeCount = rows.filter((r) => r.active === true && !r.revoked).length
 
   return (
@@ -53,8 +54,10 @@ export default async function BadgesPage() {
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Recorded badges', '已记录总数')}</p>
-          <p className="kpi__value">{fmt(rows.length)}</p>
-          <p className="kpi__note">{t('Indexed + live tail scan', '索引快照 + 实时链上扫描')}</p>
+          <p className="kpi__value">
+            {fmt(totalMinted)} / {PRICING.freeBadgesCap}
+          </p>
+          <p className="kpi__note">{t(`First ${PRICING.freeBadgesCap} free, then ${PRICING.badgeFeeAfterCapOkb} OKB`, `前 ${PRICING.freeBadgesCap} 个免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB`)}</p>
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Launch fee', '当前记录费用')}</p>

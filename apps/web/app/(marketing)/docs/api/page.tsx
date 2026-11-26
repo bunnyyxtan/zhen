@@ -111,6 +111,20 @@ curl "https://usezhen.xyz/api/v1/check?netlistId=<32-byte-hash>&fpHash=<hash>&co
             '所有只读接口均返回 Access-Control-Allow-Origin: * 与 OPTIONS 预检响应头，支持机器人、交易市场与 X Layer DeWEB 前端直接跨域调用。',
           )}
         </p>
+        <p>
+          {t(
+            'Beyond 100 free daily checks per IP/wallet, agents pay $0.005 USD₮0 on /api/v1/check or $0.02 USD₮0 on /api/v1/deep-check (EIP-712 signed) using OKX x402:',
+            '超出每日 100 次免费额度后，代理可通过 OKX x402 在 /api/v1/check（$0.005 USD₮0）或 /api/v1/deep-check（$0.02 USD₮0，附带签名回执）自动付费：',
+          )}
+        </p>
+        <pre className="doc-code">
+          <code>{`import { wrapFetchWithPayment, x402Client } from '@okxweb3/x402-fetch'
+import { ExactEvmScheme } from '@okxweb3/x402-evm/exact/client'
+
+const client = new x402Client().register('eip155:196', new ExactEvmScheme(evmSigner))
+const fetchWithPay = wrapFetchWithPayment(fetch, client)
+const res = await fetchWithPay('https://usezhen.xyz/api/v1/deep-check?name=1056.2.323')`}</code>
+        </pre>
         <ul>
           <li>
             <a href="/openapi.json">/openapi.json</a> — {t('OpenAPI 3.1.0 schema', 'OpenAPI 3.1.0 接口规范')}
