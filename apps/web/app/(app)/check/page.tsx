@@ -70,8 +70,8 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
   const netlist = topNetlists(1)[0]?.netlistId
 
   const accepts: readonly { kind: string; shown: string; query: string }[] = [
-    { kind: t('Circuit name', '电路名称'), shown: '1961.2.323', query: '1961.2.323' },
-    { kind: t('Circuit by address', '地址加电路编号'), shown: `${short(POD)} #1961`, query: `${POD} #1961` },
+    { kind: t('Circuit name', '电路名称'), shown: '1056.2.323', query: '1056.2.323' },
+    { kind: t('Circuit by address', '地址加电路编号'), shown: `${short(POD)} #1056`, query: `${POD} #1056` },
     {
       kind: t('Processor or wallet', '处理器或钱包'),
       shown: short('0x00586a4c37039acbfc6ac135cadd49367abf390a'),

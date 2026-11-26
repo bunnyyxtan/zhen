@@ -303,6 +303,15 @@
         }
         html.push(row(s.badge, badgeText, badgeCls));
         html.push(row(s.fee, feeOkb === 0 ? s.free : `${feeOkb} OKB`));
+        const apiUrl = isCircuit
+          ? `${SITE}/api/v1/check?processor=${proc}&id=${cid}`
+          : `${SITE}/api/v1/check?processor=${proc}`;
+        const apiRes = await fetch(apiUrl).then((r) => r.json()).catch(() => null);
+        if (apiRes && apiRes.ok && apiRes.verdict && apiRes.verdict.findings && apiRes.verdict.findings[0]) {
+          const f0 = apiRes.verdict.findings[0];
+          const cls = apiRes.verdict.level === 'danger' ? 'bad' : apiRes.verdict.level === 'clear' ? 'ok' : '';
+          html.push(row(lang === 'zh' ? '链上溯源' : 'Provenance', `${f0.title} · ${f0.detail}`, cls));
+        }
         rows.innerHTML = html.join('');
 
         const prefix = lang === 'zh' ? `${SITE}/zh` : SITE;

@@ -20,6 +20,7 @@ const BANNED: readonly RegExp[] = [
   /\bno one else\b/i,
   /\bonly (one|copy) in existence\b/i,
   /\bzhen verified\b/i,
+  /\bx402\b/i,
   // Chinese: safe, genuine, original, unique, guaranteed, official, and words that accuse a seller (plagiarise,
   // pirate, fake, scam). Copies are 副本 or 相同: the same bytes, nothing about intent.
   /安全/,
@@ -80,6 +81,12 @@ function siteText(): string[] {
     'apps/web/app/(marketing)/terms/page.tsx',
     'apps/web/app/(marketing)/privacy/page.tsx',
     'apps/web/app/(marketing)/legal/page.tsx',
+    'apps/web/app/openapi.json/route.ts',
+    'apps/web/app/llms.txt/route.ts',
+    'apps/web/app/.well-known/agent.json/route.ts',
+    'apps/web/components/WatchButton.tsx',
+    'apps/web/components/WatchClient.tsx',
+    'apps/web/app/(app)/watch/page.tsx',
   ]
   return files.flatMap((f) =>
     read(f)

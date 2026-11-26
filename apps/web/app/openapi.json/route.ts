@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
-import { siteOrigin } from '@/lib/share'
+import { siteBaseUrl } from '@/lib/share'
 
 export const runtime = 'nodejs'
 
@@ -9,30 +9,24 @@ export async function OPTIONS(): Promise<Response> {
 }
 
 export async function GET(): Promise<NextResponse> {
-  const origin = siteOrigin()
+  const origin = siteBaseUrl()
   const spec = {
     openapi: '3.1.0',
     info: {
       title: 'Zhen Provenance API',
       version: '1.0.0',
       description:
-        'Deterministic provenance, template, PoD tie-loss risk, and processor deployer checks for TapeOut circuits on X Layer (chain 196).',
+        'Deterministic provenance, reference-cost, template, PoD tie-loss risk, and processor deployer checks for TapeOut circuits on X Layer (chain 196).',
       license: { name: 'MIT', url: 'https://github.com/bunnyyxtan/zhen/blob/main/LICENSE' },
     },
-    servers: [{ url: origin, description: 'Zhen production API (X Layer 196)' }],
-    'x-zhen-agent-payment': {
-      protocol: 'x402',
-      network: 'eip155:196',
-      currentTier: 'free-launch',
-      note: 'Public read checks are currently free with CORS enabled for autonomous agents and DeWEB frontends.',
-    },
+    servers: [{ url: origin, description: 'Zhen public read API (X Layer 196)' }],
     paths: {
       '/api/v1/check': {
         get: {
           operationId: 'checkProvenance',
           summary: 'Check provenance and risk for a TapeOut circuit, processor, or untaped netlist hash',
           parameters: [
-            { name: 'name', in: 'query', schema: { type: 'string', example: '1961.2.323' }, description: 'TapeOut dot-name (<id>.2.<processorIdx>).' },
+            { name: 'name', in: 'query', schema: { type: 'string', example: '1056.2.323' }, description: 'TapeOut dot-name (<id>.2.<processorIdx>).' },
             { name: 'processor', in: 'query', schema: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$' }, description: 'Processor contract address.' },
             { name: 'id', in: 'query', schema: { type: 'integer', minimum: 1 }, description: 'Circuit token ID on the processor.' },
             { name: 'netlistId', in: 'query', schema: { type: 'string', pattern: '^0x[0-9a-fA-F]{64}$' }, description: 'keccak256(uint32 nIn || uint32 nOut || netlist).' },
@@ -46,9 +40,10 @@ export async function GET(): Promise<NextResponse> {
                 'application/json': {
                   schema: { $ref: '#/components/schemas/CheckResponse' },
                   examples: {
-                    duplicate: { value: { query: '?name=1961.2.323', summary: 'DUPLICATE of origin #1648 (level: caution)' } },
+                    duplicate: { value: { query: '?name=1056.2.323', summary: 'DUPLICATE of origin #363 (level: caution)' } },
+                    reference: { value: { query: '?name=1961.2.323', summary: 'REFERENCE_DESIGN + POD_REFERENCE_COST (level: clear)' } },
                     originLeader: { value: { query: '?name=80.2.323', summary: 'ORIGIN + POD_LEADER (level: clear)' } },
-                    template: { value: { query: '?name=1.2.2', summary: 'COMMON_TEMPLATE (level: clear)' } },
+                    template: { value: { query: '?name=48.2.265', summary: 'COMMON_TEMPLATE (level: clear)' } },
                   },
                 },
               },
@@ -73,6 +68,19 @@ export async function GET(): Promise<NextResponse> {
           },
         },
       },
+      '/api/v1/watch': {
+        get: {
+          operationId: 'watchFeed',
+          summary: 'Check live provenance, PoD rank, and look-alike alerts for a watchlist as JSON or RSS 2.0',
+          parameters: [
+            { name: 'targets', in: 'query', schema: { type: 'string', example: '80.2.323,1056.2.323,task:100' }, description: 'Comma-separated targets (dot-name, processor, task:<id>, address:<0x>).' },
+            { name: 'format', in: 'query', schema: { type: 'string', enum: ['json', 'rss'], default: 'json' }, description: 'Response format.' },
+          ],
+          responses: {
+            '200': { description: 'Watchlist status and alert feed (JSON or RSS 2.0 XML).' },
+          },
+        },
+      },
     },
     components: {
       schemas: {
@@ -84,6 +92,7 @@ export async function GET(): Promise<NextResponse> {
               type: 'string',
               enum: [
                 'ORIGIN',
+                'REFERENCE_DESIGN',
                 'COMMON_TEMPLATE',
                 'DUPLICATE',
                 'ALREADY_TAPED_OUT',
@@ -96,6 +105,7 @@ export async function GET(): Promise<NextResponse> {
                 'SAME_DEPLOYER',
                 'NO_CIRCUITS',
                 'POD_LEADER',
+                'POD_REFERENCE_COST',
                 'POD_NOT_BEST',
                 'POD_TIE_LOST',
                 'POD_FAILS_VECTORS',

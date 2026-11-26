@@ -104,11 +104,11 @@ curl "https://usezhen.xyz/api/v1/check?netlistId=<32-byte-hash>&fpHash=<hash>&co
         </pre>
       </DocSection>
 
-      <DocSection id="s4" num="04" title={t('Agent discovery & CORS', 'AI 代理发现与跨域')}>
+      <DocSection id="s4" num="04" title={t('Agent discovery, RSS watchlist & embed', 'AI 代理发现、RSS 订阅与嵌入组件')}>
         <p>
           {t(
-            'All read endpoints send Access-Control-Allow-Origin: * and OPTIONS preflight headers so autonomous agents and browser-hosted X Layer DeWEB frontends can query Zhen directly.',
-            '所有只读接口均返回 Access-Control-Allow-Origin: * 与 OPTIONS 预检响应头，支持 AI 代理与 X Layer DeWEB 前端直接跨域调用。',
+            'All read endpoints send Access-Control-Allow-Origin: * and OPTIONS preflight headers so bots, marketplaces, and browser-hosted X Layer DeWEB frontends can query Zhen directly.',
+            '所有只读接口均返回 Access-Control-Allow-Origin: * 与 OPTIONS 预检响应头，支持机器人、交易市场与 X Layer DeWEB 前端直接跨域调用。',
           )}
         </p>
         <ul>
@@ -120,6 +120,12 @@ curl "https://usezhen.xyz/api/v1/check?netlistId=<32-byte-hash>&fpHash=<hash>&co
           </li>
           <li>
             <a href="/.well-known/agent.json">/.well-known/agent.json</a> — {t('Agent capability manifest (eip155:196)', 'AI 代理能力清单 (eip155:196)')}
+          </li>
+          <li>
+            <code>GET /api/v1/watch?targets=80.2.323,1056.2.323,task:100&amp;format=rss</code> — {t('Live JSON / RSS 2.0 watchlist alerts', '实时 JSON / RSS 2.0 关注提醒订阅')}
+          </li>
+          <li>
+            <code>&lt;script src=&quot;https://usezhen.xyz/embed.js&quot; data-zhen=&quot;1056.2.323&quot; async&gt;&lt;/script&gt;</code> — {t('Drop-in provenance card widget', '即插即用的链上溯源卡片组件')}
           </li>
         </ul>
       </DocSection>

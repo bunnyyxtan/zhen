@@ -48,8 +48,8 @@ export default async function Home() {
                 <h1 id="hero-h">{t('Provenance for TapeOut circuits on X Layer', 'X Layer 上 TapeOut 电路的链上溯源')}</h1>
                 <p className="hero__lead">
                   {t(
-                    `Out of ${fmt(s.circuits)} circuits across ${fmt(s.processors)} processors on X Layer, ${fmt(s.uniqueNetlists)} are distinct designs. Zhen shows the origin, template status, PoD tie-loss risk and deployer of every one.`,
-                    `在 X Layer 上 ${fmt(s.processors)} 个处理器的 ${fmt(s.circuits)} 个电路中，共有 ${fmt(s.uniqueNetlists)} 种不同设计。Zhen 展示每个设计的流片起点、模板属性、PoD 同分风险与部署者。`,
+                    `Out of ${fmt(s.circuits)} circuits across ${fmt(s.processors)} processors on X Layer, ${fmt(s.uniqueNetlists)} are distinct designs. Zhen shows the origin, reference baseline, template status, PoD tie-loss risk and deployer of every one.`,
+                    `在 X Layer 上 ${fmt(s.processors)} 个处理器的 ${fmt(s.circuits)} 个电路中，共有 ${fmt(s.uniqueNetlists)} 种不同设计。Zhen 展示每个设计的流片起点、参考基线、模板属性、PoD 同分风险与部署者。`,
                   )}
                 </p>
                 <div className="btn-row">
@@ -244,15 +244,18 @@ export default async function Home() {
               </h2>
               <p>
                 {t(
-                  `Every design on X Layer has an origin. Zhen separates ${fmt(s.uniqueNetlists)} origin tape-outs, ${fmt(s.templateRepeats)} common template reuses across ${fmt(s.templateNetlists)} starter designs, and ${fmt(s.duplicates)} later duplicates.`,
-                  `X Layer 上的每种设计都有起点。Zhen 将 ${fmt(s.uniqueNetlists)} 个首次流片起点、${fmt(s.templateNetlists)} 种常见模板的 ${fmt(s.templateRepeats)} 次复用与 ${fmt(s.duplicates)} 个后续重复区分开。`,
+                  `Every design on X Layer has an origin. Zhen separates ${fmt(s.uniqueNetlists)} origin tape-outs, ${fmt(s.referenceRepeats)} PoD reference-cost reuses (${fmt(s.referenceNetlists)} baselines), ${fmt(s.templateRepeats)} common template reuses (${fmt(s.templateNetlists)} starters), and ${fmt(s.duplicates)} later duplicates.`,
+                  `X Layer 上的每种设计都有起点。Zhen 将 ${fmt(s.uniqueNetlists)} 个首次流片起点、${fmt(s.referenceNetlists)} 个 PoD 参考基线的 ${fmt(s.referenceRepeats)} 次复用、${fmt(s.templateNetlists)} 种常见模板的 ${fmt(s.templateRepeats)} 次复用与 ${fmt(s.duplicates)} 个后续重复区分开。`,
                 )}
               </p>
             </div>
             <div
               className="share"
               role="img"
-              aria-label={t(`${fmt(s.uniqueNetlists)} origin circuits, ${fmt(s.templateRepeats)} template reuses, and ${fmt(s.duplicates)} later duplicates`, `${fmt(s.uniqueNetlists)} 个起源电路、${fmt(s.templateRepeats)} 次模板复用与 ${fmt(s.duplicates)} 个后续重复`)}
+              aria-label={t(
+                `${fmt(s.uniqueNetlists)} origin circuits, ${fmt(s.referenceRepeats)} reference reuses, ${fmt(s.templateRepeats)} template reuses, and ${fmt(s.duplicates)} later duplicates`,
+                `${fmt(s.uniqueNetlists)} 个起源电路、${fmt(s.referenceRepeats)} 次参考基线复用、${fmt(s.templateRepeats)} 次模板复用与 ${fmt(s.duplicates)} 个后续重复`,
+              )}
             >
               <div className="share__bar" aria-hidden="true">
                 <i style={{ width: `${(s.duplicates / Math.max(1, s.circuits)) * 100}%` }} />
@@ -262,7 +265,10 @@ export default async function Home() {
                   <b>{fmt(s.uniqueNetlists)}</b> {t('origin tape-outs', '个首次流片起点')}
                 </span>
                 <span>
-                  <b>{fmt(s.templateRepeats)}</b> {t('common template reuses', '次常见模板复用')}
+                  <b>{fmt(s.referenceRepeats)}</b> {t('reference baselines', '次参考基线复用')}
+                </span>
+                <span>
+                  <b>{fmt(s.templateRepeats)}</b> {t('common templates', '次常见模板复用')}
                 </span>
                 <span>
                   <b>{fmt(s.duplicates)}</b> {t('later duplicates', '个后续重复设计')}

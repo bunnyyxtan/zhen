@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { DocSection, ProtocolStandalonePage } from '@/components/DocPage'
 import { i18n } from '@/lib/i18n'
+import { getLiveDelta } from '@/lib/live-delta'
 import { holdersAsOf } from '@/lib/records'
 import { readFee } from '@/lib/registry'
 import { BUILDER_CODE, REGISTRY_ADDRESS, XLAYER_EXPLORER } from '@/lib/registry-abi'
@@ -26,7 +27,7 @@ export default async function StatusPage() {
   const { t, l } = await i18n()
   const s = indexStats()
   const asOf = holdersAsOf()
-  const fee = await readFee()
+  const [fee, delta] = await Promise.all([readFee(), getLiveDelta()])
 
   return (
     <ProtocolStandalonePage
@@ -38,9 +39,9 @@ export default async function StatusPage() {
       )}
       meta={[
         { label: t('Snapshot block', '快照区块'), value: fmt(s.block) },
-        { label: t('Holders as of', '持有者同步至'), value: asOf ? fmt(asOf) : fmt(s.block) },
+        { label: t('Live chain head', '链上最新区块'), value: delta.headBlock ? fmt(delta.headBlock) : t('RPC timeout', 'RPC 超时') },
         { label: t('Badge fee', '当前徽章费用'), value: fee === undefined ? t('RPC timeout', 'RPC 超时') : fee === '0' ? t('0 OKB (free launch)', '0 OKB（上线期免费）') : `${fee} OKB` },
-        { label: t('Daily refresh', '每日刷新'), value: t('03:17 UTC + live RPC', '03:17 UTC + 实时回退') },
+        { label: t('Sync cadence', '同步机制'), value: t('Daily snapshot + 60s live delta', '每日快照 + 60 秒实时增量') },
       ]}
     >
       <div className="sp-banner">
@@ -157,6 +158,22 @@ export default async function StatusPage() {
                   <td>{t('FAB-Genisis look-alike processors', '与 FAB-Genisis 重名处理器')}</td>
                   <td className="mono num">{fmt(s.podLookalikes)}</td>
                   <td>{t('Processors using the FabX PoD name from other deployers.', '其他部署者创建的同名处理器。')}</td>
+                </tr>
+                <tr>
+                  <td>{t('Live post-snapshot delta (60s cache)', '快照后实时增量（60 秒缓存）')}</td>
+                  <td className="mono num">
+                    {delta.reachable
+                      ? `+${fmt(delta.newProcessorsCount)} proc · +${fmt(delta.newPodCircuitsCount)} PoD`
+                      : t('Offline', '离线')}
+                  </td>
+                  <td>
+                    {delta.headBlock
+                      ? t(
+                          `Chain head ${fmt(delta.headBlock)} (${fmt(delta.blockLag ?? 0)} blocks ahead of snapshot).`,
+                          `链上最新区块 ${fmt(delta.headBlock)}（领先快照 ${fmt(delta.blockLag ?? 0)} 个区块）。`,
+                        )
+                      : t('Fallback to snapshot when RPC is unreachable.', 'RPC 不可达时回退到快照。')}
+                  </td>
                 </tr>
               </tbody>
             </table>

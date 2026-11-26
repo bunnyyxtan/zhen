@@ -193,6 +193,43 @@ function netlistPodCount(db: DatabaseSync, netlistId: string): number {
   return Number(row?.n ?? 0)
 }
 
+/** First non-degenerate PoD task whose reference cost (Cref) equals a passing design of this netlist, if any. */
+export function referenceTaskForNetlist(
+  db: DatabaseSync,
+  netlistId: string,
+): { taskId: number; code: string; cref: number } | undefined {
+  const row = db
+    .prepare(
+      `SELECT t.id, t.name, t.cref FROM pod_designs d JOIN pod_tasks t ON t.id = d.task_id
+       WHERE d.netlist_id = ? AND d.passes = 1 AND t.cref IS NOT NULL AND d.cost = t.cref
+       ORDER BY t.id LIMIT 1`,
+    )
+    .get(netlistId) as { id: number; name: string | null; cref: number } | undefined
+  if (!row) return undefined
+  return { taskId: row.id, code: row.name?.split(' ')[0] ?? `task ${row.id}`, cref: Number(row.cref) }
+}
+
+function holderConcentration(holders: readonly Holder[]): { top1WalletSharePct: number; top2WalletSharePct: number } {
+  const counts = new Map<string, number>()
+  let known = 0
+  for (const h of holders) {
+    if (!h.owner) continue
+    known += 1
+    counts.set(h.owner, (counts.get(h.owner) ?? 0) + 1)
+  }
+  if (known === 0) return { top1WalletSharePct: 0, top2WalletSharePct: 0 }
+  const sorted = [...counts.values()].sort((a, b) => b - a)
+  const top1 = sorted[0] ?? 0
+  const top2 = top1 + (sorted[1] ?? 0)
+  return {
+    top1WalletSharePct: Math.round((top1 / known) * 100),
+    top2WalletSharePct: Math.round((top2 / known) * 100),
+  }
+}
+
+const concentrationSuffix = (totalCircuits: number, totalWallets: number, top2WalletSharePct: number): string =>
+  totalWallets >= 3 && totalCircuits >= 5 ? ` (top 2 wallets hold ${top2WalletSharePct}%)` : ''
+
 const summary = (h: Holder[]): Record<string, unknown> => ({
   circuits: h.length,
   wallets: new Set(h.map((x) => x.owner).filter(Boolean)).size,
@@ -219,7 +256,10 @@ function provenanceFindingForCircuit(
   const totalWallets = new Set(allIncludingSelf.map((x) => x.owner).filter(Boolean)).size
   const totalProcessors = new Set(allIncludingSelf.map((x) => x.processor)).size
   const podCircuits = netlistPodCount(db, netlistId)
-  const isTemplate = isCommonTemplateStats({ wallets: totalWallets, processors: totalProcessors, podCircuits })
+  const refTask = referenceTaskForNetlist(db, netlistId)
+  const isTemplate = !refTask && isCommonTemplateStats({ wallets: totalWallets, processors: totalProcessors, podCircuits })
+  const { top1WalletSharePct, top2WalletSharePct } = holderConcentration(allIncludingSelf)
+  const conc = concentrationSuffix(allIncludingSelf.length, totalWallets, top2WalletSharePct)
   const data = summary(others)
 
   if (first.processor === processor && first.id === id) {
@@ -229,7 +269,16 @@ function provenanceFindingForCircuit(
         severity: 'info',
         title: 'Origin design: first public tape-out on X Layer',
         detail: `No other taped-out circuit carries these bytes at this block. ${SEALED_NOTE}`,
-        data: { reuseCount: 0, template: false },
+        data: { reuseCount: 0, template: false, reference: Boolean(refTask) },
+      }
+    }
+    if (refTask) {
+      return {
+        code: 'ORIGIN',
+        severity: 'info',
+        title: `Origin of ${refTask.code} reference design (C = ${refTask.cref.toLocaleString('en-US')}), reused ${plural(others.length, 'time')}`,
+        detail: `First public tape-out matching ${refTask.code}'s reference cost (${refTask.cref.toLocaleString('en-US')}); held by ${plural(totalWallets, 'wallet')}${conc}. ${SEALED_NOTE}`,
+        data: { ...data, reuseCount: others.length, template: false, reference: true, task: refTask.code, cref: refTask.cref, top1WalletSharePct, top2WalletSharePct },
       }
     }
     if (isTemplate) {
@@ -237,27 +286,50 @@ function provenanceFindingForCircuit(
         code: 'ORIGIN',
         severity: 'info',
         title: `Origin of a common template, reused ${plural(others.length, 'time')}`,
-        detail: `First public tape-out of a design held by ${plural(totalWallets, 'wallet')} across ${plural(totalProcessors, 'processor')}. ${SEALED_NOTE}`,
-        data: { ...data, reuseCount: others.length, template: true },
+        detail: `First public tape-out of a design held by ${plural(totalWallets, 'wallet')} across ${plural(totalProcessors, 'processor')}${conc}. ${SEALED_NOTE}`,
+        data: { ...data, reuseCount: others.length, template: true, reference: false, top1WalletSharePct, top2WalletSharePct },
       }
     }
     return {
       code: 'ORIGIN',
       severity: 'info',
       title: `Origin design: first public tape-out, duplicated ${plural(others.length, 'time')} later`,
-      detail: `Taped out before ${plural(others.length, 'later circuit')} from ${plural(data.wallets as number, 'wallet')} on ${plural(data.processors as number, 'processor')}. ${SEALED_NOTE}`,
-      data: { ...data, reuseCount: others.length, template: false },
+      detail: `Taped out before ${plural(others.length, 'later circuit')} from ${plural(data.wallets as number, 'wallet')} on ${plural(data.processors as number, 'processor')}${conc}. ${SEALED_NOTE}`,
+      data: { ...data, reuseCount: others.length, template: false, reference: false, top1WalletSharePct, top2WalletSharePct },
     }
   }
 
   const earlierSameProc = others.find((h) => h.processor === processor && h.id < id)
+  const originLabel = first.processor === processor ? `circuit #${first.id} on this processor` : `${short(first.processor)} #${first.id}`
+
+  if (refTask) {
+    return {
+      code: 'REFERENCE_DESIGN',
+      severity: 'info',
+      title: `Known reference design for ${refTask.code} (C = ${refTask.cref.toLocaleString('en-US')})`,
+      detail: `Matches ${refTask.code}'s reference cost (Cref = ${refTask.cref.toLocaleString('en-US')}); first public tape-out was ${originLabel}. Held across ${plural(allIncludingSelf.length, 'circuit')} by ${plural(totalWallets, 'wallet')}${conc}.`,
+      data: {
+        ...data,
+        totalCircuits: allIncludingSelf.length,
+        totalWallets,
+        totalProcessors,
+        task: refTask.code,
+        cref: refTask.cref,
+        originProcessor: first.processor,
+        originId: first.id,
+        top1WalletSharePct,
+        top2WalletSharePct,
+        ...(earlierSameProc ? { firstId: earlierSameProc.id } : {}),
+      },
+    }
+  }
+
   if (isTemplate) {
-    const originLabel = first.processor === processor ? `circuit #${first.id} on this processor` : `${short(first.processor)} #${first.id}`
     return {
       code: 'COMMON_TEMPLATE',
       severity: 'info',
       title: `Common template held by ${plural(totalWallets, 'wallet')}`,
-      detail: `Shared across ${plural(allIncludingSelf.length, 'circuit')} on ${plural(totalProcessors, 'processor')}; first public tape-out was ${originLabel}. Likely a public starter or reference circuit.`,
+      detail: `Shared across ${plural(allIncludingSelf.length, 'circuit')} on ${plural(totalProcessors, 'processor')}${conc}; first public tape-out was ${originLabel}. Likely a public starter or reference circuit.`,
       data: {
         ...data,
         totalCircuits: allIncludingSelf.length,
@@ -265,6 +337,8 @@ function provenanceFindingForCircuit(
         totalProcessors,
         originProcessor: first.processor,
         originId: first.id,
+        top1WalletSharePct,
+        top2WalletSharePct,
         ...(earlierSameProc ? { firstId: earlierSameProc.id } : {}),
       },
     }
@@ -280,9 +354,9 @@ function provenanceFindingForCircuit(
         : `Duplicate of ${short(first.processor)} #${first.id}, taped out earlier`,
     detail:
       first.processor === processor
-        ? `Origin on this processor is #${first.id}. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry this exact design.`
-        : `First public tape-out was ${short(first.processor)} #${first.id}. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry this exact design.`,
-    data: { ...data, originProcessor: first.processor, originId: first.id, firstId: refId },
+        ? `Origin on this processor is #${first.id}. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry this exact design${conc}.`
+        : `First public tape-out was ${short(first.processor)} #${first.id}. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry this exact design${conc}.`,
+    data: { ...data, originProcessor: first.processor, originId: first.id, firstId: refId, top1WalletSharePct, top2WalletSharePct },
   }
 }
 
@@ -356,10 +430,12 @@ export function podDesigns(db: DatabaseSync, taskId: number): PodDesign[] {
   return [...byNetlist.values()]
 }
 
-export function taskRow(db: DatabaseSync, taskId: number): { name: string; degenerate: boolean } {
-  const t = db.prepare('SELECT name, degenerate FROM pod_tasks WHERE id = ?').get(taskId) as { name: string; degenerate: number } | undefined
+export function taskRow(db: DatabaseSync, taskId: number): { name: string; degenerate: boolean; cref: number | null } {
+  const t = db.prepare('SELECT name, degenerate, cref FROM pod_tasks WHERE id = ?').get(taskId) as
+    | { name: string; degenerate: number; cref: number | null }
+    | undefined
   // FabX names read "GC-048 <Chinese title>"; titles use the code, data keeps the full name.
-  return { name: t?.name.split(' ')[0] ?? `task ${taskId}`, degenerate: t?.degenerate === 1 }
+  return { name: t?.name.split(' ')[0] ?? `task ${taskId}`, degenerate: t?.degenerate === 1, cref: t?.cref ?? null }
 }
 
 /** Rank a design (by netlist or by claimed cost) among designs that pass the task's FabX vectors. */
@@ -392,21 +468,30 @@ function podFinding(db: DatabaseSync, taskId: number, netlistId: string | undefi
   const bestFirst = designs.filter((d) => d.cost === best)[0]! // designs are ordered by first start
   const rank = new Set(designs.map((d) => d.cost!).filter((x) => x < c)).size + 1
   const data = { taskId, task: task.name, designs: designs.length, cost: c, bestCost: best, rank, leader: bestFirst, claimed: !mine }
+  if (mine && bestFirst.netlistId === mine.netlistId && c === best) {
+    return {
+      code: 'POD_LEADER',
+      severity: 'info',
+      title: `Leading revealed design for ${data.task}`,
+      detail: `Lowest cost among revealed designs (C = ${best.toLocaleString('en-US')}), first started at block ${bestFirst.firstStart.toLocaleString('en-US')}. ${SEALED_NOTE}`,
+      data,
+    }
+  }
+  if (task.cref !== null && c === task.cref) {
+    return {
+      code: 'POD_REFERENCE_COST',
+      severity: 'info',
+      title: `Runs at ${data.task}'s reference cost (C = ${c.toLocaleString('en-US')})`,
+      detail: `Matches ${data.task}'s published reference baseline (Cref = ${task.cref.toLocaleString('en-US')}); best revealed cost is C = ${best.toLocaleString('en-US')}.`,
+      data: { ...data, cref: task.cref },
+    }
+  }
   if (c > best) {
     return {
       code: 'POD_NOT_BEST',
       severity: 'caution',
       title: `Not the best design for ${data.task}: rank ${rank} of ${designs.length}`,
       detail: `Its cost C = ${c.toLocaleString('en-US')}; the best known is ${best.toLocaleString('en-US')}. Only the lowest-cost design earns the task bonus.`,
-      data,
-    }
-  }
-  if (mine && bestFirst.netlistId === mine.netlistId) {
-    return {
-      code: 'POD_LEADER',
-      severity: 'info',
-      title: `Leading revealed design for ${data.task}`,
-      detail: `Lowest cost among revealed designs (C = ${best.toLocaleString('en-US')}), first started at block ${bestFirst.firstStart.toLocaleString('en-US')}. ${SEALED_NOTE}`,
       data,
     }
   }
@@ -463,7 +548,7 @@ export function checkCircuit(db: DatabaseSync, processor: string, id: number): V
       const f = podFinding(db, pod.task_id, row.netlist_id, undefined)
       if (f) findings.push(f)
     }
-  } else if (prov.code !== 'COMMON_TEMPLATE') {
+  } else if (prov.code !== 'COMMON_TEMPLATE' && prov.code !== 'REFERENCE_DESIGN') {
     const twin = twinFinding(db, row.netlist_id, row.fp_hash, row.fp_kind)
     if (twin) findings.push(twin)
   }
@@ -475,28 +560,41 @@ export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind:
   const netlistId = subject.netlistId.toLowerCase()
   const exact = holdersOf(db, netlistId)
   const findings: Finding[] = []
-  let isTemplate = false
+  let skipPodAndTwins = false
   if (exact.length > 0) {
     const data = summary(exact)
     const totalWallets = data.wallets as number
     const totalProcessors = data.processors as number
     const podCircuits = netlistPodCount(db, netlistId)
-    isTemplate = isCommonTemplateStats({ wallets: totalWallets, processors: totalProcessors, podCircuits })
-    if (isTemplate) {
+    const refTask = referenceTaskForNetlist(db, netlistId)
+    const isTemplate = !refTask && isCommonTemplateStats({ wallets: totalWallets, processors: totalProcessors, podCircuits })
+    const { top1WalletSharePct, top2WalletSharePct } = holderConcentration(exact)
+    const conc = concentrationSuffix(exact.length, totalWallets, top2WalletSharePct)
+    if (refTask) {
+      skipPodAndTwins = true
+      findings.push({
+        code: 'REFERENCE_DESIGN',
+        severity: 'info',
+        title: `Matches ${refTask.code}'s reference design (C = ${refTask.cref.toLocaleString('en-US')})`,
+        detail: `Held across ${plural(exact.length, 'circuit')} by ${plural(totalWallets, 'wallet')}${conc}; first public tape-out was ${short(exact[0]!.processor)} #${exact[0]!.id}.`,
+        data: { ...data, task: refTask.code, cref: refTask.cref, originProcessor: exact[0]!.processor, originId: exact[0]!.id, top1WalletSharePct, top2WalletSharePct, reference: true },
+      })
+    } else if (isTemplate) {
+      skipPodAndTwins = true
       findings.push({
         code: 'COMMON_TEMPLATE',
         severity: 'info',
         title: `Matches a common template held by ${plural(totalWallets, 'wallet')}`,
-        detail: `Shared across ${plural(exact.length, 'circuit')} on ${plural(totalProcessors, 'processor')}; first public tape-out was ${short(exact[0]!.processor)} #${exact[0]!.id}.`,
-        data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, template: true },
+        detail: `Shared across ${plural(exact.length, 'circuit')} on ${plural(totalProcessors, 'processor')}${conc}; first public tape-out was ${short(exact[0]!.processor)} #${exact[0]!.id}.`,
+        data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, top1WalletSharePct, top2WalletSharePct, template: true },
       })
     } else {
       findings.push({
         code: 'ALREADY_TAPED_OUT',
         severity: 'caution',
         title: `Already taped out ${plural(exact.length, 'time')}`,
-        detail: `Origin: ${short(exact[0]!.processor)} #${exact[0]!.id}. ${plural(totalWallets, 'wallet')} hold this design. A new tape-out does not inherit the origin's record.`,
-        data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, template: false },
+        detail: `Origin: ${short(exact[0]!.processor)} #${exact[0]!.id}. ${plural(totalWallets, 'wallet')} hold this design${conc}. A new tape-out does not inherit the origin's record.`,
+        data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, top1WalletSharePct, top2WalletSharePct, template: false },
       })
     }
   }
@@ -507,7 +605,7 @@ export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind:
     if (twin) findings.push(twin)
   }
   // Same behaviour as a design that passes a task's vectors => this netlist solves that task too.
-  const podTask = fp && !isTemplate
+  const podTask = fp && !skipPodAndTwins
     ? (db
         .prepare(
           `SELECT d.task_id FROM netlists n JOIN pod_designs d ON d.netlist_id = n.netlist_id
@@ -737,7 +835,7 @@ export async function checkLive(db: DatabaseSync, reader: TapeOutReader, subject
 
   if (proc.address === POD_PROCESSOR && fp.hasRef) {
     findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'caution', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
-  } else if (prov.code !== 'COMMON_TEMPLATE') {
+  } else if (prov.code !== 'COMMON_TEMPLATE' && prov.code !== 'REFERENCE_DESIGN') {
     const twin = twinFinding(db, nid, fp.fpHash, fp.fpKind)
     if (twin) findings.push(twin)
   }

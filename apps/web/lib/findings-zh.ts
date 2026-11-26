@@ -8,6 +8,9 @@ const SEALED_EN = 'Designs still sealed in a FabX commitment are not visible unt
 const SEALED_ZH = '仍封存在 FabX 承诺中的设计，在公开前看不到。'
 
 const N = '([\\d,]+)'
+
+const CONC = '(?: \\(top 2 wallets hold ([0-9]+)%\\))?'
+const concZh = (pct: string | undefined): string => (pct ? `（前 2 个钱包持有 ${pct}%）` : '')
 const ADDR = '(0x[0-9a-fA-F]{40})'
 const SHORT = '(0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4})'
 const LIST = '(.+)'
@@ -39,41 +42,55 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [new RegExp(`^Redeploys by ${SHORT}: ${LIST}\\.$`), (m) => `${m[1]} 重新部署的：${m[2]}。`],
   [/^No circuits taped out yet$/, () => '还没有流片的电路'],
   [/^Nothing on this processor has been built\.$/, () => '这个处理器上还没有任何电路。'],
-  // provenance: origin, common templates, duplicates
+  // provenance: origin, reference designs, common templates, duplicates
   [/^Origin design: first public tape-out on X Layer$/, () => '起源设计：X Layer 上首次公开流片'],
   [/^No other taped-out circuit carries these bytes at this block\.$/, () => '截至当前区块，没有其他已流片电路带有相同字节。'],
+  [new RegExp(`^Origin of (.+) reference design \\(C = ${N}\\), reused ${N} times?$`), (m) => `${m[1]} 参考设计的起源流片（C = ${m[2]}），之后被复用 ${m[3]} 次`],
+  [
+    new RegExp(`^First public tape-out matching (.+)'s reference cost \\(${N}\\); held by ${N} wallets?${CONC}\\.$`),
+    (m) => `首次公开流片且匹配 ${m[1]} 的参考成本（${m[2]}）；由 ${m[3]} 个钱包持有${concZh(m[4])}。`,
+  ],
   [new RegExp(`^Origin of a common template, reused ${N} times?$`), (m) => `常见模板的起源设计，之后被复用 ${m[1]} 次`],
   [
-    new RegExp(`^First public tape-out of a design held by ${N} wallets? across ${N} processors?\\.$`),
-    (m) => `该设计首次公开流片，目前由 ${m[1]} 个钱包在 ${m[2]} 个处理器上持有。`,
+    new RegExp(`^First public tape-out of a design held by ${N} wallets? across ${N} processors?${CONC}\\.$`),
+    (m) => `该设计首次公开流片，目前由 ${m[1]} 个钱包在 ${m[2]} 个处理器上持有${concZh(m[3])}。`,
   ],
   [new RegExp(`^Origin design: first public tape-out, duplicated ${N} times? later$`), (m) => `起源设计：首次公开流片，之后出现 ${m[1]} 个相同设计`],
   [
-    new RegExp(`^Taped out before ${N} later circuits? from ${N} wallets? on ${N} processors?\\.$`),
-    (m) => `早于之后来自 ${m[2]} 个钱包在 ${m[3]} 个处理器上的 ${m[1]} 个电路流片。`,
+    new RegExp(`^Taped out before ${N} later circuits? from ${N} wallets? on ${N} processors?${CONC}\\.$`),
+    (m) => `早于之后来自 ${m[2]} 个钱包在 ${m[3]} 个处理器上的 ${m[1]} 个电路流片${concZh(m[4])}。`,
+  ],
+  [new RegExp(`^Known reference design for (.+) \\(C = ${N}\\)$`), (m) => `${m[1]} 的已知参考设计（C = ${m[2]}）`],
+  [
+    new RegExp(`^Matches (.+)'s reference cost \\(Cref = ${N}\\); first public tape-out was circuit #${N} on this processor\\. Held across ${N} circuits? by ${N} wallets?${CONC}\\.$`),
+    (m) => `匹配 ${m[1]} 的参考成本（Cref = ${m[2]}）；首次公开流片为本处理器上的 #${m[3]}。共有 ${m[4]} 个电路、${m[5]} 个钱包持有${concZh(m[6])}。`,
+  ],
+  [
+    new RegExp(`^Matches (.+)'s reference cost \\(Cref = ${N}\\); first public tape-out was ${SHORT} #${N}\\. Held across ${N} circuits? by ${N} wallets?${CONC}\\.$`),
+    (m) => `匹配 ${m[1]} 的参考成本（Cref = ${m[2]}）；首次公开流片为 ${m[3]} #${m[4]}。共有 ${m[5]} 个电路、${m[6]} 个钱包持有${concZh(m[7])}。`,
   ],
   [new RegExp(`^Common template held by ${N} wallets?$`), (m) => `常见模板，共有 ${m[1]} 个钱包持有`],
   [
-    new RegExp(`^Shared across ${N} circuits? on ${N} processors?; first public tape-out was circuit #${N} on this processor\\. Likely a public starter or reference circuit\\.$`),
-    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用；首次公开流片为本处理器上的 #${m[3]}。属于常见的公开起始或示例电路。`,
+    new RegExp(`^Shared across ${N} circuits? on ${N} processors?${CONC}; first public tape-out was circuit #${N} on this processor\\. Likely a public starter or reference circuit\\.$`),
+    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用${concZh(m[3])}；首次公开流片为本处理器上的 #${m[4]}。属于常见的公开起始或示例电路。`,
   ],
   [
-    new RegExp(`^Shared across ${N} circuits? on ${N} processors?; first public tape-out was ${SHORT} #${N}\\. Likely a public starter or reference circuit\\.$`),
-    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用；首次公开流片为 ${m[3]} #${m[4]}。属于常见的公开起始或示例电路。`,
+    new RegExp(`^Shared across ${N} circuits? on ${N} processors?${CONC}; first public tape-out was ${SHORT} #${N}\\. Likely a public starter or reference circuit\\.$`),
+    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用${concZh(m[3])}；首次公开流片为 ${m[4]} #${m[5]}。属于常见的公开起始或示例电路。`,
   ],
   [
-    new RegExp(`^Shared across ${N} circuits? on ${N} processors?; first public tape-out was ${SHORT} #${N}\\.$`),
-    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用；首次公开流片为 ${m[3]} #${m[4]}。`,
+    new RegExp(`^Shared across ${N} circuits? on ${N} processors?${CONC}; first public tape-out was ${SHORT} #${N}\\.$`),
+    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用${concZh(m[3])}；首次公开流片为 ${m[4]} #${m[5]}。`,
   ],
   [new RegExp(`^Duplicate of circuit #${N}, taped out earlier$`), (m) => `与更早流片的电路 #${m[1]} 相同`],
   [
-    new RegExp(`^Origin on this processor is #${N}\\. ${N} other circuits? from ${N} wallets? carry this exact design\\.$`),
-    (m) => `本处理器上的起点是 #${m[1]}。另有 ${m[2]} 个电路（来自 ${m[3]} 个钱包）带有完全相同的设计。`,
+    new RegExp(`^Origin on this processor is #${N}\\. ${N} other circuits? from ${N} wallets? carry this exact design${CONC}\\.$`),
+    (m) => `本处理器上的起点是 #${m[1]}。另有 ${m[2]} 个电路（来自 ${m[3]} 个钱包）带有完全相同的设计${concZh(m[4])}。`,
   ],
   [new RegExp(`^Duplicate of ${SHORT} #${N}, taped out earlier$`), (m) => `与更早流片的 ${m[1]} #${m[2]} 相同`],
   [
-    new RegExp(`^First public tape-out was ${SHORT} #${N}\\. ${N} other circuits? from ${N} wallets? carry this exact design\\.$`),
-    (m) => `首次公开流片是 ${m[1]} #${m[2]}。另有 ${m[3]} 个电路（来自 ${m[4]} 个钱包）带有完全相同的设计。`,
+    new RegExp(`^First public tape-out was ${SHORT} #${N}\\. ${N} other circuits? from ${N} wallets? carry this exact design${CONC}\\.$`),
+    (m) => `首次公开流片是 ${m[1]} #${m[2]}。另有 ${m[3]} 个电路（来自 ${m[4]} 个钱包）带有完全相同的设计${concZh(m[5])}。`,
   ],
   // same logic, different wiring
   [new RegExp(`^(Same function|Same behaviour) as ${N} other circuits? with different wiring$`), (m) => `与 ${m[2]} 个接线不同的电路${m[1] === 'Same function' ? '功能相同' : '行为相同'}`],
@@ -102,17 +119,31 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
     new RegExp(`^Circuit #${N} by ${SHORT} reached C = ${N} at block ${N}\\. Tied designs cannot win the task lead\\.$`),
     (m) => `${m[2]} 的电路 #${m[1]} 在区块 ${m[4]} 达到 C = ${m[3]}。同分设计无法拿到任务领先。`,
   ],
+  [/^Runs at (.+)'s reference cost \(C = ([\d,]+)\)$/, (m) => `以 ${m[1]} 的参考成本运行（C = ${m[2]}）`],
+  [
+    new RegExp(`^Matches (.+)'s published reference baseline \\(Cref = ${N}\\); best revealed cost is C = ${N}\\.$`),
+    (m) => `匹配 ${m[1]} 的已公开参考成本（Cref = ${m[2]}）；当前已公开最低成本为 C = ${m[3]}。`,
+  ],
   [/^Not eligible for PoD mining$/, () => '不能用于 PoD 挖矿'],
   [/^FabX rejects circuits that contain REF\.$/, () => 'FabX 不接受包含 REF 的电路。'],
   // netlists
+  [new RegExp(`^Matches (.+)'s reference design \\(C = ${N}\\)$`), (m) => `匹配 ${m[1]} 的参考设计（C = ${m[2]}）`],
+  [
+    new RegExp(`^Held across ${N} circuits? by ${N} wallets?${CONC}; first public tape-out was ${SHORT} #${N}\\.$`),
+    (m) => `共有 ${m[1]} 个电路、${m[2]} 个钱包持有${concZh(m[3])}；首次公开流片为 ${m[4]} #${m[5]}。`,
+  ],
   [new RegExp(`^Matches a common template held by ${N} wallets?$`), (m) => `匹配常见模板，共有 ${m[1]} 个钱包持有`],
+  [
+    new RegExp(`^Shared across ${N} circuits? on ${N} processors?${CONC}; first public tape-out was ${SHORT} #${N}\\.$`),
+    (m) => `在 ${m[2]} 个处理器上共有 ${m[1]} 个电路复用${concZh(m[3])}；首次公开流片为 ${m[4]} #${m[5]}。`,
+  ],
   [
     new RegExp(`^Already taped out ${N} times?$`),
     (m) => `已经流片过 ${m[1]} 次`,
   ],
   [
-    new RegExp(`^Origin: ${SHORT} #${N}\\. ${N} wallets? hold this design\\. A new tape-out does not inherit the origin's record\\.$`),
-    (m) => `首次公开流片：${m[1]} #${m[2]}。${m[3]} 个钱包持有该设计。重新流片不会继承起点记录。`,
+    new RegExp(`^Origin: ${SHORT} #${N}\\. ${N} wallets? hold this design${CONC}\\. A new tape-out does not inherit the origin's record\\.$`),
+    (m) => `首次公开流片：${m[1]} #${m[2]}。${m[3]} 个钱包持有该设计${concZh(m[4])}。重新流片不会继承起点记录。`,
   ],
   [
     new RegExp(`^First indexed copy: ${SHORT} #${N}\\. ${N} wallets? hold it\\. Anyone can copy a public netlist\\.$`),

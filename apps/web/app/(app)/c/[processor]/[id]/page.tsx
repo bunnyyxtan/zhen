@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { BadgePanel } from '@/components/BadgePanel'
 import { Addr, RecordList, VerdictPage } from '@/components/VerdictPage'
 import { findingText, levelText } from '@/components/VerdictView'
+import { WatchButton } from '@/components/WatchButton'
 import { i18n } from '@/lib/i18n'
 import type { Address } from 'viem'
 import { badgeConfig } from '@/lib/badge-signer'
@@ -78,6 +79,14 @@ export default async function CircuitPage({ params }: { params: Params }) {
       factsTitle={t('This circuit', '这个电路')}
       apiHref={`/api/v1/check?processor=${subject.processor}&id=${subject.id}`}
       lang={lang}
+      action={
+        <WatchButton
+          lang={lang}
+          target={p ? `${subject.id}.2.${p.idx}` : `${subject.processor}#${subject.id}`}
+          label={name}
+          addedAtBlock={typeof d.verdict === 'string' ? undefined : d.verdict.checkedAtBlock}
+        />
+      }
       badge={
         p ? (
           <BadgePanel

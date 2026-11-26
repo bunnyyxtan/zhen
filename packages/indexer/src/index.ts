@@ -29,6 +29,7 @@ export {
   isCommonTemplateStats,
   podDesigns,
   processorFindings,
+  referenceTaskForNetlist,
   resolveFactoryProcessor,
   taskRow,
 } from './verdict.js'
