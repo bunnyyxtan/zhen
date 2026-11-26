@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
-import { check, NotIndexedError } from '@zhen/indexer'
+import { NotIndexedError } from '@zhen/indexer'
 import type { Address } from 'viem'
 import { badgeConfig, currentHolder, deadlineFromNow, freshNonce, rateLimited } from '@/lib/badge-signer'
 import { KIND, LEVEL, circuitSubject, processorSubject, signVerdict } from '@/lib/badge-typed'
 import type { BadgeVerdict } from '@/lib/badge-typed'
 import { indexDb } from '@/lib/index-db'
+import { checkLiveRaw, parseSubjectLive } from '@/lib/live-chain'
 import { HIDDEN_CODES } from '@/lib/public-verdict'
-import { isAddress, parseSubject } from '@/lib/subject'
+import { isAddress } from '@/lib/subject'
 
 export const runtime = 'nodejs'
 
@@ -46,13 +47,13 @@ export async function POST(req: Request): Promise<NextResponse> {
     const v = body[k]
     if (typeof v === 'string' || typeof v === 'number') q.set(k, String(v))
   }
-  const subject = parseSubject(q)
+  const subject = await parseSubjectLive(q)
   if (typeof subject === 'string') return fail(400, subject)
   if (subject.kind === 'netlist') return fail(400, 'Badges cover circuits and processors, not bare netlists')
 
   let verdict
   try {
-    verdict = check(indexDb(), subject)
+    verdict = (await checkLiveRaw(subject)).verdict
   } catch (e) {
     if (e instanceof NotIndexedError) return fail(404, e.message)
     console.error('badge check failed', e)

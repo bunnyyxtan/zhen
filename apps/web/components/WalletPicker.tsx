@@ -75,6 +75,8 @@ function OkxMark() {
 
 interface WalletPickerProps {
   lang: Lang
+  /** 'badge' records an on-chain badge; 'audit' reads the wallet address to open its /a/<address> portfolio. */
+  mode?: 'badge' | 'audit'
   /** The registry's fee in OKB, "0" while badges are free; undefined when it could not be read. */
   fee?: string
   open: boolean
@@ -83,7 +85,7 @@ interface WalletPickerProps {
 }
 
 /** The wallet chooser: a modal dialog listing every wallet the browser offers, with the steps a badge takes. */
-export function WalletPicker({ lang, fee, open, onClose, onPick }: WalletPickerProps) {
+export function WalletPicker({ lang, mode = 'badge', fee, open, onClose, onPick }: WalletPickerProps) {
   const t = pick(lang)
   const ref = useRef<HTMLDialogElement>(null)
   const wallets = useWallets(open)
@@ -115,8 +117,15 @@ export function WalletPicker({ lang, fee, open, onClose, onPick }: WalletPickerP
       <div className="wp__sheet">
         <header className="wp__head">
           <div>
-            <h2 id="wp-h">{t('Choose a wallet', '选择钱包')}</h2>
-            <p>{t('Use the wallet that holds this circuit, or that deployed this processor.', '请使用持有这个电路、或部署这个处理器的钱包。')}</p>
+            <h2 id="wp-h">{mode === 'audit' ? t('Choose a wallet to check', '选择要检查的钱包') : t('Choose a wallet', '选择钱包')}</h2>
+            <p>
+              {mode === 'audit'
+                ? t(
+                    'Read-only: Zhen reads your public address and opens the circuits you hold and processors you deployed.',
+                    '只读查询：Zhen 读取你的公开地址，打开你持有的电路和部署的处理器，不会发送交易。',
+                  )
+                : t('Use the wallet that holds this circuit, or that deployed this processor.', '请使用持有这个电路、或部署这个处理器的钱包。')}
+            </p>
           </div>
           <button type="button" className="wp__close" onClick={onClose} aria-label={t('Close', '关闭')}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -167,22 +176,37 @@ export function WalletPicker({ lang, fee, open, onClose, onPick }: WalletPickerP
         {wallets.length === 0 ? <p className="wp__none">{t('No wallet found in this browser.', '这个浏览器中没有找到钱包。')}</p> : null}
 
         <ol className="wp__steps" aria-label={t('What happens next', '接下来')}>
-          <li>
-            <b>1</b>
-            {t('Connect and switch to X Layer', '连接并切换到 X Layer')}
-          </li>
-          <li>
-            <b>2</b>
-            {t('Zhen signs today’s check', 'Zhen 签名今天的检查')}
-          </li>
-          <li>
-            <b>3</b>
-            {fee === '0'
-              ? t('You confirm, paying only gas', '你确认交易，只需支付 gas')
-              : fee
-                ? t(`You confirm ${fee} OKB plus gas`, `你确认 ${fee} OKB 加 gas`)
-                : t('You confirm in your wallet', '你在钱包中确认')}
-          </li>
+          {mode === 'audit' ? (
+            <>
+              <li>
+                <b>1</b>
+                {t('Connect OKX Wallet or browser wallet', '连接 OKX Wallet 或浏览器钱包')}
+              </li>
+              <li>
+                <b>2</b>
+                {t('Inspect verdicts and free launch badge eligibility', '查看检查结果与上线期免费徽章资格')}
+              </li>
+            </>
+          ) : (
+            <>
+              <li>
+                <b>1</b>
+                {t('Connect and switch to X Layer', '连接并切换到 X Layer')}
+              </li>
+              <li>
+                <b>2</b>
+                {t('Zhen signs today’s check', 'Zhen 签名今天的检查')}
+              </li>
+              <li>
+                <b>3</b>
+                {fee === '0'
+                  ? t('You confirm, paying only gas', '你确认交易，只需支付 gas')
+                  : fee
+                    ? t(`You confirm ${fee} OKB plus gas`, `你确认 ${fee} OKB 加 gas`)
+                    : t('You confirm in your wallet', '你在钱包中确认')}
+              </li>
+            </>
+          )}
         </ol>
       </div>
     </dialog>

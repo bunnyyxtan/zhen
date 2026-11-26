@@ -3,9 +3,20 @@
 
 import type { DatabaseSync } from 'node:sqlite'
 import { keccak_256 } from '@noble/hashes/sha3.js'
-import { bytesToHex } from '@zhen/core'
+import {
+  IllFormedNetlistError,
+  bytesToHex,
+  decodeNetlist,
+  functionalFingerprint,
+  linkCircuit,
+  loadCircuit,
+  netlistId,
+  normalizeName,
+} from '@zhen/core'
+import type { Circuit, CircuitCache, StoredCircuit } from '@zhen/core'
 import { getMeta } from './db.js'
 import { POD_PROCESSOR } from './tapeout.js'
+import type { TapeOutReader } from './tapeout.js'
 
 export type Severity = 'info' | 'caution' | 'danger'
 export type Level = 'clear' | 'caution' | 'danger'
@@ -349,12 +360,15 @@ function canonical(value: unknown): string {
   return JSON.stringify(value)
 }
 
-function finish(db: DatabaseSync, subject: Subject, findings: Finding[]): Verdict {
-  const checkedAtBlock = Number(getMeta(db, 'last_sync_block') ?? 0)
+function finishAtBlock(subject: Subject, findings: Finding[], checkedAtBlock: number): Verdict {
   const worst = Math.max(0, ...findings.map((f) => severityRank[f.severity]))
   const level: Level = worst === 2 ? 'danger' : worst === 1 ? 'caution' : 'clear'
   const signed = { v: 1, subject, level, checkedAtBlock, findings: findings.map((f) => ({ code: f.code, severity: f.severity, data: f.data })) }
   return { subject, level, checkedAtBlock, findings, verdictHash: bytesToHex(keccak_256(new TextEncoder().encode(canonical(signed)))) }
+}
+
+function finish(db: DatabaseSync, subject: Subject, findings: Finding[]): Verdict {
+  return finishAtBlock(subject, findings, Number(getMeta(db, 'last_sync_block') ?? 0))
 }
 
 export function checkCircuit(db: DatabaseSync, processor: string, id: number): Verdict {
@@ -439,4 +453,270 @@ export function check(db: DatabaseSync, subject: Subject): Verdict {
   if (subject.kind === 'circuit') return checkCircuit(db, subject.processor, subject.id)
   if (subject.kind === 'processor') return checkProcessor(db, subject.address)
   return checkNetlist(db, subject)
+}
+
+// ---------------------------------------------------------------- live fallback
+
+export interface LiveProcessorFacts {
+  readonly address: string
+  readonly idx: number
+  readonly name: string | null
+  readonly creator: string | null
+  readonly createdBlock: number | null
+  readonly circuits: number
+}
+
+export interface LiveCircuitFacts {
+  readonly processor: LiveProcessorFacts
+  readonly id: number
+  readonly netlistId: string
+  readonly bytes: Uint8Array
+  readonly nIn: number
+  readonly nOut: number
+  readonly nState: number
+  readonly gateCount: number
+  readonly owner: string | null
+  readonly hasRef: boolean
+  readonly fpKind: string | null
+  readonly fpHash: string | null
+}
+
+export interface LiveCheckResult {
+  readonly verdict: Verdict
+  readonly live: boolean
+  readonly processor?: LiveProcessorFacts
+  readonly circuit?: LiveCircuitFacts
+}
+
+/**
+ * Look up a processor in SQLite first (refreshing its live nextId), or scan new ProcessorFactory entries beyond
+ * the snapshot up to `maxGap`. Returns undefined if the address is not a TapeOut processor (e.g. an EOA).
+ */
+export async function resolveFactoryProcessor(
+  db: DatabaseSync,
+  reader: TapeOutReader,
+  target: { address: string } | { idx: number },
+  maxGap = 200,
+): Promise<LiveProcessorFacts | undefined> {
+  const row = (
+    'address' in target
+      ? db.prepare('SELECT address, idx, name, creator, created_block FROM processors WHERE address = ?').get(target.address.toLowerCase())
+      : db.prepare('SELECT address, idx, name, creator, created_block FROM processors WHERE idx = ?').get(target.idx)
+  ) as { address: string; idx: number; name: string | null; creator: string | null; created_block: number | null } | undefined
+
+  if (row) {
+    const [nextId] = await reader.nextIds([row.address])
+    return {
+      address: row.address,
+      idx: row.idx,
+      name: row.name,
+      creator: row.creator,
+      createdBlock: row.created_block,
+      circuits: Math.max(0, (nextId ?? 1) - 1),
+    }
+  }
+
+  const count = await reader.processorCount()
+  const known = Number((db.prepare('SELECT COALESCE(MAX(idx) + 1, 0) AS n FROM processors').get() as { n: number }).n)
+
+  if ('idx' in target) {
+    if (target.idx < 0 || target.idx >= count) return undefined
+    const [addrRaw] = await reader.processorsAt([target.idx])
+    if (!addrRaw) return undefined
+    const address = addrRaw.toLowerCase()
+    const [[name], [nextId]] = await Promise.all([reader.names([address]), reader.nextIds([address])])
+    return { address, idx: target.idx, name: name ?? null, creator: null, createdBlock: null, circuits: Math.max(0, (nextId ?? 1) - 1) }
+  }
+
+  const want = target.address.toLowerCase()
+  const end = Math.min(count, known + maxGap)
+  for (let start = known; start < end; start += 50) {
+    const idxs = Array.from({ length: Math.min(50, end - start) }, (_, k) => start + k)
+    const addrs = (await reader.processorsAt(idxs)).map((a) => a.toLowerCase())
+    const hit = addrs.indexOf(want)
+    if (hit !== -1) {
+      const idx = idxs[hit]!
+      const [[name], [nextId]] = await Promise.all([reader.names([want]), reader.nextIds([want])])
+      return { address: want, idx, name: name ?? null, creator: null, createdBlock: null, circuits: Math.max(0, (nextId ?? 1) - 1) }
+    }
+  }
+  return undefined
+}
+
+async function fingerprintLive(
+  db: DatabaseSync,
+  reader: TapeOutReader,
+  bytes: Uint8Array,
+  nIn: number,
+  nOut: number,
+): Promise<{ hasRef: boolean; fpKind: string | null; fpHash: string | null }> {
+  let hasRef = false
+  try {
+    const raw = decodeNetlist(bytes, nIn)
+    hasRef = raw.some((e) => e.op === 'ref')
+    let circuit: Circuit
+    if (!hasRef) {
+      circuit = linkCircuit(bytes, nIn, nOut)
+    } else {
+      const q = db.prepare(
+        `SELECT n.bytes, n.n_in, n.n_out FROM circuits c JOIN netlists n ON n.netlist_id = c.netlist_id
+         WHERE c.processor = ? AND c.id = ?`,
+      )
+      const source = async (cpu: string, id: bigint): Promise<StoredCircuit | undefined> => {
+        const row = q.get(cpu.toLowerCase(), Number(id)) as { bytes: Uint8Array; n_in: number; n_out: number } | undefined
+        return row ? { netlist: row.bytes, nIn: row.n_in, nOut: row.n_out } : reader.source(cpu, id)
+      }
+      const cache: CircuitCache = new Map()
+      const targets = new Map<string, Circuit | undefined>()
+      for (const e of raw) {
+        if (e.op === 'ref') {
+          if (targets.size >= 16) throw new IllFormedNetlistError('too many REF targets for live check')
+          const key = `${e.cpu}:${e.id}`
+          if (!targets.has(key)) targets.set(key, await loadCircuit(source, e.cpu, e.id, cache))
+        }
+      }
+      circuit = linkCircuit(bytes, nIn, nOut, (cpu, id) => targets.get(`${cpu}:${id}`))
+    }
+    const fp = functionalFingerprint(circuit)
+    return { hasRef, fpKind: fp.kind, fpHash: fp.kind === 'too-large' ? null : fp.hash }
+  } catch (e) {
+    if (e instanceof IllFormedNetlistError) return { hasRef, fpKind: 'ill-formed', fpHash: null }
+    throw e
+  }
+}
+
+/**
+ * Check against the SQLite snapshot first, falling back to live X Layer RPC when the subject is newer than
+ * `last_sync_block`. Live netlist bytes are evaluated in memory and compared against the full indexed history.
+ */
+export async function checkLive(db: DatabaseSync, reader: TapeOutReader, subject: Subject): Promise<LiveCheckResult> {
+  if (subject.kind === 'netlist') return { verdict: checkNetlist(db, subject), live: false }
+
+  if (subject.kind === 'processor') {
+    try {
+      return { verdict: checkProcessor(db, subject.address), live: false }
+    } catch (e) {
+      if (!(e instanceof NotIndexedError)) throw e
+    }
+    const proc = await resolveFactoryProcessor(db, reader, { address: subject.address })
+    if (!proc) throw new NotIndexedError(`processor ${subject.address.toLowerCase()} is not indexed`)
+    const pInfo: ProcessorInfo = {
+      address: proc.address,
+      idx: proc.idx,
+      name: proc.name,
+      name_norm: proc.name ? normalizeName(proc.name) : null,
+      next_id: proc.circuits + 1,
+      creator: proc.creator,
+    }
+    const same = pInfo.name_norm
+      ? (db
+          .prepare('SELECT address, idx, name, name_norm, next_id, creator FROM processors WHERE name_norm = ? AND address <> ? ORDER BY idx')
+          .all(pInfo.name_norm, pInfo.address) as unknown as ProcessorInfo[])
+      : []
+    const findings = nameFindings(pInfo, same)
+    if (proc.circuits === 0) {
+      findings.push({ code: 'NO_CIRCUITS', severity: 'info', title: 'No circuits taped out yet', detail: 'Nothing on this processor has been built.', data: {} })
+    }
+    return { verdict: finishAtBlock({ kind: 'processor', address: proc.address }, findings, reader.block), live: true, processor: proc }
+  }
+
+  try {
+    return { verdict: checkCircuit(db, subject.processor, subject.id), live: false }
+  } catch (e) {
+    if (!(e instanceof NotIndexedError)) throw e
+  }
+
+  const p = subject.processor.toLowerCase()
+  const existing = db.prepare('SELECT missing FROM circuits WHERE processor = ? AND id = ?').get(p, subject.id) as { missing: string | null } | undefined
+  if (existing?.missing) throw new NotIndexedError(`circuit ${p}#${subject.id} does not exist (${existing.missing})`)
+
+  const proc = await resolveFactoryProcessor(db, reader, { address: p })
+  if (!proc) throw new NotIndexedError(`processor ${p} is not indexed`)
+
+  const [c] = await reader.circuits(proc.address, [subject.id])
+  if (!c || 'missing' in c) throw new NotIndexedError(`circuit ${proc.address}#${subject.id} does not exist (${c ? c.missing : 'missing'})`)
+
+  const nid = netlistId(c.netlist, c.nIn, c.nOut)
+  const stored = db.prepare('SELECT fp_hash, fp_kind, has_ref FROM netlists WHERE netlist_id = ?').get(nid) as
+    | { fp_hash: string | null; fp_kind: string | null; has_ref: number }
+    | undefined
+  const fp = stored
+    ? { hasRef: stored.has_ref === 1, fpKind: stored.fp_kind, fpHash: stored.fp_hash }
+    : await fingerprintLive(db, reader, c.netlist, c.nIn, c.nOut)
+
+  const others = holdersOf(db, nid).filter((h) => !(h.processor === proc.address && h.id === subject.id))
+  const earlierHere = others.filter((h) => h.processor === proc.address && h.id < subject.id)
+  const findings: Finding[] = []
+  if (earlierHere.length > 0) {
+    const first = earlierHere[0]!
+    const data = summary(others)
+    findings.push({
+      code: 'COPY_OF_EARLIER',
+      severity: 'danger',
+      title: `Copy of circuit #${first.id}, taped out earlier`,
+      detail: `#${first.id} on this processor has the exact same netlist. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry it.`,
+      data: { ...data, firstId: first.id },
+    })
+  } else if (others.length > 0) {
+    const data = summary(others)
+    findings.push({
+      code: 'ALREADY_TAPED_OUT',
+      severity: 'danger',
+      title: `Already taped out ${plural(others.length, 'time')}`,
+      detail: `First indexed copy: ${short(others[0]!.processor)} #${others[0]!.id}. ${plural(data.wallets as number, 'wallet')} hold it. Anyone can copy a public netlist.`,
+      data,
+    })
+  } else {
+    findings.push({
+      code: 'UNIQUE_NETLIST',
+      severity: 'info',
+      title: 'No public copy on X Layer yet',
+      detail: `No other taped-out circuit has these bytes at this block. ${SEALED_NOTE}`,
+      data: {},
+    })
+  }
+
+  if (proc.address === POD_PROCESSOR && fp.hasRef) {
+    findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'danger', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
+  } else {
+    const twin = twinFinding(db, nid, fp.fpHash, fp.fpKind)
+    if (twin) findings.push(twin)
+  }
+
+  const procCount = Math.max(proc.circuits, subject.id)
+  const pInfo: ProcessorInfo = {
+    address: proc.address,
+    idx: proc.idx,
+    name: proc.name,
+    name_norm: proc.name ? normalizeName(proc.name) : null,
+    next_id: procCount + 1,
+    creator: proc.creator,
+  }
+  const same = pInfo.name_norm
+    ? (db
+        .prepare('SELECT address, idx, name, name_norm, next_id, creator FROM processors WHERE name_norm = ? AND address <> ? ORDER BY idx')
+        .all(pInfo.name_norm, pInfo.address) as unknown as ProcessorInfo[])
+    : []
+  findings.push(...nameFindings(pInfo, same))
+
+  const liveProc: LiveProcessorFacts = { ...proc, circuits: procCount }
+  return {
+    verdict: finishAtBlock({ kind: 'circuit', processor: proc.address, id: subject.id }, findings, reader.block),
+    live: true,
+    processor: liveProc,
+    circuit: {
+      processor: liveProc,
+      id: subject.id,
+      netlistId: nid,
+      bytes: c.netlist,
+      nIn: c.nIn,
+      nOut: c.nOut,
+      nState: c.nState,
+      gateCount: c.gateCount,
+      owner: c.owner,
+      hasRef: fp.hasRef,
+      fpKind: fp.fpKind,
+      fpHash: fp.fpHash,
+    },
+  }
 }

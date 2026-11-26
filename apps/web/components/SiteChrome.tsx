@@ -23,8 +23,9 @@ export function Logo({ href }: { href: string }) {
 
 const LINKS = [
   ['/#cases', 'Cases', '案例'],
-  ['/#checks', 'How it works', '原理'],
-  ['/#api', 'API', 'API'],
+  ['/docs', 'Docs', '文档'],
+  ['/security', 'Security', '风控'],
+  ['/status', 'Status', '状态'],
 ] as const
 
 export async function Nav() {
@@ -70,7 +71,26 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
       ['/app', ['Open the app', '打开应用']],
       ['/check', ['Check a circuit', '检查电路']],
       ['/processors', ['Processors', '处理器']],
-      ['/#api', ['API', 'API']],
+      ['/pod', ['PoD tasks', 'PoD 任务']],
+    ],
+  },
+  {
+    title: ['Docs', '开发文档'],
+    links: [
+      ['/docs', ['Overview', '文档总览']],
+      ['/docs/checks', ['Finding codes', '结果代码']],
+      ['/docs/api', ['HTTP API', 'HTTP 接口']],
+      ['/docs/badges', ['On-chain badges', '链上徽章']],
+    ],
+  },
+  {
+    title: ['Trust & Legal', '风控与条款'],
+    links: [
+      ['/security', ['Security', '合约与风控']],
+      ['/status', ['Live status', '运行状态']],
+      ['/terms', ['Terms of use', '使用条款']],
+      ['/privacy', ['Privacy policy', '隐私说明']],
+      ['/legal', ['Legal & licenses', '法律与开源']],
     ],
   },
   {
@@ -78,10 +98,9 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
     links: [
       ['https://www.okx.com/web3/explorer/xlayer/address/0x1f09daefa827f02cbb40967cc91b259763760761', ['TapeOut factory', 'TapeOut 工厂合约'], true],
       ['https://fabx.tech', ['FabX PoD', 'FabX PoD'], true],
+      ['https://web3.okx.com/xlayer/build-x-series', ['TapeOut Accelerate', 'TapeOut Accelerate'], true],
     ],
   },
-  { title: ['Help', '帮助'], links: [['/#questions', ['Questions', '常见问题']]] },
-  { title: ['Event', '活动'], links: [['https://web3.okx.com/xlayer/build-x-series', ['TapeOut Accelerate', 'TapeOut Accelerate'], true]] },
 ]
 
 /** Site footer. The landing page adds the closing call to action above the links; app pages show the links only. */

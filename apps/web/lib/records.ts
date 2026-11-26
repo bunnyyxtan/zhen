@@ -1,5 +1,43 @@
 import 'server-only'
+import { decodeNetlist, designCost, linkCircuit } from '@zhen/core'
+import { check } from '@zhen/indexer'
+import type { Verdict } from '@zhen/indexer'
 import { indexDb } from './index-db'
+import { HIDDEN_CODES, publicVerdict } from './public-verdict'
+
+export interface NetlistMetrics {
+  readonly nIn: number
+  readonly nOut: number
+  readonly nand: number
+  readonly latch: number
+  readonly refs: number
+  readonly depth: number | null
+  readonly cost: number | null
+}
+
+/** Decode stored TAP-02 bytes from the snapshot to show gate breakdown, depth and PoD cost (zero RPC). */
+export function netlistMetrics(netlistId: string): NetlistMetrics | undefined {
+  const row = indexDb()
+    .prepare('SELECT bytes, n_in AS nIn, n_out AS nOut, has_ref AS hasRef FROM netlists WHERE netlist_id = ?')
+    .get(netlistId) as { bytes: Uint8Array; nIn: number; nOut: number; hasRef: number } | undefined
+  if (!row) return undefined
+  try {
+    const raw = decodeNetlist(row.bytes, row.nIn)
+    let nand = 0
+    let latch = 0
+    let refs = 0
+    for (const e of raw) {
+      if (e.op === 'nand') nand += 1
+      else if (e.op === 'latch') latch += 1
+      else refs += 1
+    }
+    if (row.hasRef || refs > 0) return { nIn: row.nIn, nOut: row.nOut, nand, latch, refs, depth: null, cost: null }
+    const dc = designCost(linkCircuit(row.bytes, row.nIn, row.nOut))
+    return { nIn: row.nIn, nOut: row.nOut, nand, latch, refs, depth: dc?.depth ?? null, cost: dc?.cost ?? null }
+  } catch {
+    return undefined
+  }
+}
 
 export interface ProcessorInfo {
   readonly address: string
@@ -112,6 +150,50 @@ export function heldCircuits(address: string, page: number): CircuitRow[] {
     .all(address, PAGE_SIZE, (page - 1) * PAGE_SIZE) as unknown as CircuitRow[]
 }
 
+export interface EnrichedCircuitRow extends CircuitRow {
+  readonly level: Verdict['level']
+  readonly canBadge: boolean
+}
+
+/** Held circuits enriched with their public verdict level and badge eligibility. */
+export function heldCircuitsEnriched(address: string, page: number): EnrichedCircuitRow[] {
+  const db = indexDb()
+  return heldCircuits(address, page).map((r) => {
+    try {
+      const full = check(db, { kind: 'circuit', processor: r.processor, id: r.id })
+      const pub = publicVerdict(full)
+      const canBadge = full.level !== 'danger' && !full.findings.some((f) => HIDDEN_CODES.has(f.code))
+      return { ...r, level: pub.level, canBadge }
+    } catch {
+      return { ...r, level: 'caution', canBadge: false }
+    }
+  })
+}
+
+export interface EnrichedDeployedRow {
+  readonly address: string
+  readonly idx: number
+  readonly name: string | null
+  readonly circuits: number
+  readonly level: Verdict['level']
+  readonly canBadge: boolean
+}
+
+/** Processors an address deployed, enriched with verdict level and badge eligibility. */
+export function deployedProcessorsEnriched(address: string): EnrichedDeployedRow[] {
+  const db = indexDb()
+  return deployedProcessors(address).map((p) => {
+    try {
+      const full = check(db, { kind: 'processor', address: p.address })
+      const pub = publicVerdict(full)
+      const canBadge = full.level !== 'danger' && !full.findings.some((f) => HIDDEN_CODES.has(f.code))
+      return { ...p, level: pub.level, canBadge }
+    } catch {
+      return { ...p, level: 'caution', canBadge: false }
+    }
+  })
+}
+
 /** Processors an address deployed. */
 export function deployedProcessors(address: string): { address: string; idx: number; name: string | null; circuits: number }[] {
   return indexDb()
@@ -123,4 +205,40 @@ export function deployedProcessors(address: string): { address: string; idx: num
 export function pageParam(raw: string | string[] | undefined): number {
   const n = Number(Array.isArray(raw) ? raw[0] : raw)
   return Number.isInteger(n) && n >= 1 && n <= 100_000 ? n : 1
+}
+
+/** Non-degenerate FabX PoD task a circuit was mined for, if any. */
+export function circuitPodTask(processor: string, id: number): { id: number; code: string } | undefined {
+  const row = indexDb()
+    .prepare(
+      `SELECT t.id, t.name FROM pod_circuits pc JOIN pod_tasks t ON t.id = pc.task_id
+       WHERE pc.processor = ? AND pc.circuit_id = ? AND t.degenerate = 0`,
+    )
+    .get(processor, id) as { id: number; name: string | null } | undefined
+  if (!row) return undefined
+  return { id: row.id, code: row.name?.split(' ')[0] ?? `Task ${row.id}` }
+}
+
+/** First circuit id carrying the same netlist on this processor, when earlier than `id`. */
+export function earlierCopyId(processor: string, id: number, netlistId: string): number | undefined {
+  const row = indexDb()
+    .prepare('SELECT MIN(id) AS firstId FROM circuits WHERE processor = ? AND netlist_id = ? AND id < ?')
+    .get(processor, netlistId, id) as { firstId: number | null } | undefined
+  return row?.firstId ?? undefined
+}
+
+/** Circuits with different netlist bytes that share the same behaviour fingerprint. */
+export function twinCircuits(netlistId: string, fpHash?: string | null, limit = 50): CircuitRow[] {
+  const db = indexDb()
+  const fp =
+    fpHash ??
+    (db.prepare('SELECT fp_hash FROM netlists WHERE netlist_id = ?').get(netlistId) as { fp_hash: string | null } | undefined)?.fp_hash ??
+    null
+  if (!fp) return []
+  return db
+    .prepare(
+      `${ROW} JOIN netlists n ON n.netlist_id = c.netlist_id
+       WHERE n.fp_hash = ? AND n.netlist_id <> ? AND c.missing IS NULL ORDER BY p.idx, c.id LIMIT ?`,
+    )
+    .all(fp, netlistId, limit) as unknown as CircuitRow[]
 }

@@ -16,13 +16,23 @@ export interface CaseRow {
 
 const SHORT_LEVEL: Record<Verdict['level'], readonly [string, string]> = { danger: ['Issues', '有问题'], caution: ['Look closer', '值得细看'], clear: ['No issues', '没有问题'] }
 
+type Filter = 'all' | Verdict['level']
+
 /** The app frame: real cases from the index on the left, the open verdict on the right. */
 export function CaseBrowser({ rows, lang }: { rows: readonly CaseRow[]; lang: Lang }) {
   const t = pick(lang)
-  const [open, setOpen] = useState(0)
-  const current = rows[open]!
+  const [filter, setFilter] = useState<Filter>('all')
+  const [openQuery, setOpenQuery] = useState<string>(rows[0]!.query)
   const counts = { danger: 0, caution: 0, clear: 0 }
   for (const r of rows) counts[r.verdict.level] += 1
+  const visible = filter === 'all' ? rows : rows.filter((r) => r.verdict.level === filter)
+  const current = visible.find((r) => r.query === openQuery) ?? visible[0]!
+
+  const pickFilter = (next: Filter): void => {
+    setFilter(next)
+    const list = next === 'all' ? rows : rows.filter((r) => r.verdict.level === next)
+    if (list.length > 0 && !list.some((r) => r.query === openQuery)) setOpenQuery(list[0]!.query)
+  }
 
   return (
     <div className="ui ui-zhen app fill" data-visual="">
@@ -39,26 +49,44 @@ export function CaseBrowser({ rows, lang }: { rows: readonly CaseRow[]; lang: La
             </span>
           </div>
           <div className="ui-win__body">
-            <nav className="ui-win__side" aria-hidden="true">
-              <span className="ui-win__nav is-on">{t('All', '全部')}<em>{rows.length}</em></span>
-              <span className="ui-win__nav">{t('Issues', '有问题')}<em>{counts.danger}</em></span>
-              <span className="ui-win__nav">{t('Closer look', '值得细看')}<em>{counts.caution}</em></span>
-              <span className="ui-win__nav">{t('No issues', '没有问题')}<em>{counts.clear}</em></span>
+            <nav className="ui-win__side" aria-label={t('Filter cases', '筛选案例')}>
+              {(
+                [
+                  ['all', t('All', '全部'), rows.length],
+                  ['danger', t('Issues', '有问题'), counts.danger],
+                  ['caution', t('Closer look', '值得细看'), counts.caution],
+                  ['clear', t('No issues', '没有问题'), counts.clear],
+                ] as const
+              ).map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`ui-win__nav${filter === key ? ' is-on' : ''}`}
+                  aria-pressed={filter === key}
+                  onClick={() => pickFilter(key)}
+                >
+                  {label}
+                  <em>{count}</em>
+                </button>
+              ))}
             </nav>
             <div className="ui-win__main">
               <ul className="cb__rows" role="listbox" aria-label={t('Real cases from the index', '索引中的真实案例')}>
-                {rows.map((r, i) => (
-                  <li key={r.query} role="option" aria-selected={i === open}>
-                    <button type="button" className="cb__row" data-on={i === open || undefined} onClick={() => setOpen(i)}>
-                      <span className="cb__name">{r.name}</span>
-                      <span className="cb__q">{r.kind === 'Processor' ? t('Processor', '处理器') : t('Circuit', '电路')} · {r.query.startsWith('0x') ? `${r.query.slice(0, 6)}…${r.query.slice(-4)}` : r.query}</span>
-                      <span className="cb__st" data-level={r.verdict.level} title={levelText(r.verdict.level, lang)}>
-                        <Heat level={r.verdict.level} />
-                        {t(...SHORT_LEVEL[r.verdict.level])}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                {visible.map((r) => {
+                  const selected = r.query === current.query
+                  return (
+                    <li key={r.query} role="option" aria-selected={selected}>
+                      <button type="button" className="cb__row" data-on={selected || undefined} onClick={() => setOpenQuery(r.query)}>
+                        <span className="cb__name">{r.name}</span>
+                        <span className="cb__q">{r.kind === 'Processor' ? t('Processor', '处理器') : t('Circuit', '电路')} · {r.query.startsWith('0x') ? `${r.query.slice(0, 6)}…${r.query.slice(-4)}` : r.query}</span>
+                        <span className="cb__st" data-level={r.verdict.level} title={levelText(r.verdict.level, lang)}>
+                          <Heat level={r.verdict.level} />
+                          {t(...SHORT_LEVEL[r.verdict.level])}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           </div>
@@ -69,9 +97,9 @@ export function CaseBrowser({ rows, lang }: { rows: readonly CaseRow[]; lang: La
           <label className="sr-only" htmlFor="case-pick">
             {t('Real case', '真实案例')}
           </label>
-          <select id="case-pick" className="cb__pick" value={open} onChange={(e) => setOpen(Number(e.target.value))}>
-            {rows.map((r, i) => (
-              <option key={r.query} value={i}>
+          <select id="case-pick" className="cb__pick" value={current.query} onChange={(e) => setOpenQuery(e.target.value)}>
+            {visible.map((r) => (
+              <option key={r.query} value={r.query}>
                 {r.name} · {t(...SHORT_LEVEL[r.verdict.level])}
               </option>
             ))}

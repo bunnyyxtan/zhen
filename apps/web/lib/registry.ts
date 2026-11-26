@@ -23,6 +23,11 @@ const client = createPublicClient({
 
 // ponytail: per-instance cache; a fresh badge shows within a minute on a warm instance, at once on a cold one.
 const cache = new Map<string, { at: number; value: BadgeView | null | undefined }>()
+const seen = new Map<Hex, BadgeView>()
+
+export function seenBadges(): Map<Hex, BadgeView> {
+  return new Map(seen)
+}
 
 /**
  * The subject's badge on ZhenRegistry: null when there is none. undefined when X Layer could not be read in time,
@@ -48,11 +53,22 @@ export async function readBadge(subject: Hex): Promise<BadgeView | null | undefi
             active: await client.readContract({ address, abi: REGISTRY_ABI, functionName: 'isVerified', args: [subject] }),
           }
     cache.set(subject, { at: Date.now(), value })
+    if (value) {
+      if (seen.size > 100) seen.clear()
+      seen.set(subject.toLowerCase() as Hex, value)
+    }
     return value
   } catch {
     cache.set(subject, { at: Date.now(), value: undefined })
     return undefined
   }
+}
+
+/** Read up to 50 subjects concurrently from cache or X Layer, returning a Map keyed by lowercase subject hash. */
+export async function readBadgesMap(subjects: readonly Hex[]): Promise<Map<Hex, BadgeView | null | undefined>> {
+  const list = subjects.slice(0, 50)
+  const entries = await Promise.all(list.map(async (s) => [s.toLowerCase() as Hex, await readBadge(s)] as const))
+  return new Map(entries)
 }
 
 let feeHit: { at: number; value: string | undefined } | undefined

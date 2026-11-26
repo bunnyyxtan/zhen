@@ -8,7 +8,8 @@ import { i18n } from '@/lib/i18n'
 import type { Address } from 'viem'
 import { badgeConfig } from '@/lib/badge-signer'
 import { processorSubject } from '@/lib/badge-typed'
-import { badgeable, pathFor, verdictOrReason } from '@/lib/public-verdict'
+import { verdictOrReasonLive } from '@/lib/live-chain'
+import { HIDDEN_CODES, badgeable, pathFor } from '@/lib/public-verdict'
 import { readBadge, readFee } from '@/lib/registry'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { PAGE_SIZE, pageParam, processorCircuits, processorInfo } from '@/lib/records'
@@ -20,18 +21,19 @@ export const dynamic = 'force-dynamic'
 type Params = Promise<{ processor: string }>
 type Search = Promise<Record<string, string | string[] | undefined>>
 
-const load = cache((processor: string) => {
+const load = cache(async (processor: string) => {
   const subject = parseSubject(new URLSearchParams({ processor }))
   if (typeof subject === 'string' || subject.kind !== 'processor') return undefined
-  return { subject, p: processorInfo(subject.address), verdict: verdictOrReason(subject) }
+  const res = await verdictOrReasonLive(subject)
+  return { subject, p: processorInfo(subject.address), liveProc: res.processor, verdict: res.verdict }
 })
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { processor } = await params
   const { lang, t } = await i18n()
-  const d = load(processor)
+  const d = await load(processor)
   if (!d) return {}
-  const title = d.p?.name || t('Processor', '处理器')
+  const title = (d.p ?? d.liveProc)?.name || t('Processor', '处理器')
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
   return pageMeta(`${title}${t(' processor', ' 处理器')}${t(': ', '：')}${levelText(d.verdict.level, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
 }
@@ -39,15 +41,18 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function ProcessorPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { processor } = await params
   const { lang, t, l } = await i18n()
-  const d = load(processor)
+  const d = await load(processor)
   if (!d) notFound()
   const base = pathFor(d.subject)
   if (`/processors/${processor}` !== base) permanentRedirect(l(base))
-  const { subject, p } = d
+  const { subject } = d
+  const p = d.p ?? d.liveProc
   // Not a processor: show what the address holds and deployed instead.
   if (!p) redirect(l(`/a/${subject.address}`))
   const page = pageParam((await searchParams).page)
-  const rows = p ? processorCircuits(subject.address, page) : []
+  const rows = d.p ? processorCircuits(subject.address, page) : []
+  const canRecordLive =
+    typeof d.verdict !== 'string' && d.verdict.level !== 'danger' && !d.verdict.findings.some((f) => HIDDEN_CODES.has(f.code))
   // Both read X Layer; neither waits for the other.
   const [badge, fee] = await Promise.all([readBadge(processorSubject(subject.address as Address)), readFee()])
 
@@ -64,7 +69,7 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
         <BadgePanel
           lang={lang}
           badge={badge}
-          canRecord={badgeConfig() !== null && badgeable(subject)}
+          canRecord={badgeConfig() !== null && (badgeable(subject) || canRecordLive)}
           request={{ processor: subject.address }}
           kind="processor"
           explorer={XLAYER_EXPLORER}

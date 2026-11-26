@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { functionalFingerprint, hexToBytes, linkCircuit, netlistId } from '@zhen/core'
-import { check, JsonRpc, openDb, POD_PROCESSOR, sync, TapeOutReader } from '../src/index.js'
+import { check, checkLive, JsonRpc, NotIndexedError, openDb, POD_PROCESSOR, sync, TapeOutReader } from '../src/index.js'
 import type { Verdict } from '../src/index.js'
 import { MockChain } from './mock-chain.js'
 
@@ -150,5 +150,84 @@ describe('verdictHash', () => {
     expect(check(db, { kind: 'circuit', processor: POD_PROCESSOR, id: 1 }).verdictHash).toBe(a.verdictHash)
     expect(check(db, { kind: 'circuit', processor: POD_PROCESSOR, id: 2 }).verdictHash).not.toBe(a.verdictHash)
     expect(a.verdictHash).toMatch(/^0x[0-9a-f]{64}$/)
+  })
+})
+
+describe('live fallback (checkLive)', () => {
+  it('verifies post-sync circuits, newly deployed processors, rewired clones, and rejects EOAs', async () => {
+    const db = await indexed()
+    const NEW_PROC = '0x00000000000000000000000000000000000000ff'
+    const EOA = '0x0000000000000000000000000000000000000099'
+    const OR_BRAND_NEW = '0x000000020000020000000300000300000004000005'
+    const c = (netlist: string, gates: number, who: number, at: number) => ({ netlist, nIn: 2, nOut: 1, gateCount: gates, owner: owner(who), tapedAt: at })
+    const chain = new MockChain(150, [
+      {
+        address: POD_PROCESSOR,
+        name: 'FAB-Genisis',
+        createdAt: 5,
+        circuits: [
+          c(AND, 2, 1, 10),
+          c(AND, 2, 2, 11),
+          c(AND_SLOW, 4, 3, 12),
+          c(AND_REWIRED, 2, 4, 13),
+          c(NAND, 1, 6, 14),
+          c(ZERO, 1, 7, 15),
+          c(AND, 2, 8, 120), // id #7: post-sync exact copy on same processor
+          c(OR_BRAND_NEW, 3, 9, 125), // id #8: post-sync brand-new netlist
+        ],
+      },
+      { address: IMPOSTOR, name: 'FAB Genisis', createdAt: 20, circuits: [], creator: owner(66) },
+      { address: OTHER, name: 'Gates', createdAt: 30, circuits: [c(NAND, 1, 5, 40)] },
+      { address: REDEPLOY, name: 'Gates', createdAt: 35, circuits: [] },
+      {
+        address: NEW_PROC,
+        name: 'FAB-Genisis',
+        createdAt: 130,
+        circuits: [
+          c(NAND, 1, 10, 131), // id #1: copy of indexed NAND on another processor
+          c('0x00000003000002', 1, 11, 132), // id #2: rewired NAND (same function, different bytes)
+        ],
+      },
+    ])
+    const rpc = new JsonRpc({ url: 'mock://rpc', fetch: chain.fetch, minIntervalMs: 0, sleep: async () => undefined })
+    const reader = new TapeOutReader(rpc, chain.head)
+
+    // 1. Indexed circuit stays fast/offline (live: false)
+    const cached = await checkLive(db, reader, { kind: 'circuit', processor: POD_PROCESSOR, id: 1 })
+    expect(cached.live).toBe(false)
+    expect(cached.verdict.checkedAtBlock).toBe(100)
+
+    // 2. Post-sync copy on same processor -> COPY_OF_EARLIER at block 150
+    const liveCopy = await checkLive(db, reader, { kind: 'circuit', processor: POD_PROCESSOR, id: 7 })
+    expect(liveCopy.live).toBe(true)
+    expect(liveCopy.verdict.checkedAtBlock).toBe(150)
+    expect(codes(liveCopy.verdict)).toContain('COPY_OF_EARLIER')
+    expect(liveCopy.verdict.level).toBe('danger')
+
+    // 3. Post-sync brand-new circuit -> UNIQUE_NETLIST
+    const liveNew = await checkLive(db, reader, { kind: 'circuit', processor: POD_PROCESSOR, id: 8 })
+    expect(liveNew.live).toBe(true)
+    expect(codes(liveNew.verdict)).toEqual(['UNIQUE_NETLIST', 'OFFICIAL_PROCESSOR'])
+    expect(liveNew.verdict.level).toBe('clear')
+
+    // 4. Post-sync newly deployed processor reusing FAB-Genisis -> IMPERSONATES_KNOWN
+    const liveProc = await checkLive(db, reader, { kind: 'processor', address: NEW_PROC })
+    expect(liveProc.live).toBe(true)
+    expect(codes(liveProc.verdict)).toEqual(['IMPERSONATES_KNOWN'])
+    expect(liveProc.processor?.circuits).toBe(2)
+
+    // 5. Post-sync circuit on new processor copying indexed NAND -> ALREADY_TAPED_OUT
+    const liveCrossCopy = await checkLive(db, reader, { kind: 'circuit', processor: NEW_PROC, id: 1 })
+    expect(liveCrossCopy.live).toBe(true)
+    expect(codes(liveCrossCopy.verdict)).toContain('ALREADY_TAPED_OUT')
+    expect(liveCrossCopy.verdict.level).toBe('danger')
+
+    // 6. Post-sync rewired clone on new processor -> SAME_FUNCTION
+    const liveTwin = await checkLive(db, reader, { kind: 'circuit', processor: NEW_PROC, id: 2 })
+    expect(liveTwin.live).toBe(true)
+    expect(codes(liveTwin.verdict)).toContain('SAME_FUNCTION')
+
+    // 7. Non-processor EOA throws NotIndexedError
+    await expect(checkLive(db, reader, { kind: 'processor', address: EOA })).rejects.toThrow(NotIndexedError)
   })
 })

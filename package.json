@@ -11,7 +11,7 @@
     "build": "npm run build --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "refresh": "npm run build -w @zhen/indexer && node packages/indexer/dist/cli.js sync --db data/zhen.db && node packages/indexer/dist/cli.js logs --db data/zhen.db && node packages/indexer/dist/cli.js creators --db data/zhen.db && node packages/indexer/dist/cli.js snapshot apps/web/data/zhen.db --db data/zhen.db && node apps/web/scripts/check-showcase.mjs apps/web/data/zhen.db && npm test -w @zhen/indexer"
+    "refresh": "npm run build -w @zhen/indexer && node packages/indexer/dist/cli.js sync --db data/zhen.db && node packages/indexer/dist/cli.js logs --db data/zhen.db && node packages/indexer/dist/cli.js creators --db data/zhen.db && node packages/indexer/dist/cli.js badges --db data/zhen.db && node packages/indexer/dist/cli.js snapshot apps/web/data/zhen.db --db data/zhen.db && node apps/web/scripts/check-showcase.mjs apps/web/data/zhen.db && npm test -w @zhen/indexer"
   },
   "engines": {
     "node": ">=22"
