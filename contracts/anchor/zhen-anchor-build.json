@@ -1,0 +1,345 @@
+{
+  "contractIdentifier": "project/contracts/ZhenAnchor.sol:ZhenAnchor",
+  "compilerVersion": "0.8.28+commit.7893614a",
+  "standardJsonInput": {
+    "language": "Solidity",
+    "sources": {
+      "project/contracts/ZhenAnchor.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.28;\n\nimport {Ownable, Ownable2Step} from \"@openzeppelin/contracts/access/Ownable2Step.sol\";\n\n/// @title ZhenAnchor\n/// @notice Public, append-only log of Merkle roots of the Zhen index. Each root fingerprints every verdict Zhen\n/// published for the snapshot it was built from (see docs/anchoring.md for the leaf format). Anyone can recompute\n/// a verdict's leaf, fold it with its Merkle proof and compare the result with `rootAt(snapshotBlock)`.\n/// Only the `anchorer` may write; the owner can replace the anchorer. Nothing here can alter a past root.\ncontract ZhenAnchor is Ownable2Step {\n    address public anchorer;\n    /// @notice Highest snapshot block anchored so far (0 before the first anchor).\n    uint64 public latestBlock;\n    /// @notice Number of roots anchored.\n    uint256 public anchorCount;\n\n    /// @dev snapshot block => root. Write-once; zero means \"not anchored\".\n    mapping(uint64 snapshotBlock => bytes32 root) private _roots;\n\n    event Anchored(bytes32 indexed root, uint64 indexed snapshotBlock, address indexed by);\n    event AnchorerChanged(address indexed previous, address indexed next);\n\n    error NotAnchorer();\n    error ZeroAddress();\n    error ZeroRoot();\n    error BadBlock();\n    error RenounceDisabled();\n\n    constructor(address initialOwner, address initialAnchorer) Ownable(initialOwner) {\n        if (initialAnchorer == address(0)) revert ZeroAddress();\n        anchorer = initialAnchorer;\n        emit AnchorerChanged(address(0), initialAnchorer);\n    }\n\n    /// @notice Record `root`, the Merkle root of the index snapshot taken at X Layer block `snapshotBlock`.\n    /// Snapshot blocks must strictly increase and cannot be in the future, so history cannot be rewritten.\n    function anchor(bytes32 root, uint64 snapshotBlock) external {\n        if (msg.sender != anchorer) revert NotAnchorer();\n        if (root == bytes32(0)) revert ZeroRoot();\n        if (snapshotBlock == 0 || snapshotBlock <= latestBlock || snapshotBlock > block.number) revert BadBlock();\n        _roots[snapshotBlock] = root;\n        latestBlock = snapshotBlock;\n        unchecked {\n            ++anchorCount;\n        }\n        emit Anchored(root, snapshotBlock, msg.sender);\n    }\n\n    /// @notice Root anchored for a snapshot block (zero when none).\n    function rootAt(uint64 snapshotBlock) external view returns (bytes32) {\n        return _roots[snapshotBlock];\n    }\n\n    /// @notice Latest anchored root (zero before the first anchor).\n    function latestRoot() external view returns (bytes32) {\n        return _roots[latestBlock];\n    }\n\n    function setAnchorer(address next) external onlyOwner {\n        if (next == address(0)) revert ZeroAddress();\n        emit AnchorerChanged(anchorer, next);\n        anchorer = next;\n    }\n\n    /// @dev Disabled: without an owner the anchorer could never be replaced.\n    function renounceOwnership() public view override onlyOwner {\n        revert RenounceDisabled();\n    }\n}\n"
+      },
+      "npm/@openzeppelin/contracts@5.6.1/access/Ownable2Step.sol": {
+        "content": "// SPDX-License-Identifier: MIT\n// OpenZeppelin Contracts (last updated v5.1.0) (access/Ownable2Step.sol)\n\npragma solidity ^0.8.20;\n\nimport {Ownable} from \"./Ownable.sol\";\n\n/**\n * @dev Contract module which provides access control mechanism, where\n * there is an account (an owner) that can be granted exclusive access to\n * specific functions.\n *\n * This extension of the {Ownable} contract includes a two-step mechanism to transfer\n * ownership, where the new owner must call {acceptOwnership} in order to replace the\n * old one. This can help prevent common mistakes, such as transfers of ownership to\n * incorrect accounts, or to contracts that are unable to interact with the\n * permission system.\n *\n * The initial owner is specified at deployment time in the constructor for `Ownable`. This\n * can later be changed with {transferOwnership} and {acceptOwnership}.\n *\n * This module is used through inheritance. It will make available all functions\n * from parent (Ownable).\n */\nabstract contract Ownable2Step is Ownable {\n    address private _pendingOwner;\n\n    event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);\n\n    /**\n     * @dev Returns the address of the pending owner.\n     */\n    function pendingOwner() public view virtual returns (address) {\n        return _pendingOwner;\n    }\n\n    /**\n     * @dev Starts the ownership transfer of the contract to a new account. Replaces the pending transfer if there is one.\n     * Can only be called by the current owner.\n     *\n     * Setting `newOwner` to the zero address is allowed; this can be used to cancel an initiated ownership transfer.\n     */\n    function transferOwnership(address newOwner) public virtual override onlyOwner {\n        _pendingOwner = newOwner;\n        emit OwnershipTransferStarted(owner(), newOwner);\n    }\n\n    /**\n     * @dev Transfers ownership of the contract to a new account (`newOwner`) and deletes any pending owner.\n     * Internal function without access restriction.\n     */\n    function _transferOwnership(address newOwner) internal virtual override {\n        delete _pendingOwner;\n        super._transferOwnership(newOwner);\n    }\n\n    /**\n     * @dev The new owner accepts the ownership transfer.\n     */\n    function acceptOwnership() public virtual {\n        address sender = _msgSender();\n        if (pendingOwner() != sender) {\n            revert OwnableUnauthorizedAccount(sender);\n        }\n        _transferOwnership(sender);\n    }\n}\n"
+      },
+      "npm/@openzeppelin/contracts@5.6.1/access/Ownable.sol": {
+        "content": "// SPDX-License-Identifier: MIT\n// OpenZeppelin Contracts (last updated v5.0.0) (access/Ownable.sol)\n\npragma solidity ^0.8.20;\n\nimport {Context} from \"../utils/Context.sol\";\n\n/**\n * @dev Contract module which provides a basic access control mechanism, where\n * there is an account (an owner) that can be granted exclusive access to\n * specific functions.\n *\n * The initial owner is set to the address provided by the deployer. This can\n * later be changed with {transferOwnership}.\n *\n * This module is used through inheritance. It will make available the modifier\n * `onlyOwner`, which can be applied to your functions to restrict their use to\n * the owner.\n */\nabstract contract Ownable is Context {\n    address private _owner;\n\n    /**\n     * @dev The caller account is not authorized to perform an operation.\n     */\n    error OwnableUnauthorizedAccount(address account);\n\n    /**\n     * @dev The owner is not a valid owner account. (eg. `address(0)`)\n     */\n    error OwnableInvalidOwner(address owner);\n\n    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);\n\n    /**\n     * @dev Initializes the contract setting the address provided by the deployer as the initial owner.\n     */\n    constructor(address initialOwner) {\n        if (initialOwner == address(0)) {\n            revert OwnableInvalidOwner(address(0));\n        }\n        _transferOwnership(initialOwner);\n    }\n\n    /**\n     * @dev Throws if called by any account other than the owner.\n     */\n    modifier onlyOwner() {\n        _checkOwner();\n        _;\n    }\n\n    /**\n     * @dev Returns the address of the current owner.\n     */\n    function owner() public view virtual returns (address) {\n        return _owner;\n    }\n\n    /**\n     * @dev Throws if the sender is not the owner.\n     */\n    function _checkOwner() internal view virtual {\n        if (owner() != _msgSender()) {\n            revert OwnableUnauthorizedAccount(_msgSender());\n        }\n    }\n\n    /**\n     * @dev Leaves the contract without owner. It will not be possible to call\n     * `onlyOwner` functions. Can only be called by the current owner.\n     *\n     * NOTE: Renouncing ownership will leave the contract without an owner,\n     * thereby disabling any functionality that is only available to the owner.\n     */\n    function renounceOwnership() public virtual onlyOwner {\n        _transferOwnership(address(0));\n    }\n\n    /**\n     * @dev Transfers ownership of the contract to a new account (`newOwner`).\n     * Can only be called by the current owner.\n     */\n    function transferOwnership(address newOwner) public virtual onlyOwner {\n        if (newOwner == address(0)) {\n            revert OwnableInvalidOwner(address(0));\n        }\n        _transferOwnership(newOwner);\n    }\n\n    /**\n     * @dev Transfers ownership of the contract to a new account (`newOwner`).\n     * Internal function without access restriction.\n     */\n    function _transferOwnership(address newOwner) internal virtual {\n        address oldOwner = _owner;\n        _owner = newOwner;\n        emit OwnershipTransferred(oldOwner, newOwner);\n    }\n}\n"
+      },
+      "npm/@openzeppelin/contracts@5.6.1/utils/Context.sol": {
+        "content": "// SPDX-License-Identifier: MIT\n// OpenZeppelin Contracts (last updated v5.0.1) (utils/Context.sol)\n\npragma solidity ^0.8.20;\n\n/**\n * @dev Provides information about the current execution context, including the\n * sender of the transaction and its data. While these are generally available\n * via msg.sender and msg.data, they should not be accessed in such a direct\n * manner, since when dealing with meta-transactions the account sending and\n * paying for execution may not be the actual sender (as far as an application\n * is concerned).\n *\n * This contract is only required for intermediate, library-like contracts.\n */\nabstract contract Context {\n    function _msgSender() internal view virtual returns (address) {\n        return msg.sender;\n    }\n\n    function _msgData() internal view virtual returns (bytes calldata) {\n        return msg.data;\n    }\n\n    function _contextSuffixLength() internal view virtual returns (uint256) {\n        return 0;\n    }\n}\n"
+      }
+    },
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "*": [
+            "abi",
+            "evm.bytecode.object",
+            "evm.deployedBytecode.object",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": [
+        "project/:@openzeppelin/contracts/=npm/@openzeppelin/contracts@5.6.1/"
+      ]
+    }
+  },
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "initialOwner",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "initialAnchorer",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "BadBlock",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotAnchorer",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableInvalidOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableUnauthorizedAccount",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "RenounceDisabled",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ZeroAddress",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ZeroRoot",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "root",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint64",
+          "name": "snapshotBlock",
+          "type": "uint64"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "by",
+          "type": "address"
+        }
+      ],
+      "name": "Anchored",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previous",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "next",
+          "type": "address"
+        }
+      ],
+      "name": "AnchorerChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferStarted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "acceptOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "root",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint64",
+          "name": "snapshotBlock",
+          "type": "uint64"
+        }
+      ],
+      "name": "anchor",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "anchorCount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "anchorer",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestBlock",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "latestRoot",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "pendingOwner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "renounceOwnership",
+      "outputs": [],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "snapshotBlock",
+          "type": "uint64"
+        }
+      ],
+      "name": "rootAt",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "next",
+          "type": "address"
+        }
+      ],
+      "name": "setAnchorer",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x608060405234801561000f575f5ffd5b5060405161075b38038061075b83398101604081905261002e91610162565b816001600160a01b03811661005c57604051631e4fbdf760e01b81525f600482015260240160405180910390fd5b610065816100dc565b506001600160a01b03811661008d5760405163d92e233d60e01b815260040160405180910390fd5b600280546001600160a01b0319166001600160a01b0383169081179091556040515f907f69b1f79c8a6a5c0d63181c7a49453e8601d01ccd2432292c1cc65e0ac4d35bf7908290a35050610193565b600180546001600160a01b03191690556100f5816100f8565b50565b5f80546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b80516001600160a01b038116811461015d575f5ffd5b919050565b5f5f60408385031215610173575f5ffd5b61017c83610147565b915061018a60208401610147565b90509250929050565b6105bb806101a05f395ff3fe608060405234801561000f575f5ffd5b50600436106100b1575f3560e01c80638da5cb5b1161006e5780638da5cb5b14610155578063d7b0fef114610165578063db2c4aca1461018c578063e30c39781461019f578063eaa38b41146101b0578063f2fde38b146101d9575f5ffd5b806307e2da96146100b55780630e0ab0a1146100ee57806334f96c8c14610103578063715018a61461011a57806379ba509714610122578063846099211461012a575b5f5ffd5b6002546100d090600160a01b900467ffffffffffffffff1681565b60405167ffffffffffffffff90911681526020015b60405180910390f35b6101016100fc3660046104f9565b6101ec565b005b61010c60035481565b6040519081526020016100e5565b610101610276565b610101610297565b60025461013d906001600160a01b031681565b6040516001600160a01b0390911681526020016100e5565b5f546001600160a01b031661013d565b600254600160a01b900467ffffffffffffffff165f9081526004602052604090205461010c565b61010161019a366004610542565b6102e0565b6001546001600160a01b031661013d565b61010c6101be36600461056c565b67ffffffffffffffff165f9081526004602052604090205490565b6101016101e73660046104f9565b6103f8565b6101f4610468565b6001600160a01b03811661021b5760405163d92e233d60e01b815260040160405180910390fd5b6002546040516001600160a01b038084169216907f69b1f79c8a6a5c0d63181c7a49453e8601d01ccd2432292c1cc65e0ac4d35bf7905f90a3600280546001600160a01b0319166001600160a01b0392909216919091179055565b61027e610468565b604051638905116560e01b815260040160405180910390fd5b60015433906001600160a01b031681146102d45760405163118cdaa760e01b81526001600160a01b03821660048201526024015b60405180910390fd5b6102dd81610496565b50565b6002546001600160a01b0316331461030b5760405163d46c421560e01b815260040160405180910390fd5b816103295760405163b263ae7360e01b815260040160405180910390fd5b67ffffffffffffffff81161580610357575060025467ffffffffffffffff600160a01b909104811690821611155b8061036b5750438167ffffffffffffffff16115b156103895760405163525c40f560e11b815260040160405180910390fd5b67ffffffffffffffff81165f818152600460205260408082208590556002805467ffffffffffffffff60a01b1916600160a01b85021790556003805460010190555133929185917f04c6e8902af2455403f7e7d6149fbf152c5b047361b508768fbc613faadf38bf9190a45050565b610400610468565b600180546001600160a01b0383166001600160a01b031990911681179091556104305f546001600160a01b031690565b6001600160a01b03167f38d16b8cac22d99fc7c124b9cd0de2d3fa1faef420bfe791d8c362d765e2270060405160405180910390a350565b5f546001600160a01b031633146104945760405163118cdaa760e01b81523360048201526024016102cb565b565b600180546001600160a01b03191690556102dd815f80546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b5f60208284031215610509575f5ffd5b81356001600160a01b038116811461051f575f5ffd5b9392505050565b803567ffffffffffffffff8116811461053d575f5ffd5b919050565b5f5f60408385031215610553575f5ffd5b8235915061056360208401610526565b90509250929050565b5f6020828403121561057c575f5ffd5b61051f8261052656fea2646970667358221220413063a330e18e4c435cf47f7edc11e22c3bfeeb99610e8a1b46fd6b34caa30964736f6c634300081c0033",
+  "deployedBytecode": "0x608060405234801561000f575f5ffd5b50600436106100b1575f3560e01c80638da5cb5b1161006e5780638da5cb5b14610155578063d7b0fef114610165578063db2c4aca1461018c578063e30c39781461019f578063eaa38b41146101b0578063f2fde38b146101d9575f5ffd5b806307e2da96146100b55780630e0ab0a1146100ee57806334f96c8c14610103578063715018a61461011a57806379ba509714610122578063846099211461012a575b5f5ffd5b6002546100d090600160a01b900467ffffffffffffffff1681565b60405167ffffffffffffffff90911681526020015b60405180910390f35b6101016100fc3660046104f9565b6101ec565b005b61010c60035481565b6040519081526020016100e5565b610101610276565b610101610297565b60025461013d906001600160a01b031681565b6040516001600160a01b0390911681526020016100e5565b5f546001600160a01b031661013d565b600254600160a01b900467ffffffffffffffff165f9081526004602052604090205461010c565b61010161019a366004610542565b6102e0565b6001546001600160a01b031661013d565b61010c6101be36600461056c565b67ffffffffffffffff165f9081526004602052604090205490565b6101016101e73660046104f9565b6103f8565b6101f4610468565b6001600160a01b03811661021b5760405163d92e233d60e01b815260040160405180910390fd5b6002546040516001600160a01b038084169216907f69b1f79c8a6a5c0d63181c7a49453e8601d01ccd2432292c1cc65e0ac4d35bf7905f90a3600280546001600160a01b0319166001600160a01b0392909216919091179055565b61027e610468565b604051638905116560e01b815260040160405180910390fd5b60015433906001600160a01b031681146102d45760405163118cdaa760e01b81526001600160a01b03821660048201526024015b60405180910390fd5b6102dd81610496565b50565b6002546001600160a01b0316331461030b5760405163d46c421560e01b815260040160405180910390fd5b816103295760405163b263ae7360e01b815260040160405180910390fd5b67ffffffffffffffff81161580610357575060025467ffffffffffffffff600160a01b909104811690821611155b8061036b5750438167ffffffffffffffff16115b156103895760405163525c40f560e11b815260040160405180910390fd5b67ffffffffffffffff81165f818152600460205260408082208590556002805467ffffffffffffffff60a01b1916600160a01b85021790556003805460010190555133929185917f04c6e8902af2455403f7e7d6149fbf152c5b047361b508768fbc613faadf38bf9190a45050565b610400610468565b600180546001600160a01b0383166001600160a01b031990911681179091556104305f546001600160a01b031690565b6001600160a01b03167f38d16b8cac22d99fc7c124b9cd0de2d3fa1faef420bfe791d8c362d765e2270060405160405180910390a350565b5f546001600160a01b031633146104945760405163118cdaa760e01b81523360048201526024016102cb565b565b600180546001600160a01b03191690556102dd815f80546001600160a01b038381166001600160a01b0319831681178455604051919092169283917f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09190a35050565b5f60208284031215610509575f5ffd5b81356001600160a01b038116811461051f575f5ffd5b9392505050565b803567ffffffffffffffff8116811461053d575f5ffd5b919050565b5f5f60408385031215610553575f5ffd5b8235915061056360208401610526565b90509250929050565b5f6020828403121561057c575f5ffd5b61051f8261052656fea2646970667358221220413063a330e18e4c435cf47f7edc11e22c3bfeeb99610e8a1b46fd6b34caa30964736f6c634300081c0033"
+}

@@ -1,0 +1,179 @@
+import 'server-only'
+import type { InclusionProof } from '@zhen/core'
+import type { Verdict } from '@zhen/indexer'
+import { inclusionProof } from './merkle'
+
+// Function selectors of ZhenAnchor (computed with viem: toFunctionSelector).
+const SEL_ROOT_AT = '0xeaa38b41' // rootAt(uint64)
+const SEL_LATEST_BLOCK = '0x07e2da96' // latestBlock()
+const SEL_ANCHOR_COUNT = '0x34f96c8c' // anchorCount()
+
+const CACHE_MS = 60_000
+const RPC_TIMEOUT_MS = 3000
+const ZERO_ROOT = `0x${'00'.repeat(32)}`
+const EXPLORER_ADDRESS = 'https://web3.okx.com/explorer/x-layer/address/'
+
+export interface AnchorConfig {
+  readonly address: string
+  readonly chainId: number
+  /** RPC the server reads through. May be a private endpoint; never sent to the browser. */
+  readonly rpcUrl: string
+  /** Public RPC the browser reads through, set separately so a private ZHEN_RPC never reaches a page. */
+  readonly publicRpcUrl: string
+}
+
+/** Anchoring is off until ZHEN_ANCHOR_ADDRESS names a deployed ZhenAnchor. Off means no proof and no panel anywhere. */
+export function anchorConfig(): AnchorConfig | undefined {
+  const address = process.env.ZHEN_ANCHOR_ADDRESS?.trim().toLowerCase()
+  if (!address || !/^0x[0-9a-f]{40}$/.test(address)) return undefined
+  const rpcUrl = process.env.ZHEN_ANCHOR_RPC ?? process.env.ZHEN_RPC ?? 'https://rpc.xlayer.tech'
+  return {
+    address,
+    chainId: Number(process.env.ZHEN_ANCHOR_CHAIN_ID ?? 196),
+    rpcUrl,
+    publicRpcUrl: process.env.ZHEN_ANCHOR_PUBLIC_RPC ?? 'https://rpc.xlayer.tech',
+  }
+}
+
+export function anchorExplorerUrl(address: string): string {
+  return `${EXPLORER_ADDRESS}${address}`
+}
+
+async function ethCall(cfg: AnchorConfig, data: string): Promise<string> {
+  const res = await fetch(cfg.rpcUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: cfg.address, data }, 'latest'] }),
+    signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+  })
+  const body = (await res.json()) as { result?: string; error?: { message: string } }
+  if (typeof body.result !== 'string') throw new Error(body.error?.message ?? 'eth_call failed')
+  return body.result
+}
+
+const word = (n: number): string => n.toString(16).padStart(64, '0')
+
+export interface AnchorState {
+  readonly latestBlock: number
+  readonly count: number
+}
+
+let stateHit: { at: number; value: AnchorState | undefined } | undefined
+const rootHits = new Map<number, { at: number; value: string | undefined }>()
+
+/** Latest anchored snapshot block and number of anchors, cached for a minute. Undefined when off or unreachable. */
+export async function anchorState(): Promise<AnchorState | undefined> {
+  const cfg = anchorConfig()
+  if (!cfg) return undefined
+  if (stateHit && Date.now() - stateHit.at < CACHE_MS) return stateHit.value
+  let value: AnchorState | undefined
+  try {
+    const [b, c] = await Promise.all([ethCall(cfg, SEL_LATEST_BLOCK), ethCall(cfg, SEL_ANCHOR_COUNT)])
+    value = { latestBlock: Number(BigInt(b)), count: Number(BigInt(c)) }
+  } catch {
+    value = undefined
+  }
+  stateHit = { at: Date.now(), value }
+  return value
+}
+
+/** The root anchored on-chain for a snapshot block, or undefined when none is anchored (or the RPC is unreachable). */
+export async function onChainRoot(snapshotBlock: number): Promise<string | undefined> {
+  const cfg = anchorConfig()
+  if (!cfg) return undefined
+  const hit = rootHits.get(snapshotBlock)
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value
+  let value: string | undefined
+  try {
+    const r = (await ethCall(cfg, `${SEL_ROOT_AT}${word(snapshotBlock)}`)).toLowerCase()
+    value = r === ZERO_ROOT || r === '0x' ? undefined : r
+  } catch {
+    value = undefined
+  }
+  if (rootHits.size > 50) rootHits.clear()
+  rootHits.set(snapshotBlock, { at: Date.now(), value })
+  return value
+}
+
+export interface AnchorEvent {
+  readonly root: string
+  readonly snapshotBlock: number
+  readonly txHash: string
+  readonly blockNumber: number
+}
+
+// keccak256("Anchored(bytes32,uint64,address)")
+const TOPIC_ANCHORED = '0x04c6e8902af2455403f7e7d6149fbf152c5b047361b508768fbc613faadf38bf'
+
+/**
+ * The most recent anchors, newest first. Needs ZHEN_ANCHOR_FROM_BLOCK (the deploy block) so the log query stays small;
+ * without it the history is simply not shown. Cached for a minute.
+ */
+let historyHit: { at: number; value: AnchorEvent[] } | undefined
+export async function anchorHistory(limit = 10): Promise<AnchorEvent[]> {
+  const cfg = anchorConfig()
+  const from = Number(process.env.ZHEN_ANCHOR_FROM_BLOCK)
+  if (!cfg || !Number.isInteger(from) || from < 0) return []
+  if (historyHit && Date.now() - historyHit.at < CACHE_MS) return historyHit.value.slice(0, limit)
+  let value: AnchorEvent[] = []
+  try {
+    const res = await fetch(cfg.rpcUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'eth_getLogs',
+        params: [{ address: cfg.address, topics: [TOPIC_ANCHORED], fromBlock: `0x${from.toString(16)}`, toBlock: 'latest' }],
+      }),
+      signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+    })
+    const body = (await res.json()) as { result?: { topics: string[]; transactionHash: string; blockNumber: string }[] }
+    value = (body.result ?? [])
+      .map((l) => ({ root: l.topics[1] ?? '', snapshotBlock: Number(BigInt(l.topics[2] ?? '0x0')), txHash: l.transactionHash, blockNumber: Number(BigInt(l.blockNumber)) }))
+      .sort((a, b) => b.snapshotBlock - a.snapshotBlock)
+  } catch {
+    value = []
+  }
+  historyHit = { at: Date.now(), value }
+  return value.slice(0, limit)
+}
+
+export interface AnchorInfo {
+  readonly address: string
+  readonly chainId: number
+  /** True when ZhenAnchor holds exactly this proof's root for its snapshot block. */
+  readonly anchored: boolean
+  readonly snapshotBlock: number
+  /** Latest snapshot block anchored on-chain, when readable. */
+  readonly latestAnchoredBlock: number | null
+  readonly explorer: string
+}
+
+export interface VerdictAnchor {
+  readonly proof: InclusionProof
+  readonly anchor: AnchorInfo
+}
+
+/**
+ * Proof and anchor status for a public verdict. Undefined while anchoring is off (no ZHEN_ANCHOR_ADDRESS) or when the
+ * verdict is not in the snapshot's tree, so nothing about anchoring appears until a ZhenAnchor is configured.
+ */
+export async function anchorForVerdict(verdict: Verdict): Promise<VerdictAnchor | undefined> {
+  const cfg = anchorConfig()
+  if (!cfg) return undefined
+  const proof = inclusionProof(verdict)
+  if (!proof) return undefined
+  const [root, state] = await Promise.all([onChainRoot(proof.snapshotBlock), anchorState()])
+  return {
+    proof,
+    anchor: {
+      address: cfg.address,
+      chainId: cfg.chainId,
+      anchored: root !== undefined && root === proof.root.toLowerCase(),
+      snapshotBlock: proof.snapshotBlock,
+      latestAnchoredBlock: state?.latestBlock ?? null,
+      explorer: anchorExplorerUrl(cfg.address),
+    },
+  }
+}

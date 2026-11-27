@@ -10,6 +10,7 @@ import { parseArgs } from 'node:util'
 import { firstTaper, processorCreator } from './attribution.js'
 import { getMeta, openDb } from './db.js'
 import { applyHolders, scanBadges, scanLogs } from './logscan.js'
+import { buildMerkle } from './merkle.js'
 import { JsonRpc } from './rpc.js'
 import { sync } from './sync.js'
 import { TapeOutReader } from './tapeout.js'
@@ -132,6 +133,9 @@ async function main(): Promise<void> {
     copy.exec('PRAGMA journal_mode = DELETE')
     copy.close()
     process.stdout.write(`snapshot written: ${out}\n`)
+  } else if (command === 'merkle') {
+    // Build the Merkle tree over every public verdict and store it in the db. Run before `snapshot`.
+    process.stdout.write(`${JSON.stringify(buildMerkle(db, log), null, 2)}\n`)
   } else if (command === 'verdict') {
     // verdict <processor> [id]  |  verdict netlist <netlistId> [fpHash] [cost]
     const [a, b, c, d] = args
@@ -144,7 +148,7 @@ async function main(): Promise<void> {
           : { kind: 'processor', address: a }
     process.stdout.write(`${JSON.stringify(check(db, subject), null, 2)}\n`)
   } else {
-    throw new Error('usage: zhen-index <sync|logs|creators|badges|stats|taper|snapshot|verdict> [--db path] [--rpc url] [--only a,b] [--no-fabx]')
+    throw new Error('usage: zhen-index <sync|logs|creators|badges|stats|taper|merkle|snapshot|verdict> [--db path] [--rpc url] [--only a,b] [--no-fabx]')
   }
   db.close()
 }

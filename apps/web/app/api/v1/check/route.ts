@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { NotIndexedError } from '@zhen/indexer'
+import { anchorForVerdict } from '@/lib/anchor-chain'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { consumeFreeQuota, peekFreeQuota, quotaHeaders } from '@/lib/free-quota'
 import { getLaunchSwitch } from '@/lib/launch-switch'
@@ -30,11 +31,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const executeCheck = async (): Promise<NextResponse> => {
     try {
       const res = await publicCheckLive(subject)
+      const anchored = await anchorForVerdict(res.verdict)
       return NextResponse.json(
         {
           ok: true,
           verdict: res.verdict,
           live: res.live,
+          ...(anchored ? { proof: anchored.proof, anchor: anchored.anchor } : {}),
           limits: {
             chainId: 196,
             checkedAtBlock: res.verdict.checkedAtBlock,

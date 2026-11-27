@@ -14,6 +14,20 @@ export type { Beat, LaneBeat } from './evaluate.js'
 export { DEFAULT_FINGERPRINT_OPTIONS, functionalFingerprint, netlistId } from './fingerprint.js'
 export type { FingerprintOptions, FunctionalFingerprint } from './fingerprint.js'
 export { normalizeName } from './identity.js'
+export {
+  ANCHOR_SCHEME,
+  buildLevels,
+  canonicalJson,
+  leafHash,
+  pairHash,
+  proofAt,
+  publicVerdictHash,
+  rootOf,
+  subjectId,
+  verifyProof,
+  verifyVerdict,
+} from './anchor.js'
+export type { AnchorSubject, AnchorVerdict, InclusionProof } from './anchor.js'
 export { FABX_DEPTH_EXPONENT, FABX_LATCH_AREA, designCost } from './cost.js'
 export type { DesignCost } from './cost.js'
 export { VectorLayoutError, firstFailingVector } from './vectors.js'

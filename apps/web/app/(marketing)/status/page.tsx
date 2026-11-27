@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
 import { DocSection, ProtocolStandalonePage } from '@/components/DocPage'
 import { getAlertStatusSummary } from '@/lib/alert-store'
+import { anchorConfig, anchorExplorerUrl, anchorHistory, anchorState, onChainRoot } from '@/lib/anchor-chain'
+import type { AnchorEvent } from '@/lib/anchor-chain'
 import { i18n } from '@/lib/i18n'
 import { getLiveDelta } from '@/lib/live-delta'
+import { snapshotRoot } from '@/lib/merkle'
 import { holdersAsOf } from '@/lib/records'
 import { readFee } from '@/lib/registry'
 import { BUILDER_CODE, REGISTRY_ADDRESS, XLAYER_EXPLORER } from '@/lib/registry-abi'
@@ -46,6 +49,13 @@ export default async function StatusPage() {
   const s = indexStats()
   const asOf = holdersAsOf()
   const [fee, delta, alertSummary] = await Promise.all([readFee(), getLiveDelta(), getAlertStatusSummary()])
+  // Anchoring stays invisible until ZHEN_ANCHOR_ADDRESS names a deployed ZhenAnchor.
+  const anchor = anchorConfig()
+  const snapshot = anchor ? snapshotRoot() : undefined
+  const [anchorChain, onChain, history] = anchor
+    ? await Promise.all([anchorState(), snapshot ? onChainRoot(snapshot.snapshotBlock) : undefined, anchorHistory()])
+    : [undefined, undefined, [] as AnchorEvent[]]
+  const snapshotAnchored = snapshot !== undefined && onChain !== undefined && onChain === snapshot.root.toLowerCase()
 
   return (
     <ProtocolStandalonePage
@@ -233,6 +243,62 @@ export default async function StatusPage() {
           </ul>
         </DocSection>
       </section>
+      {anchor ? (
+        <section className="sp-panel">
+          <DocSection id="s3" num="03" title={t('Index anchoring', '索引锚定')}>
+            <div className="doc-tbl-wrap">
+              <table className="doc-tbl">
+                <thead>
+                  <tr>
+                    <th>{t('Metric', '指标')}</th>
+                    <th className="num">{t('Value', '数值')}</th>
+                    <th>{t('Notes', '说明')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>{t('Anchor contract', '锚定合约')}</td>
+                    <td className="mono num">
+                      <a href={anchorExplorerUrl(anchor.address)} rel="noopener noreferrer">
+                        {anchor.address.slice(0, 10)}…{anchor.address.slice(-8)}
+                      </a>
+                    </td>
+                    <td>{t('Append-only log of Merkle roots of the index.', '只增不改的索引 Merkle 根记录。')}</td>
+                  </tr>
+                  <tr>
+                    <td>{t('Latest anchored snapshot', '最近锚定的快照')}</td>
+                    <td className="mono num">{anchorChain ? fmt(anchorChain.latestBlock) : t('RPC timeout', 'RPC 超时')}</td>
+                    <td>{anchorChain ? t(`${fmt(anchorChain.count)} ${anchorChain.count === 1 ? 'root' : 'roots'} anchored in total.`, `累计锚定 ${fmt(anchorChain.count)} 个根。`) : ''}</td>
+                  </tr>
+                  <tr>
+                    <td>{t('This snapshot’s root', '当前快照的根')}</td>
+                    <td className="mono num" title={snapshot?.root}>{snapshot ? `${snapshot.root.slice(0, 10)}…${snapshot.root.slice(-6)}` : '-'}</td>
+                    <td>
+                      {snapshot
+                        ? snapshotAnchored
+                          ? t(`Anchored for block ${fmt(snapshot.snapshotBlock)}.`, `已为区块 ${fmt(snapshot.snapshotBlock)} 锚定。`)
+                          : t(`Not anchored yet for block ${fmt(snapshot.snapshotBlock)}.`, `区块 ${fmt(snapshot.snapshotBlock)} 尚未锚定。`)
+                        : t('This snapshot has no Merkle tree.', '这个快照没有 Merkle 树。')}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {history.length > 0 ? (
+              <ul>
+                {history.map((e) => (
+                  <li key={e.txHash}>
+                    <strong>{t('Block', '区块')} {fmt(e.snapshotBlock)}:</strong> <code>{e.root.slice(0, 14)}…{e.root.slice(-8)}</code>{' '}
+                    <a href={`${XLAYER_EXPLORER}/tx/${e.txHash}`} rel="noopener noreferrer">
+                      {t('transaction', '交易')}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </DocSection>
+        </section>
+      ) : null}
     </ProtocolStandalonePage>
   )
 }

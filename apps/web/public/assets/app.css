@@ -679,3 +679,8 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   .wa { width: 100%; justify-items: stretch; }
   .wa .btn { width: 100%; }
 }
+
+/* Verify panel */
+.vfy__res { margin: 0; font: 500 13px/1.5 var(--font-text); color: var(--ink); }
+.vfy__res[data-ok] { color: #1a7f4b; }
+.vfy .vx-facts a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
