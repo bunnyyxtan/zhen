@@ -35,6 +35,8 @@ export {
 } from './verdict.js'
 export type { Finding, Level, LiveCheckResult, LiveCircuitFacts, LiveProcessorFacts, PodDesign, Severity, Subject, Verdict } from './verdict.js'
 export { HIDDEN_CODES, publicVerdict } from './public.js'
+export { planAnchor } from './anchor-plan.js'
+export type { AnchorChainState, AnchorPlan, AnchorPlanInput } from './anchor-plan.js'
 export { buildMerkle, readMerkleLeaves } from './merkle.js'
 export type { MerkleBuild } from './merkle.js'
 export { fetchMinerRecords, fetchTasks } from './fabx.js'

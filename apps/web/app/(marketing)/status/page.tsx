@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { DocSection, ProtocolStandalonePage } from '@/components/DocPage'
 import { getAlertStatusSummary } from '@/lib/alert-store'
-import { anchorConfig, anchorExplorerUrl, anchorHistory, anchorState, onChainRoot } from '@/lib/anchor-chain'
+import { ANCHOR_WARN_HOURS, anchorConfig, anchorExplorerUrl, anchorHistory, anchorState, blockAgeHours, onChainRoot } from '@/lib/anchor-chain'
 import type { AnchorEvent } from '@/lib/anchor-chain'
 import { i18n } from '@/lib/i18n'
 import { getLiveDelta } from '@/lib/live-delta'
@@ -56,6 +56,9 @@ export default async function StatusPage() {
     ? await Promise.all([anchorState(), snapshot ? onChainRoot(snapshot.snapshotBlock) : undefined, anchorHistory()])
     : [undefined, undefined, [] as AnchorEvent[]]
   const snapshotAnchored = snapshot !== undefined && onChain !== undefined && onChain === snapshot.root.toLowerCase()
+  // Warn only when the latest snapshot is unanchored AND a chain-read age shows it has been live for a few hours.
+  const snapshotAge = snapshot && !snapshotAnchored ? await blockAgeHours(snapshot.snapshotBlock) : undefined
+  const staleAnchor = snapshot !== undefined && !snapshotAnchored && snapshotAge !== undefined && snapshotAge >= ANCHOR_WARN_HOURS
 
   return (
     <ProtocolStandalonePage
@@ -79,6 +82,21 @@ export default async function StatusPage() {
         </span>
         <span className="mono">{t(`Block ${fmt(s.block)}`, `区块 ${fmt(s.block)}`)}</span>
       </div>
+
+      {staleAnchor ? (
+        <div className="sp-banner sp-banner--warn" role="alert">
+          <span>
+            <span className="sp-dot" aria-hidden="true" />
+            {t(
+              `Latest snapshot not anchored: block ${fmt(snapshot!.snapshotBlock)} was read ${Math.floor(snapshotAge ?? 0)} hours ago and its root has not been posted to ZhenAnchor. Verdict proofs for it cannot be checked against the chain until it is.`,
+              `最新快照尚未锚定：区块 ${fmt(snapshot!.snapshotBlock)} 已读取 ${Math.floor(snapshotAge ?? 0)} 小时，其根尚未发布到 ZhenAnchor。在发布之前，无法对照链上数据检查该快照的结果证明。`,
+            )}
+          </span>
+          <span className="mono">
+            {anchorChain ? t(`Latest anchored block ${fmt(anchorChain.latestBlock)}`, `最近锚定区块 ${fmt(anchorChain.latestBlock)}`) : t('Anchor state unreadable', '锚定状态读取失败')}
+          </span>
+        </div>
+      ) : null}
 
       <div className="doc-kpis">
         <div className="doc-kpi">

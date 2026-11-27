@@ -15,15 +15,15 @@ import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const { values } = parseArgs({ options: { db: { type: 'string' }, port: { type: 'string', default: '3399' } } })
+const { values } = parseArgs({ options: { db: { type: 'string' }, port: { type: 'string', default: '3399' }, contract: { type: 'string' } } })
 const build = JSON.parse(readFileSync(resolve(HERE, '../anchor/zhen-anchor-build.json'), 'utf8'))
 
 // Prefill from a snapshot that carries a Merkle tree; the page can also fetch the live root from usezhen.xyz.
-let prefill = { root: '', block: '' }
+let prefill = { root: '', block: '', contract: /^0x[0-9a-fA-F]{40}$/.test(values.contract ?? '') ? values.contract : '' }
 if (values.db) {
   const db = new DatabaseSync(resolve(values.db), { readOnly: true })
   const m = (k) => db.prepare('SELECT value FROM meta WHERE key = ?').get(k)?.value ?? ''
-  prefill = { root: m('merkle_root'), block: m('merkle_block') }
+  prefill = { ...prefill, root: m('merkle_root'), block: m('merkle_block') }
 }
 
 const config = {
@@ -31,7 +31,7 @@ const config = {
   bytecodeSha256: createHash('sha256').update(Buffer.from(build.bytecode.slice(2), 'hex')).digest('hex'),
   compiler: build.compilerVersion,
   // Selectors computed with viem: anchor(bytes32,uint64), rootAt(uint64), anchorer()
-  sel: { anchor: '0xdb2c4aca', rootAt: '0xeaa38b41', anchorer: '0x84609921' },
+  sel: { anchor: '0xdb2c4aca', rootAt: '0xeaa38b41', anchorer: '0x84609921', owner: '0x8da5cb5b', setAnchorer: '0x0e0ab0a1' },
   prefill,
 }
 
@@ -72,6 +72,13 @@ a{color:inherit}ul{padding-left:18px}
 <div class="cost" id="cost2">Fill the fields and connect a wallet to see the cost.</div>
 <button id="est2" class="sec" disabled>Check and estimate</button><button id="go2" disabled>Anchor (opens wallet)</button>
 <p id="out2"></p></section>
+
+<section><h2>3. Set the anchorer (owner wallet only)</h2>
+<p class="mut">Hands the right to call <code>anchor</code> to the dedicated anchorer wallet that refresh.yml uses. Connect your OWNER wallet, then fill in the new anchorer address. The owner keeps the right to change it again. Uses the contract address from step 2.</p>
+<label for="newa">New anchorer address</label><input id="newa" placeholder="0x…" spellcheck="false">
+<div class="cost" id="cost3">Connect your owner wallet, fill the address, then check.</div>
+<button id="est3" class="sec" disabled>Check and estimate</button><button id="go3" disabled>Set anchorer (opens wallet)</button>
+<p id="out3"></p></section>
 </main>
 <script nonce="${nonce}">
 const CFG = ${JSON.stringify(config)}
@@ -86,7 +93,7 @@ const say = (el, text, cls) => { el.textContent = text; el.className = cls || ''
 const link = (el, label, path, txt) => { el.replaceChildren(); el.append(label + ' '); const a = document.createElement('a'); a.href = EXPLORER + path; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = txt; el.append(a) }
 $('bc').textContent = 'sha256 ' + CFG.bytecodeSha256.slice(0, 16) + '…  (' + (CFG.bytecode.length - 2) / 2 + ' bytes)'
 $('cc').textContent = CFG.compiler
-$('root').value = CFG.prefill.root; $('blk').value = CFG.prefill.block
+$('root').value = CFG.prefill.root; $('blk').value = CFG.prefill.block; $('addr').value = CFG.prefill.contract
 
 const rpc = (method, params = []) => provider.request({ method, params })
 async function cost(tx) {
@@ -114,7 +121,7 @@ async function connect(p) {
     say($('acct'), 'Connected: ' + account + ' on X Layer (196)', 'ok')
     if (!$('owner').value) $('owner').value = account
     if (!$('anchorer').value) $('anchorer').value = account
-    $('est1').disabled = false; $('est2').disabled = false
+    $('est1').disabled = false; $('est2').disabled = false; $('est3').disabled = false
   } catch (e) { say($('acct'), 'Could not connect: ' + (e.message || e), 'bad') }
 }
 
@@ -187,6 +194,36 @@ $('go2').onclick = async () => {
     const box = $('out2'); box.className = 'ok'; box.replaceChildren(); box.append('Anchored in block ' + parseInt(r.blockNumber, 16) + '. ')
     const a = document.createElement('a'); a.href = EXPLORER + '/tx/' + hash; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'transaction'; box.append(a)
   } catch (e) { say($('out2'), 'Failed: ' + (e.message || e), 'bad'); $('go2').disabled = false }
+}
+let est3 = null
+$('est3').onclick = async () => {
+  try {
+    est3 = null; $('go3').disabled = true
+    const to = $('addr').value.trim(), next = $('newa').value.trim()
+    if (!ADDR.test(to)) throw new Error('Fill the ZhenAnchor address in step 2 first.')
+    if (!ADDR.test(next) || /^0x0{40}$/.test(next)) throw new Error('The new anchorer must be a non-zero address.')
+    const ow = '0x' + (await rpc('eth_call', [{ to, data: CFG.sel.owner }, 'latest'])).slice(-40)
+    if (ow.toLowerCase() !== account.toLowerCase()) throw new Error('This wallet is not the owner (' + ow + '). Connect the owner wallet.')
+    const cur = '0x' + (await rpc('eth_call', [{ to, data: CFG.sel.anchorer }, 'latest'])).slice(-40)
+    if (cur.toLowerCase() === next.toLowerCase()) throw new Error('That address is already the anchorer.')
+    const tx = { from: account, to, data: CFG.sel.setAnchorer + pad(next) }
+    const c = await cost(tx); est3 = { tx, c, next }
+    say($('cost3'), costText(c, 'Set anchorer') + ' Anchorer changes from ' + cur + ' to ' + next + '. The old anchorer loses access immediately.', 'cost'); $('go3').disabled = false
+  } catch (e) { say($('cost3'), 'Cannot set: ' + (e.message || e), 'cost bad') }
+}
+$('go3').onclick = async () => {
+  if (!est3) return
+  $('go3').disabled = true
+  try {
+    const hash = await rpc('eth_sendTransaction', [{ ...est3.tx, gas: '0x' + est3.c.limit.toString(16) }])
+    link($('out3'), 'Sent. Waiting for confirmation:', '/tx/' + hash, hash)
+    const r = await waitReceipt(hash)
+    if (r.status !== '0x1') throw new Error('The transaction failed on-chain.')
+    const now = '0x' + (await rpc('eth_call', [{ to: est3.tx.to, data: CFG.sel.anchorer }, 'latest'])).slice(-40)
+    const box = $('out3'); box.className = 'ok'; box.replaceChildren()
+    box.append('Anchorer is now ' + now + ' (block ' + parseInt(r.blockNumber, 16) + '). ')
+    const a = document.createElement('a'); a.href = EXPLORER + '/tx/' + hash; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'transaction'; box.append(a)
+  } catch (e) { say($('out3'), 'Failed: ' + (e.message || e), 'bad'); $('go3').disabled = false }
 }
 discover()
 </script></body></html>`

@@ -362,6 +362,9 @@ main.vp > .vp__more { padding: 0 0 var(--s-9); }
   font: 500 14px/1.4 var(--font-text);
 }
 .sp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: #15803d; margin-right: 10px; }
+.sp-banner--warn { background: #fff7ed; border-color: #f59e0b; color: #7c2d12; }
+.sp-banner--warn .sp-dot { background: #d97706; }
+.sp-banner--warn a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Standalone centered legal editorial pages (/terms, /privacy, /legal) */
 .legal-head { padding: calc(var(--nav-h, 72px) + var(--s-7)) 0 var(--s-5); background: var(--p-bg); border-bottom: 1px solid rgb(0 0 0 / .09); }

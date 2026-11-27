@@ -116,10 +116,24 @@ More detail: [docs/architecture.md](docs/architecture.md).
 | Contract | Address |
 |---|---|
 | ZhenRegistry (badges) | [`0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819`](https://www.okx.com/web3/explorer/xlayer/address/0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819) |
+| ZhenAnchor (Merkle roots of the index) | [`0xb29e3974d4819aa0907205077475449363a8c006`](https://www.okx.com/web3/explorer/xlayer/address/0xb29e3974d4819aa0907205077475449363a8c006) ([Sourcify, exact match](https://repo.sourcify.dev/196/0xb29e3974d4819aa0907205077475449363a8c006)) |
 | TapeOut processor factory (read) | [`0x1f09daefa827f02cbb40967cc91b259763760761`](https://www.okx.com/web3/explorer/xlayer/address/0x1f09daefa827f02cbb40967cc91b259763760761) |
 | FabX PoD processor, FAB-Genisis (read) | [`0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6`](https://www.okx.com/web3/explorer/xlayer/address/0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6) |
 
 The badge fee is whatever the registry's `fee()` returns, and the site reads it live: 0 (free, gas only) during the launch period, set with `contracts/scripts/set-fee.mjs`. Deployment record and runbook: [contracts/DEPLOY.md](contracts/DEPLOY.md).
+
+## Verify it yourself
+
+Each index snapshot has a Merkle root over the public verdict of every circuit and processor. The root is posted to `ZhenAnchor` on X Layer, so a verdict can be checked against the chain without trusting this server.
+
+```bash
+npm install @noble/hashes
+node scripts/verify.mjs 1056.2.323 --anchor 0xb29e3974d4819aa0907205077475449363a8c006
+```
+
+`scripts/verify.mjs` re-implements the hashing independently of `@zhen/core`, folds the proof from `/api/v1/check`, and compares the result with `rootAt(snapshotBlock)` on X Layer. Exit code 0 means the verdict is in the anchored root. Always pass `--anchor` with the address above. Every verdict page also has a "Verify this yourself" panel that does the same check in your browser.
+
+A snapshot can be checked once its root has been posted. `refresh.yml` posts it right after each daily refresh from a dedicated anchorer wallet (not the owner key); `/status` warns when the latest snapshot has gone a few hours without an anchor. Roots already posted stay on-chain, so a proof saved from an anchored snapshot keeps verifying. Format and operation: [docs/anchoring.md](docs/anchoring.md).
 
 ## Agent & Machine Discovery
 
