@@ -34,6 +34,9 @@ export {
   taskRow,
 } from './verdict.js'
 export type { Finding, Level, LiveCheckResult, LiveCircuitFacts, LiveProcessorFacts, PodDesign, Severity, Subject, Verdict } from './verdict.js'
+export { HIDDEN_CODES, publicVerdict } from './public.js'
+export { buildMerkle, readMerkleLeaves } from './merkle.js'
+export type { MerkleBuild } from './merkle.js'
 export { fetchMinerRecords, fetchTasks } from './fabx.js'
 export type { FabxMinerRecord, FabxTask } from './fabx.js'
 export { FACTORY_CREATED_BLOCK, REGISTRY_CREATED_BLOCK, SEL_BADGE_OF, TOPIC_ATTESTED, TOPIC_REVOKED, ZHEN_REGISTRY, applyHolders, scanBadges, scanLogs } from './logscan.js'

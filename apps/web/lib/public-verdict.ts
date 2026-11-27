@@ -1,24 +1,10 @@
 import 'server-only'
-import { check, NotIndexedError } from '@zhen/indexer'
+import { check, HIDDEN_CODES, NotIndexedError, publicVerdict } from '@zhen/indexer'
 import type { Subject, Verdict } from '@zhen/indexer'
 import { indexDb } from './index-db'
 
-/** GC-098 disclosure is pending with FabX; this finding stays out of every public view and API answer until then. */
-export const HIDDEN_CODES: ReadonlySet<string> = new Set(['POD_WEAK_VECTORS'])
-
-const RANK = { info: 0, caution: 1, danger: 2 } as const
-
-/**
- * The verdict as the public sees it: hidden findings removed and the level taken from what is left, so a page never
- * says "Worth a closer look" without a visible reason. verdictHash still covers the full engine verdict (what a badge
- * signs), so it is the same hash the badge API returns.
- */
-export function publicVerdict(v: Verdict): Verdict {
-  const findings = v.findings.filter((f) => !HIDDEN_CODES.has(f.code))
-  if (findings.length === v.findings.length) return v
-  const worst = Math.max(0, ...findings.map((f) => RANK[f.severity]))
-  return { ...v, findings, level: worst === 2 ? 'danger' : worst === 1 ? 'caution' : 'clear' }
-}
+// One copy of the hidden-finding rule, shared with the Merkle builder so what is anchored is what the public sees.
+export { HIDDEN_CODES, publicVerdict }
 
 /** Run a check against the snapshot and return its public form. Throws NotIndexedError like `check`. */
 export function publicCheck(subject: Subject): Verdict {

@@ -4,6 +4,7 @@ import { pick, localize } from '@/lib/lang'
 import type { Lang, T } from '@/lib/lang'
 import { fmt, indexStats } from '@/lib/stats'
 import { SEVERITY, area, findingText, levelText } from './VerdictView'
+import { VerifySection } from './VerifySection'
 
 export interface Crumb {
   readonly label: string
@@ -165,6 +166,7 @@ export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, ap
               </dl>
             </section>
             {badge}
+            <VerifySection verdict={verdict} lang={lang} />
           </aside>
         </div>
       </section>
