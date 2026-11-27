@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
+/** Subdomains whose front page is one section of the site; every other path is served as usual. */
+const SECTION_HOSTS: Readonly<Record<string, string>> = {
+  'docs.usezhen.xyz': '/docs',
+  'status.usezhen.xyz': '/status',
+  'app.usezhen.xyz': '/app',
+}
+
 /**
  * Chinese pages live under /zh. They are rewritten to the same routes as English, with the language in a request
  * header that lib/i18n.ts reads. Both headers are always overwritten, so a client cannot set them.
@@ -8,11 +15,13 @@ import type { NextRequest } from 'next/server'
 export function proxy(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl
   const zh = pathname === '/zh' || pathname.startsWith('/zh/')
-  const path = zh ? pathname.slice(3) || '/' : pathname
+  const stripped = zh ? pathname.slice(3) || '/' : pathname
+  const host = (request.headers.get('host') ?? '').toLowerCase().replace(/:\d+$/, '')
+  const path = stripped === '/' ? (SECTION_HOSTS[host] ?? '/') : stripped
   const headers = new Headers(request.headers)
   headers.set('x-zhen-lang', zh ? 'zh' : 'en')
   headers.set('x-zhen-path', `${path}${search}`)
-  if (!zh) return NextResponse.next({ request: { headers } })
+  if (!zh && path === pathname) return NextResponse.next({ request: { headers } })
   const url = request.nextUrl.clone()
   url.pathname = path
   return NextResponse.rewrite(url, { request: { headers } })

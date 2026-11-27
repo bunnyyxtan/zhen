@@ -1,12 +1,12 @@
 name: Refresh index
 
-# Reads X Layer and FabX once a day, updates the snapshot the app serves and commits it. Vercel redeploys on the
+# Reads X Layer and FabX every second day, updates the snapshot the app serves and commits it. Vercel redeploys on the
 # push. The working index is kept in the Actions cache between runs and seeded from the committed snapshot on a miss.
 # The refresh runs the showcase check and the tests; nothing is committed if either fails.
 
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 3 */2 * *'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
