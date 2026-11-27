@@ -26,10 +26,13 @@ export function buildMerkle(db: DatabaseSync, log: (m: string) => void = () => {
   if (!snapshotBlock) throw new Error('index has no last_sync_block; sync before building the Merkle tree')
 
   const leaves = new Map<string, string>()
+  // How many circuits carry each provenance verdict, counted from the same public verdicts the tree hashes.
+  const provenance: Record<string, number> = {}
   const add = (subject: Extract<Subject, { kind: 'circuit' | 'processor' }>): void => {
     try {
       const v = publicVerdict(check(db, subject))
       leaves.set(subjectId(subject), leafHash(subjectId(subject), publicVerdictHash(v)))
+      if (subject.kind === 'circuit' && v.findings[0]) provenance[v.findings[0].code] = (provenance[v.findings[0].code] ?? 0) + 1
     } catch (e) {
       if (!(e instanceof NotIndexedError)) throw e
     }
@@ -58,6 +61,7 @@ export function buildMerkle(db: DatabaseSync, log: (m: string) => void = () => {
     setMeta(db, 'merkle_root', root)
     setMeta(db, 'merkle_block', String(snapshotBlock))
     setMeta(db, 'merkle_leaves', String(rows.length))
+    setMeta(db, 'merkle_provenance', JSON.stringify(provenance))
   })
   log(`merkle: ${rows.length} leaves, root ${root}, snapshot block ${snapshotBlock}`)
   return { root, snapshotBlock, leaves: rows.length }

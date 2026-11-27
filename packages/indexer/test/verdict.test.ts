@@ -287,3 +287,59 @@ describe('fair provenance: reference matches, own re-mints and tiny designs', ()
     expect(check(db, { kind: 'circuit', processor: OTHER, id: 5 }).level).toBe('clear')
   })
 })
+
+describe('names, deployers and same-function order', () => {
+  const SUFFIX = '0x00000000000000000000000000000000000000a1'
+  const SIBLING = '0x00000000000000000000000000000000000000a2'
+  const PLAIN = '0x00000000000000000000000000000000000000a3'
+
+  async function names() {
+    const c = (netlist: string, gates: number, who: number, at: number) => ({ netlist, nIn: 2, nOut: 1, gateCount: gates, owner: owner(who), tapedAt: at })
+    const chain = new MockChain(100, [
+      { address: POD_PROCESSOR, name: 'FAB-Genisis', createdAt: 5, circuits: [], creator: owner(1) },
+      { address: SUFFIX, name: 'FAB-Genisis 矿机', createdAt: 20, circuits: [], creator: owner(77) },
+      { address: SIBLING, name: 'Totally Different', createdAt: 25, circuits: [], creator: owner(77) },
+      { address: PLAIN, name: 'Plain Name', createdAt: 30, circuits: [c(AND, 6, 5, 40), c(AND_REWIRED, 6, 6, 41)], creator: owner(88) },
+    ])
+    chain.fabx = { taskbank: { tasks: [] }, vectors: {}, miners: { block: 99, owners: {} } }
+    const rpc = new JsonRpc({ url: 'mock://rpc', fetch: chain.fetch, minIntervalMs: 0, sleep: async () => undefined })
+    const db = openDb(':memory:')
+    await sync({ db, reader: new TapeOutReader(rpc, chain.head), fetch: chain.fetch })
+    // sync reads deployers only for colliding names; the real index fills the rest with the creators step.
+    const setCreator = db.prepare('UPDATE processors SET creator = ? WHERE address = ?')
+    for (const [address, who] of [[POD_PROCESSOR, 1], [SUFFIX, 77], [SIBLING, 77], [PLAIN, 88]] as const) setCreator.run(owner(who), address)
+    return db
+  }
+  const proc = (db: Awaited<ReturnType<typeof names>>, address: string) => check(db, { kind: 'processor', address })
+
+  it('a suffix on a known name does not get past: the name is compared with the deployer', async () => {
+    const v = proc(await names(), SUFFIX)
+    expect(codes(v)).toEqual(['NAME_CONTAINS_KNOWN', 'NO_CIRCUITS'])
+    expect(v.level).toBe('caution')
+  })
+
+  it('a deployer that already reused a known name never reads clean on its other processors', async () => {
+    const v = proc(await names(), SIBLING)
+    expect(codes(v)).toContain('NAME_DEPLOYER_LOOKALIKES')
+    expect(v.level).toBe('caution')
+  })
+
+  it('a processor with no name concern says why it reads clear', async () => {
+    const v = proc(await names(), PLAIN)
+    expect(codes(v)).toEqual(['NAME_CLEAR'])
+    expect(v.level).toBe('clear')
+    expect(v.findings[0]!.detail).toMatch(/^No other processor shares this name/)
+  })
+
+  it('the known processor keeps its own verdict', async () => {
+    expect(codes(proc(await names(), POD_PROCESSOR))).toContain('OFFICIAL_PROCESSOR')
+  })
+
+  it('same-function matches respect who came first: the earliest design is calm, later ones get caution', async () => {
+    const db = await names()
+    const first = check(db, { kind: 'circuit', processor: PLAIN, id: 1 }).findings.find((f) => f.code === 'SAME_FUNCTION')
+    const later = check(db, { kind: 'circuit', processor: PLAIN, id: 2 }).findings.find((f) => f.code === 'SAME_FUNCTION')
+    expect(first?.severity).toBe('info')
+    expect(later?.severity).toBe('caution')
+  })
+})

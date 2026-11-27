@@ -165,6 +165,90 @@ function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
   return out
 }
 
+interface KnownName {
+  address: string
+  name: string
+  norm: string
+  creator: string | null
+}
+
+/** Names of the known processors as stored in the index, normalised. */
+function knownNames(db: DatabaseSync): KnownName[] {
+  const out: KnownName[] = []
+  for (const address of Object.keys(KNOWN_PROCESSORS)) {
+    const r = db.prepare('SELECT name, name_norm, creator FROM processors WHERE address = ?').get(address) as
+      | { name: string | null; name_norm: string | null; creator: string | null }
+      | undefined
+    if (r?.name && r.name_norm && r.name_norm.length >= 6) out.push({ address, name: r.name, norm: r.name_norm, creator: r.creator })
+  }
+  return out
+}
+
+/** The deployer differs from the known one, or at least one side is unconfirmed (then it cannot be ruled out). */
+const otherDeployer = (a: string | null, b: string | null): boolean => a === null || b === null || a !== b
+
+/**
+ * A suffix, a tag or a look-alike character must not let a known name slip past. Names that contain a known name are
+ * compared by deployer, and a deployer that already published such a name is shown on its other processors too.
+ */
+function lookalikeFindings(db: DatabaseSync, p: ProcessorInfo): Finding[] {
+  if (!p.name_norm || KNOWN_PROCESSORS[p.address]) return []
+  const known = knownNames(db)
+  const hit = known.find((k) => p.name_norm!.includes(k.norm) && otherDeployer(p.creator, k.creator))
+  if (hit && p.name_norm !== hit.norm) {
+    return [
+      {
+        code: 'NAME_CONTAINS_KNOWN',
+        severity: 'caution',
+        title: `Its name contains ${hit.name}, from a different deployer`,
+        detail: `The processor named ${hit.name} is ${hit.address}; this one has extra characters in its name and a ${p.creator === null ? 'deployer that is not confirmed yet' : `different deployer (${short(p.creator)})`}.`,
+        data: { name: p.name, deployer: p.creator, known: hit.address },
+      },
+    ]
+  }
+  if (hit || p.creator === null) return [] // an exact name match is reported by nameFindings
+  const siblings = (
+    db
+      .prepare('SELECT address, idx, name, name_norm FROM processors WHERE creator = ? AND address <> ? ORDER BY idx')
+      .all(p.creator, p.address) as { address: string; idx: number; name: string | null; name_norm: string | null }[]
+  ).filter((r) => r.name_norm !== null && known.some((k) => r.name_norm!.includes(k.norm) && otherDeployer(p.creator, k.creator)))
+  if (siblings.length === 0) return []
+  return [
+    {
+      code: 'NAME_DEPLOYER_LOOKALIKES',
+      severity: 'caution',
+      title: `This deployer also deployed ${plural(siblings.length, 'processor')} that reuse a known name`,
+      detail: `Others: ${siblings.slice(0, 5).map((x) => `${short(x.address)} (${x.name ?? 'unnamed'})`).join(', ')}. Check the deployer before trusting a name.`,
+      data: { deployer: p.creator, others: siblings.map((x) => ({ address: x.address, index: x.idx, name: x.name })) },
+    },
+  ]
+}
+
+const NAME_CODES: ReadonlySet<string> = new Set([
+  'OFFICIAL_PROCESSOR',
+  'IMPERSONATES_KNOWN',
+  'NAME_SHARED_EARLIER',
+  'NAME_SHARED_LATER',
+  'SAME_DEPLOYER',
+  'NAME_CONTAINS_KNOWN',
+  'NAME_DEPLOYER_LOOKALIKES',
+])
+
+/** A processor with no name concern still says why it reads clear, in one sentence. */
+function withNameReason(findings: Finding[]): Finding[] {
+  if (findings.some((f) => NAME_CODES.has(f.code))) return findings
+  return [
+    {
+      code: 'NAME_CLEAR',
+      severity: 'info',
+      title: 'No name conflict found',
+      detail: 'No other processor shares this name, and its name does not contain a known processor name.',
+      data: {},
+    },
+    ...findings,
+  ]
+}
+
 export function processorFindings(db: DatabaseSync, address: string): Finding[] {
   const p = processorRow(db, address.toLowerCase())
   const circuits = Math.max(0, p.next_id - 1) // nextId() is 0 on processors that were never initialized
@@ -173,7 +257,7 @@ export function processorFindings(db: DatabaseSync, address: string): Finding[] 
         .prepare('SELECT address, idx, name, name_norm, next_id, creator FROM processors WHERE name_norm = ? AND address <> ? ORDER BY idx')
         .all(p.name_norm, p.address) as unknown as ProcessorInfo[])
     : []
-  const out = nameFindings(p, same)
+  const out = [...nameFindings(p, same), ...lookalikeFindings(db, p)]
   if (circuits === 0) {
     out.push({ code: 'NO_CIRCUITS', severity: 'info', title: 'No circuits taped out yet', detail: 'Nothing on this processor has been built.', data: {} })
   }
@@ -388,7 +472,17 @@ function provenanceFindingForCircuit(
   }
 }
 
-function twinFinding(db: DatabaseSync, netlistId: string, fpHash: string | null, fpKind: string | null): Finding | undefined {
+/**
+ * Circuits with the same function and different bytes. The earliest design of the group (processor index, then id)
+ * gets a calm note; only later ones carry caution, the way byte duplicates respect who came first.
+ */
+function twinFinding(
+  db: DatabaseSync,
+  netlistId: string,
+  fpHash: string | null,
+  fpKind: string | null,
+  self?: { idx: number; id: number },
+): Finding | undefined {
   if (!fpHash) return undefined
   const twins = db
     .prepare(
@@ -398,14 +492,20 @@ function twinFinding(db: DatabaseSync, netlistId: string, fpHash: string | null,
     .all(fpHash, netlistId) as unknown as Holder[]
   if (twins.length === 0) return undefined
   const exhaustive = fpKind === 'exhaustive'
+  const first = twins[0]!
+  const earliest = self !== undefined && (self.idx < first.idx || (self.idx === first.idx && self.id < first.id))
   return {
     code: 'SAME_FUNCTION',
-    severity: 'caution',
+    severity: earliest ? 'info' : 'caution',
     title: `${exhaustive ? 'Same function' : 'Same behaviour'} as ${plural(twins.length, 'other circuit')} with different wiring`,
-    detail: exhaustive
-      ? 'Proved on the full truth table: a rewired copy, or an independent design of the same logic.'
-      : 'Matched on a fixed set of 16,384 test vectors: strong evidence, not proof.',
-    data: { ...summary(twins), proof: exhaustive ? 'truth-table' : 'sampled' },
+    detail: earliest
+      ? exhaustive
+        ? 'Proved on the full truth table. This circuit was taped out first, so the others may be rewired copies or independent designs.'
+        : 'Matched on a fixed set of 16,384 test vectors. This circuit was taped out first, so the others may be rewired copies or independent designs.'
+      : exhaustive
+        ? 'Proved on the full truth table: a rewired copy, or an independent design of the same logic.'
+        : 'Matched on a fixed set of 16,384 test vectors: strong evidence, not proof.',
+    data: { ...summary(twins), proof: exhaustive ? 'truth-table' : 'sampled', ...(earliest ? { earliest: true } : {}) },
   }
 }
 
@@ -577,7 +677,7 @@ export function checkCircuit(db: DatabaseSync, processor: string, id: number): V
       if (f) findings.push(f)
     }
   } else if (!calmProvenance(prov.code, prov.data.trivial === true)) {
-    const twin = twinFinding(db, row.netlist_id, row.fp_hash, row.fp_kind)
+    const twin = twinFinding(db, row.netlist_id, row.fp_hash, row.fp_kind, { idx: processorRow(db, p).idx, id })
     if (twin) findings.push(twin)
   }
   findings.push(...processorFindings(db, p))
@@ -669,7 +769,7 @@ export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind:
 
 export function checkProcessor(db: DatabaseSync, address: string): Verdict {
   const a = address.toLowerCase()
-  return finish(db, { kind: 'processor', address: a }, processorFindings(db, a))
+  return finish(db, { kind: 'processor', address: a }, withNameReason(processorFindings(db, a)))
 }
 
 export function check(db: DatabaseSync, subject: Subject): Verdict {
@@ -836,11 +936,11 @@ export async function checkLive(db: DatabaseSync, reader: TapeOutReader, subject
           .prepare('SELECT address, idx, name, name_norm, next_id, creator FROM processors WHERE name_norm = ? AND address <> ? ORDER BY idx')
           .all(pInfo.name_norm, pInfo.address) as unknown as ProcessorInfo[])
       : []
-    const findings = nameFindings(pInfo, same)
+    const findings = [...nameFindings(pInfo, same), ...lookalikeFindings(db, pInfo)]
     if (proc.circuits === 0) {
       findings.push({ code: 'NO_CIRCUITS', severity: 'info', title: 'No circuits taped out yet', detail: 'Nothing on this processor has been built.', data: {} })
     }
-    return { verdict: finishAtBlock({ kind: 'processor', address: proc.address }, findings, reader.block), live: true, processor: proc }
+    return { verdict: finishAtBlock({ kind: 'processor', address: proc.address }, withNameReason(findings), reader.block), live: true, processor: proc }
   }
 
   try {
@@ -873,7 +973,7 @@ export async function checkLive(db: DatabaseSync, reader: TapeOutReader, subject
   if (proc.address === POD_PROCESSOR && fp.hasRef) {
     findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'caution', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
   } else if (!calmProvenance(prov.code, prov.data.trivial === true)) {
-    const twin = twinFinding(db, nid, fp.fpHash, fp.fpKind)
+    const twin = twinFinding(db, nid, fp.fpHash, fp.fpKind, { idx: proc.idx, id: subject.id })
     if (twin) findings.push(twin)
   }
 
@@ -891,7 +991,7 @@ export async function checkLive(db: DatabaseSync, reader: TapeOutReader, subject
         .prepare('SELECT address, idx, name, name_norm, next_id, creator FROM processors WHERE name_norm = ? AND address <> ? ORDER BY idx')
         .all(pInfo.name_norm, pInfo.address) as unknown as ProcessorInfo[])
     : []
-  findings.push(...nameFindings(pInfo, same))
+  findings.push(...nameFindings(pInfo, same), ...lookalikeFindings(db, pInfo))
 
   const liveProc: LiveProcessorFacts = { ...proc, circuits: procCount }
   return {

@@ -25,6 +25,18 @@ const ORG = '(circuit #[\\d,]+ on this processor|0x[0-9a-fA-F]{4}…[0-9a-fA-F]{
 const orgZh = (s: string): string => s.replace(/^circuit #([\d,]+) on this processor$/, '本处理器上的 #$1')
 
 const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
+  // name containment, deployer rule, clean-name reason (before the generic Others rule)
+  [/^No name conflict found$/, () => '没有发现名称冲突'],
+  [/^No other processor shares this name, and its name does not contain a known processor name\.$/, () => '没有其他处理器使用这个名称，它的名称也不包含已知处理器的名称。'],
+  [/^Its name contains (.+), from a different deployer$/, (m) => `名称包含 ${m[1]}，但部署者不同`],
+  [
+    new RegExp(`^The processor named (.+) is ${ADDR}; this one has extra characters in its name and a (deployer that is not confirmed yet|different deployer \\(${SHORT}\\))\\.$`),
+    (m) => `名为 ${m[1]} 的处理器是 ${m[2]}；这个处理器的名称多了一些字符，${m[3] === 'deployer that is not confirmed yet' ? '部署者还未确认' : `部署者不同（${m[4]}）`}。`,
+  ],
+  [new RegExp(`^This deployer also deployed ${N} processors? that reuse a known name$`), (m) => `同一部署者还部署了 ${m[1]} 个沿用已知名称的处理器`],
+  [/^Others: (.+)\. Check the deployer before trusting a name\.$/, (m) => `其他：${m[1]}。信任名称前，请先核对部署者。`],
+  [/^Proved on the full truth table\. This circuit was taped out first, so the others may be rewired copies or independent designs\.$/, () => '已在完整真值表上证明。这个电路最先流片，其他的可能是重新接线的副本，也可能是独立设计。'],
+  [/^Matched on a fixed set of 16,384 test vectors\. This circuit was taped out first, so the others may be rewired copies or independent designs\.$/, () => '在固定的 16,384 个测试向量上结果一致。这个电路最先流片，其他的可能是重新接线的副本，也可能是独立设计。'],
   // processor names
   [new RegExp(`^This is the ${KNOWN}$`), (m) => `这是 ${name(m[1]!)}`],
   [new RegExp(`^${N} processors? from ${FROM} share its name: ${LIST}\\.$`), (m) => `另有 ${m[1]} 个处理器使用同一名称，来自${from(m[2]!)}：${m[3]}。`],

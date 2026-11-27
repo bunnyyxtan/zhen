@@ -2,6 +2,18 @@ import 'server-only'
 import { COMMON_TEMPLATE_MIN_WALLETS, getMeta, KNOWN_PROCESSORS } from '@zhen/indexer'
 import { indexDb } from './index-db'
 
+/** Circuits whose provenance verdict is `code`, from the count stored with the Merkle tree; undefined on older snapshots. */
+function verdictCount(db: ReturnType<typeof indexDb>, code: string): number | undefined {
+  try {
+    const raw = getMeta(db, 'merkle_provenance')
+    if (!raw) return undefined
+    const n = (JSON.parse(raw) as Record<string, number>)[code]
+    return typeof n === 'number' ? n : 0
+  } catch {
+    return undefined
+  }
+}
+
 export interface IndexStats {
   block: number
   processors: number
@@ -80,7 +92,8 @@ export function indexStats(): IndexStats {
     templateNetlists: Number(tpl.netlists),
     templateCircuits: Number(tpl.circuits),
     templateRepeats,
-    duplicates: Math.max(0, copies - referenceRepeats - templateRepeats),
+    // Counted from the public verdicts when the snapshot has them, so the landing page matches what each page says.
+    duplicates: verdictCount(db, 'DUPLICATE') ?? Math.max(0, copies - referenceRepeats - templateRepeats),
     copiedCircuits: one('SELECT COALESCE(SUM(n), 0) FROM (SELECT COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL GROUP BY netlist_id HAVING n > 1)'),
     twinGroups: one('SELECT COUNT(*) FROM (SELECT fp_hash FROM netlists WHERE fp_hash IS NOT NULL GROUP BY fp_hash HAVING COUNT(*) > 1)'),
     podDesigns: one('SELECT COUNT(*) FROM pod_designs'),
