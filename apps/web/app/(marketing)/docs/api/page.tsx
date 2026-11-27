@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { DocPage, DocSection } from '@/components/DocPage'
+import { anchorConfig, anchorExplorerUrl } from '@/lib/anchor-chain'
 import { i18n } from '@/lib/i18n'
 import { pageMeta } from '@/lib/share'
 
@@ -18,11 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DocsApiPage() {
   const { t, l } = await i18n()
+  const anchor = anchorConfig() // anchoring is documented only while a ZhenAnchor is configured
   const toc = [
     { id: 's1', label: t('GET /api/v1/check', 'GET /api/v1/check 查询接口') },
     { id: 's2', label: t('GET /api/v1/badge/svg', 'GET /api/v1/badge/svg 徽章图') },
     { id: 's3', label: t('POST /api/v1/badge/sign', 'POST /api/v1/badge/sign 签名') },
     { id: 's4', label: t('Agent discovery & CORS', 'AI 代理发现与跨域') },
+    ...(anchor ? [{ id: 's5', label: t('Verify a verdict yourself', '自行验证检查结果') }] : []),
   ]
 
   return (
@@ -180,6 +183,84 @@ const ok = await verifyTypedData({
 })`}</code>
         </pre>
       </DocSection>
+      {anchor ? (
+        <DocSection id="s5" num="05" title={t('Verify a verdict yourself (Merkle anchoring)', '自行验证检查结果（Merkle 锚定）')}>
+          <p>
+            {t(
+              'Each index snapshot has a Merkle root over the public verdict of every circuit and processor. The root is posted to the ZhenAnchor contract on X Layer, so a verdict can be checked against the chain without trusting Zhen’s server. Every verdict page has a “Verify this yourself” panel that does the check in your browser.',
+              '每个索引快照都有一个 Merkle 根，覆盖每个电路与处理器的公开检查结果。该根会发布到 X Layer 上的 ZhenAnchor 合约，因此无需信任 Zhen 的服务器，也能对照链上数据检查结果。每个结果页都有“自行验证”面板，在浏览器中完成检查。',
+            )}
+          </p>
+          <ul>
+            <li>
+              <strong>{t('Contract', '合约')}:</strong> <code>{anchor.address}</code> (eip155:{anchor.chainId}, <a href={anchorExplorerUrl(anchor.address)} rel="noopener noreferrer">{t('explorer', '区块浏览器')}</a>)
+            </li>
+            <li>
+              <strong>{t('Read', '读取')}:</strong> <code>rootAt(uint64 snapshotBlock)</code>, <code>latestRoot()</code>, <code>latestBlock()</code>, <code>anchorCount()</code>
+            </li>
+            <li>
+              <strong>{t('API', '接口')}:</strong>{' '}
+              {t(
+                '/api/v1/check adds proof and anchor for any verdict that is in the snapshot’s tree. anchor.anchored is false for a snapshot whose root has not been posted yet.',
+                '对快照树中的结果，/api/v1/check 会附带 proof 与 anchor。若该快照的根尚未发布，anchor.anchored 为 false。',
+              )}
+            </li>
+          </ul>
+          <div className="doc-tbl-wrap">
+            <table className="doc-tbl">
+              <thead>
+                <tr>
+                  <th>{t('Part', '部分')}</th>
+                  <th>{t('Definition (zhen-merkle-v1)', '定义（zhen-merkle-v1）')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>subjectId</td>
+                  <td>
+                    <code>keccak256(abi.encode(uint8 1, address processor, uint256 id))</code> {t('for a circuit; the address left-padded to 32 bytes for a processor', '（电路）；处理器则为左补零至 32 字节的地址')}
+                  </td>
+                </tr>
+                <tr>
+                  <td>verdictHash</td>
+                  <td>
+                    <code>keccak256</code> {t('of the canonical JSON', '作用于以下规范 JSON：')} <code>{`{v:1, subject, level, checkedAtBlock, findings:[{code, severity, data}]}`}</code> {t('(keys sorted)', '（键已排序）')}
+                  </td>
+                </tr>
+                <tr>
+                  <td>leaf</td>
+                  <td>
+                    <code>keccak256(0x00 ‖ subjectId ‖ verdictHash)</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>node</td>
+                  <td>
+                    <code>keccak256(0x01 ‖ min(a, b) ‖ max(a, b))</code> {t('so a proof is only the sibling hashes; leaves are sorted by subjectId and an odd node moves up unchanged', '因此证明只含兄弟哈希；叶子按 subjectId 排序，落单节点原样上移')}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <pre className="doc-code">
+            <code>{`# 1. Get a verdict with its proof
+curl "https://usezhen.xyz/api/v1/check?name=1056.2.323"
+
+# 2. Recompute verdictHash from the verdict, build the leaf, fold proof.proof with the node rule,
+#    and compare with the root the contract holds for proof.snapshotBlock:
+cast call ${anchor.address} "rootAt(uint64)(bytes32)" <snapshotBlock> --rpc-url https://rpc.xlayer.tech
+
+# Or run the independent checker published with the source (scripts/verify.mjs):
+node scripts/verify.mjs 1056.2.323 --anchor ${anchor.address} --rpc https://rpc.xlayer.tech`}</code>
+          </pre>
+          <p>
+            {t(
+              'A snapshot can be checked once its root has been posted; a newer snapshot shows anchored: false until then. Roots already posted stay on-chain, so a proof saved from an anchored snapshot keeps verifying against rootAt(snapshotBlock).',
+              '快照的根发布后即可检查；更新的快照在发布之前显示 anchored: false。已发布的根会一直保留在链上，因此从已锚定快照保存的证明，之后仍可对照 rootAt(snapshotBlock) 验证。',
+            )}
+          </p>
+        </DocSection>
+      ) : null}
     </DocPage>
   )
 }

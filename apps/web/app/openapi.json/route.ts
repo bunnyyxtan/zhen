@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { anchorConfig } from '@/lib/anchor-chain'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { getLaunchSwitch } from '@/lib/launch-switch'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
@@ -14,6 +15,7 @@ export async function GET(): Promise<NextResponse> {
   const origin = siteBaseUrl()
   const asset = activeTokenAsset()
   const sw = await getLaunchSwitch()
+  const anchor = anchorConfig()
   const spec = {
     openapi: '3.1.0',
     info: {
@@ -226,6 +228,39 @@ export async function GET(): Promise<NextResponse> {
                 unseen: { type: 'array', items: { type: 'string' } },
               },
             },
+            // Present only while a ZhenAnchor is configured, and only for verdicts that are in the snapshot's Merkle tree.
+            ...(anchor
+              ? {
+                  proof: {
+                    type: 'object',
+                    description:
+                      'Merkle inclusion proof (scheme zhen-merkle-v1). Recompute verdictHash from the verdict above (code, severity and data of each finding, plus subject, level and checkedAtBlock), then leaf = keccak256(0x00 || subjectId || verdictHash), and fold the sibling hashes with node = keccak256(0x01 || min(a,b) || max(a,b)). The result must equal root.',
+                    required: ['scheme', 'snapshotBlock', 'root', 'subjectId', 'verdictHash', 'leaf', 'proof'],
+                    properties: {
+                      scheme: { type: 'string', const: 'zhen-merkle-v1' },
+                      snapshotBlock: { type: 'integer' },
+                      root: { type: 'string' },
+                      subjectId: { type: 'string' },
+                      verdictHash: { type: 'string' },
+                      leaf: { type: 'string' },
+                      proof: { type: 'array', items: { type: 'string' } },
+                    },
+                  },
+                  anchor: {
+                    type: 'object',
+                    description: `ZhenAnchor on eip155:${anchor.chainId}. anchored is true when the contract holds this proof's root for snapshotBlock (read rootAt(snapshotBlock)); false when that snapshot's root has not been posted yet.`,
+                    required: ['address', 'chainId', 'anchored', 'snapshotBlock', 'latestAnchoredBlock', 'explorer'],
+                    properties: {
+                      address: { type: 'string' },
+                      chainId: { type: 'integer' },
+                      anchored: { type: 'boolean' },
+                      snapshotBlock: { type: 'integer' },
+                      latestAnchoredBlock: { type: ['integer', 'null'] },
+                      explorer: { type: 'string' },
+                    },
+                  },
+                }
+              : {}),
           },
         },
       },

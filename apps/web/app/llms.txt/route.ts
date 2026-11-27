@@ -1,3 +1,4 @@
+import { anchorConfig } from '@/lib/anchor-chain'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { getLaunchSwitch } from '@/lib/launch-switch'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
@@ -13,6 +14,19 @@ export async function GET(): Promise<Response> {
   const origin = siteBaseUrl()
   const asset = activeTokenAsset()
   const sw = await getLaunchSwitch()
+  // Only described once a ZhenAnchor is configured (ZHEN_ANCHOR_ADDRESS).
+  const anchor = anchorConfig()
+  const anchorSection = anchor
+    ? `
+## Verify a verdict yourself (Merkle anchoring)
+
+- Each index snapshot has a Merkle root over the public verdict of every circuit and processor. Roots are posted to \`ZhenAnchor\` (\`${anchor.address}\`, eip155:${anchor.chainId}) with \`anchor(root, snapshotBlock)\`. Every posted root stays readable with \`rootAt(snapshotBlock)\`.
+- \`GET ${origin}/api/v1/check\` adds \`proof\` (\`subjectId\`, \`verdictHash\`, \`leaf\`, sibling hashes, \`root\`, \`snapshotBlock\`) and \`anchor\` (\`anchored\`, \`snapshotBlock\`, \`latestAnchoredBlock\`) when the verdict is in the snapshot's tree.
+- Leaf: \`keccak256(0x00 || subjectId || verdictHash)\`. Node: \`keccak256(0x01 || min(a,b) || max(a,b))\`. \`proof.verdictHash\` hashes the public verdict, so you can recompute it from the response.
+- \`anchor.anchored\` is false for a snapshot whose root has not been posted yet; compare \`latestAnchoredBlock\`. A proof saved from an anchored snapshot keeps verifying against \`rootAt(snapshotBlock)\`.
+- Format and a copy-paste check: ${origin}/docs/api#s5
+`
+    : ''
   const body = `# Zhen
 
 > Provenance and risk verification layer for TapeOut circuits and processors on X Layer (Chain ID 196).
@@ -52,6 +66,7 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 - \`POD_TIE_LOST\` / \`POD_NOT_BEST\` / \`POD_FAILS_VECTORS\` (\`caution\`): FabX PoD economic warnings (equal-cost earlier tie, higher cost, or failing vectors).
 - \`IMPERSONATES_KNOWN\` (\`danger\`): Reserved strictly for processors reusing a known name (\`FAB-Genisis\`) from a different deployer wallet.
 
+${anchorSection}
 ## Epistemic Limits (What Zhen Cannot See)
 
 - FabX PoD miners submit sealed \`commitDesign\` hashes before revealing. Unrevealed commitments cannot be checked until revealed on-chain.
@@ -61,7 +76,7 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 
 - Chain: X Layer mainnet (\`eip155:196\`)
 - \`ZhenRegistry\`: \`0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819\`
-- \`ProcessorFactory\`: \`0x1f09daefa827f02cbb40967cc91b259763760761\`
+${anchor ? `- \`ZhenAnchor\`: \`${anchor.address}\`\n` : ''}- \`ProcessorFactory\`: \`0x1f09daefa827f02cbb40967cc91b259763760761\`
 - \`FAB-Genisis\`: \`0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6\`
 - Source & MIT library (\`@zhen/core\`): https://github.com/bunnyyxtan/zhen
 `
