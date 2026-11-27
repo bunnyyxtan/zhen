@@ -70,7 +70,7 @@ export default async function OverviewPage() {
               <dd>{fmt(s.uniqueNetlists)}</dd>
             </div>
             <div>
-              <dt>{t('Impersonator processors', '冒名风险处理器')}</dt>
+              <dt>{t('Same name, different deployer', '同名但部署者不同')}</dt>
               <dd>{fmt(s.podLookalikes)}</dd>
             </div>
           </dl>

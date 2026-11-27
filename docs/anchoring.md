@@ -34,7 +34,8 @@ Reads: `rootAt(snapshotBlock)`, `latestRoot()`, `latestBlock()`, `anchorCount()`
 
 ```
 npm install @noble/hashes
-node scripts/verify.mjs 1056.2.323 --anchor <ZhenAnchor address> --rpc https://rpc.xlayer.tech
+curl -O https://usezhen.xyz/verify.mjs   # the same file as scripts/verify.mjs
+node verify.mjs 1056.2.323 --anchor <ZhenAnchor address> --rpc https://rpc.xlayer.tech
 ```
 
 `scripts/verify.mjs` re-implements the hashing independently of `@zhen/core`, folds the proof from `/api/v1/check`,

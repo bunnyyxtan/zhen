@@ -403,3 +403,6 @@ html:lang(zh-CN) .doc-sec__h h2 { letter-spacing: 0; }
   .doc-kpis { grid-template-columns: minmax(0, 1fr); }
   .doc-sheet, .sp-panel, .legal-sheet { padding: 20px 18px; }
 }
+
+/* Transactions from the project's own wallet, labelled as tests. */
+.tx-test { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line, rgba(128,128,128,.35)); border-radius: 4px; font: 500 11px/1.4 var(--font-mono, ui-monospace, monospace); color: var(--ink-3, #777); }

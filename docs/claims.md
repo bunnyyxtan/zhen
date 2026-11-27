@@ -26,7 +26,7 @@ lists what that data supports. `packages/indexer/test/claims.test.ts` fails the 
 | Taped out first (public order) | Invented first; came up with it first |
 | Leading revealed design for GC-xxx | The best design; will win the task |
 | No issues found in these checks | Safe; safe to buy; verified original; guaranteed; Zhen Verified |
-| Impersonator: uses FAB-Genisis name, different deployer | Scam; fake; stolen (the evidence is the deployer, not intent) |
+| Same name as FAB-Genisis, different deployer | Scam; fake; stolen (the evidence is the deployer, not intent) |
 | As of block N | Now; currently (without the block) |
 
 Rules:

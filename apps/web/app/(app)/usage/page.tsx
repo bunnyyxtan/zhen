@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { i18n } from '@/lib/i18n'
+import { isTestWallet } from '@/lib/test-wallets'
 import { getLaunchSwitch } from '@/lib/launch-switch'
 import { PRICING, USDT0_ASSETS, activeTokenAsset } from '@/lib/pricing'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
@@ -110,7 +111,7 @@ export default async function UsagePage() {
                     ${r.amountUsd} {PRICING.tokenSymbol}
                   </td>
                   <td className="mono" data-label={t('Payer', '付款方')}>
-                    {r.payer ? short(r.payer) : '—'}
+                    {r.payer ? short(r.payer) : '—'} {isTestWallet(r.payer) ? <span className="tx-test">{t('test', '测试')}</span> : null}
                   </td>
                   <td data-label={t('Network', '网络')}>{USDT0_ASSETS['eip155:196'].name}</td>
                   <td className="mono" data-label={t('Transaction', '链上交易')}>
@@ -154,7 +155,7 @@ export default async function UsagePage() {
               <tr key={b.subject}>
                 <td className="td-head">{b.href ? <a href={l(b.href)}>{b.label}</a> : b.label}</td>
                 <td className="mono" data-label={t('Recorder', '记录者')}>
-                  <a href={l(`/a/${b.seller}`)}>{short(b.seller)}</a>
+                  <a href={l(`/a/${b.seller}`)}>{short(b.seller)}</a> {isTestWallet(b.seller) ? <span className="tx-test">{t('test', '测试')}</span> : null}
                 </td>
                 <td className="mono num" data-label={t('Block', '区块')}>
                   {b.issuedAtBlock ? fmt(b.issuedAtBlock) : '—'}

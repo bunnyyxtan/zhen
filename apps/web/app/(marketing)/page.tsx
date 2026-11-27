@@ -227,7 +227,7 @@ export default async function Home() {
                             <div key={r.address} className="mini__row">
                               <b>{r.address}</b>
                               <span>{t('Deployer', '部署者')} {r.deployer}</span>
-                              <em data-tone={r.official ? 'clear' : 'danger'}>{r.official ? 'FabX' : t('Impersonator', '冒名风险')}</em>
+                              <em data-tone={r.official ? 'clear' : 'danger'}>{r.official ? 'FabX' : t('Different deployer', '部署者不同')}</em>
                             </div>
                           ))}
                         </div>

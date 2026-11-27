@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildLevels, leafHash, proofAt, publicVerdictHash, rootOf, subjectId, verifyProof, verifyVerdict } from '@zhen/core'
 import { buildMerkle, check, getMeta, HIDDEN_CODES, JsonRpc, openDb, POD_PROCESSOR, publicVerdict, readMerkleLeaves, sync, TapeOutReader } from '../src/index.js'
@@ -110,5 +111,13 @@ describe('hidden findings never reach the anchor', () => {
       expect(r.subject_id).toMatch(/^0x[0-9a-f]{64}$/)
       expect(r.leaf).toMatch(/^0x[0-9a-f]{64}$/)
     }
+  })
+})
+
+describe('published verify script', () => {
+  it('the copy served at /verify.mjs is the script in the repo', () => {
+    const a = readFileSync(new URL('../../../scripts/verify.mjs', import.meta.url))
+    const b = readFileSync(new URL('../../../apps/web/public/verify.mjs', import.meta.url))
+    expect(b.equals(a)).toBe(true)
   })
 })

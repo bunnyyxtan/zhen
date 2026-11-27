@@ -7,6 +7,8 @@ import { inclusionProof } from './merkle'
 const SEL_ROOT_AT = '0xeaa38b41' // rootAt(uint64)
 const SEL_LATEST_BLOCK = '0x07e2da96' // latestBlock()
 const SEL_ANCHOR_COUNT = '0x34f96c8c' // anchorCount()
+const SEL_OWNER = '0x8da5cb5b' // owner()
+const SEL_ANCHORER = '0x84609921' // anchorer()
 
 const CACHE_MS = 60_000
 const RPC_TIMEOUT_MS = 3000
@@ -205,4 +207,29 @@ export async function anchorForVerdict(verdict: Verdict): Promise<VerdictAnchor 
       explorer: anchorExplorerUrl(cfg.address),
     },
   }
+}
+
+export interface AnchorRoles {
+  readonly address: string
+  readonly owner: string
+  readonly anchorer: string
+}
+
+let rolesHit: { at: number; value: AnchorRoles | undefined } | undefined
+
+/** Who owns ZhenAnchor and who may post roots, read from the contract so the page never states a stale address. */
+export async function anchorRoles(): Promise<AnchorRoles | undefined> {
+  const cfg = anchorConfig()
+  if (!cfg) return undefined
+  if (rolesHit && Date.now() - rolesHit.at < CACHE_MS) return rolesHit.value
+  let value: AnchorRoles | undefined
+  try {
+    const [o, a] = await Promise.all([ethCall(cfg, SEL_OWNER), ethCall(cfg, SEL_ANCHORER)])
+    const addr = (w: string): string => `0x${w.slice(-40)}`
+    value = { address: cfg.address, owner: addr(o), anchorer: addr(a) }
+  } catch {
+    value = undefined
+  }
+  rolesHit = { at: Date.now(), value }
+  return value
 }

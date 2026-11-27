@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { DocSection, ProtocolStandalonePage } from '@/components/DocPage'
+import { anchorRoles } from '@/lib/anchor-chain'
 import { i18n } from '@/lib/i18n'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
@@ -27,6 +28,17 @@ export default async function SecurityPage() {
     ['TapeOut Factory', '0x1f09daefa827f02cbb40967cc91b259763760761', t('Read-only source', '只读数据源'), t('Enumerates every TapeOut processor deployed on X Layer.', '枚举 X Layer 上所有通过工厂部署的 TapeOut 处理器。')],
     ['FAB-Genisis', '0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6', t('Read-only source', '只读数据源'), t('FabX Proof-of-Design processor contract read by the indexer.', '索引器读取的 FabX PoD 处理器合约。')],
   ]
+
+  // Read from the contract, not typed, so the page stays right after an owner change.
+  const roles = await anchorRoles()
+  const anchorRows: readonly [string, string, string, string][] = roles
+    ? [
+        ['ZhenAnchor', roles.address, t('Merkle root anchor', '默克尔根锚定合约'), t('Stores the Merkle root of each index snapshot. Write-once, blocks only increase.', '记录每次索引快照的默克尔根。一经写入不可更改，区块号只增不减。')],
+        ['Anchor Owner', roles.owner, t('Ownable2Step', '两步管理员'), t('Can replace the anchorer. Cannot change or remove a root already posted. Renounce disabled.', '可更换锚定地址。无法修改或删除已写入的根。已禁用放弃所有权。')],
+        ['Anchorer', roles.anchorer, t('Hot wallet with a little OKB', '仅存少量 OKB 的热钱包'), t('Posts the root of a newer snapshot after each refresh. Cannot overwrite a root or move funds of the contracts.', '每次刷新后写入更新快照的根。无法覆盖已有的根，也无法动用合约资金。')],
+      ]
+    : []
+  const rows = [...contracts, ...anchorRows]
 
   return (
     <ProtocolStandalonePage
@@ -63,7 +75,7 @@ export default async function SecurityPage() {
                 </tr>
               </thead>
               <tbody>
-                {contracts.map(([name, addr, role, scope]) => (
+                {rows.map(([name, addr, role, scope]) => (
                   <tr key={name}>
                     <td><strong>{name}</strong></td>
                     <td className="mono">

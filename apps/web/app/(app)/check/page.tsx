@@ -34,7 +34,7 @@ const short = (h: string, a = 6, b = 4): string => `${h.slice(0, a)}…${h.slice
 /** What each level means, in words a buyer can act on. Never "safe": clear only says these checks found nothing. */
 const MEANING: Record<Verdict['level'], readonly [string, string]> = {
   danger: [
-    'Processor impersonation: reuses a known processor name (such as FAB-Genisis) from a different deployer wallet.',
+    'Same name, different deployer: a processor uses a known processor name (such as FAB-Genisis) but was deployed by a different wallet.',
     '处理器冒名风险：使用了已知处理器名称（如 FAB-Genisis），但部署者钱包不同。',
   ],
   caution: [
@@ -42,7 +42,7 @@ const MEANING: Record<Verdict['level'], readonly [string, string]> = {
     '溯源或挖矿提醒：与更早电路重复、存在 PoD 同分落后风险，或未通过任务测试向量。',
   ],
   clear: [
-    'Origin design or common template with no processor impersonation found in these checks. Zhen does not judge worth.',
+    'Origin design or common template with no same-name, different-deployer processor found in these checks. Zhen does not judge worth.',
     '起源设计或常见模板，且这些检查未发现处理器冒名问题。Zhen 不评判电路价值。',
   ],
 }

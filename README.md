@@ -38,7 +38,7 @@ Zhen reads all of it from public X Layer and FabX state and returns a determinis
 | **Tiny design** | `TRIVIAL_DESIGN` | `info` (`clear`) | 4 gates or fewer: too simple for a match to show copying. |
 | **Duplicate** | `DUPLICATE` | `caution` | A different wallet taped out the same bytes first. Factual pointer to the earlier origin circuit (`#X`), with neutral wallet concentration. |
 | **Tie-loss / Mining risk** | `POD_TIE_LOST`, `POD_NOT_BEST`, `POD_FAILS_VECTORS` | `caution` | Warns when an earlier block holds the same cost, a cheaper design leads, or task vectors fail. |
-| **Impersonator** | `IMPERSONATES_KNOWN` | `danger` | Reserved strictly for processors using a known name (`FAB-Genisis`) from a different deployer wallet. |
+| **Same name, different deployer** | `IMPERSONATES_KNOWN` | `danger` | Reserved strictly for processors using a known name (`FAB-Genisis`) from a different deployer wallet. |
 
 **What Zhen cannot see:** FabX PoD miners submit sealed `commitDesign` hashes before revealing. Every origin and leader verdict carries `checkedAtBlock` and states that unrevealed commitments cannot be checked until revealed. Enforced by [`docs/claims.md`](docs/claims.md) and [`claims.test.ts`](packages/indexer/test/claims.test.ts).
 
@@ -130,7 +130,8 @@ Each index snapshot has a Merkle root over the public verdict of every circuit a
 
 ```bash
 npm install @noble/hashes
-node scripts/verify.mjs 1056.2.323 --anchor 0xb29e3974d4819aa0907205077475449363a8c006
+curl -O https://usezhen.xyz/verify.mjs   # the same file as scripts/verify.mjs
+node verify.mjs 1056.2.323 --anchor 0xb29e3974d4819aa0907205077475449363a8c006
 ```
 
 `scripts/verify.mjs` re-implements the hashing independently of `@zhen/core`, folds the proof from `/api/v1/check`, and compares the result with `rootAt(snapshotBlock)` on X Layer. Exit code 0 means the verdict is in the anchored root. Always pass `--anchor` with the address above. Every verdict page also has a "Verify this yourself" panel that does the same check in your browser.

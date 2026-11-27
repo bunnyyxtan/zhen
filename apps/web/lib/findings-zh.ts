@@ -30,7 +30,7 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [new RegExp(`^${N} processors? from ${FROM} share its name: ${LIST}\\.$`), (m) => `另有 ${m[1]} 个处理器使用同一名称，来自${from(m[2]!)}：${m[3]}。`],
   [/^No other processor shares its name\.$/, () => '没有其他处理器使用这个名称。'],
   [new RegExp(`^Not the ${KNOWN}: same name, different deployer$`), (m) => `不是 ${name(m[1]!)}：名称相同，部署者不同`],
-  [new RegExp(`^Impersonator: uses ${KNOWN} name, different deployer$`), (m) => `冒名风险：使用了 ${name(m[1]!)} 名称，但部署者不同`],
+  [new RegExp(`^Same name as ${KNOWN}, different deployer$`), (m) => `与 ${name(m[1]!)} 同名，但部署者不同`],
   [new RegExp(`^Shares its name with the ${KNOWN}$`), (m) => `与 ${name(m[1]!)} 同名`],
   [new RegExp(`^The (?:real|known) one is ${ADDR}, deployed by ${SHORT}\\. This one was deployed by ${SHORT}\\.$`), (m) => `已知处理器是 ${m[1]}，由 ${m[2]} 部署。这个由 ${m[3]} 部署。`],
   [new RegExp(`^The (?:real|known) one is ${ADDR}\\. The deployer of this one is not confirmed yet\\.$`), (m) => `已知处理器是 ${m[1]}。这个的部署者还未确认。`],

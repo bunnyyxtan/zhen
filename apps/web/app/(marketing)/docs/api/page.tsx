@@ -250,8 +250,9 @@ curl "https://usezhen.xyz/api/v1/check?name=1056.2.323"
 #    and compare with the root the contract holds for proof.snapshotBlock:
 cast call ${anchor.address} "rootAt(uint64)(bytes32)" <snapshotBlock> --rpc-url https://rpc.xlayer.tech
 
-# Or run the independent checker published with the source (scripts/verify.mjs):
-node scripts/verify.mjs 1056.2.323 --anchor ${anchor.address} --rpc https://rpc.xlayer.tech`}</code>
+# Or run the independent checker. Download it from this site (it needs only @noble/hashes):
+curl -O https://usezhen.xyz/verify.mjs && npm install @noble/hashes
+node verify.mjs 1056.2.323 --anchor ${anchor.address} --rpc https://rpc.xlayer.tech`}</code>
           </pre>
           <p>
             {t(

@@ -35,7 +35,7 @@ export default async function DocsChecksPage() {
     ['NO_MATCH', 'info', t('Index', '索引'), t('No public exact or functional match found at the snapshot block.', '截至快照区块，未发现公开的完全相同或同行为电路。')],
     ['SAME_FUNCTION', 'caution', t('Logic', '逻辑'), t('Different wiring, identical truth table or 16,384-vector behaviour.', '接线不同，但完整真值表或 16,384 组测试向量行为一致。')],
     ['OFFICIAL_PROCESSOR', 'info', t('Processor', '处理器'), t('Matches the known FabX PoD processor (FAB-Genisis).', '匹配已知的 FabX PoD 处理器（FAB-Genisis）。')],
-    ['IMPERSONATES_KNOWN', 'danger', t('Processor', '处理器'), t('Impersonator: uses a known processor name with a different deployer.', '冒名风险：使用了已知处理器的名称，但部署者不同。')],
+    ['IMPERSONATES_KNOWN', 'danger', t('Processor', '处理器'), t('Same name as a known processor, different deployer. The evidence is the deployer, not intent.', '与已知处理器同名，但部署者不同。依据是部署者，而不是意图。')],
     ['NAME_SHARED_EARLIER', 'caution', t('Processor', '处理器'), t('Shares a normalized name with an earlier processor from another deployer.', '与更早部署的处理器名称相同，来自其他部署者。')],
     ['NAME_SHARED_LATER', 'info', t('Processor', '处理器'), t('First to use this normalized name; later processors share it.', '最先使用该名称，之后有其他处理器重名。')],
     ['SAME_DEPLOYER', 'info', t('Processor', '处理器'), t('Same deployer wallet operates another processor with this name.', '同一部署者钱包还部署了其他同名处理器。')],

@@ -3,6 +3,7 @@ import { Heat, levelText } from '@/components/VerdictView'
 import { WalletAuditButton } from '@/components/WalletAuditButton'
 import { countOnChainBadges, listBadges } from '@/lib/badges-list'
 import { i18n } from '@/lib/i18n'
+import { isTestWallet } from '@/lib/test-wallets'
 import { readFee } from '@/lib/registry'
 import { REGISTRY_ADDRESS, XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
@@ -126,7 +127,7 @@ export default async function BadgesPage() {
                     )}
                   </td>
                   <td className="mono" data-label={t('Recorder', '记录者')}>
-                    <a href={l(`/a/${r.seller}`)}>{short(r.seller)}</a>
+                    <a href={l(`/a/${r.seller}`)}>{short(r.seller)}</a> {isTestWallet(r.seller) ? <span className="tx-test">{t('test', '测试')}</span> : null}
                   </td>
                   <td className="num mono" data-label={t('Checked block', '检查区块')}>{r.checkedAtBlock ? fmt(r.checkedAtBlock) : '—'}</td>
                   <td className="num mono" data-label={t('Issued block', '上链区块')}>

@@ -871,7 +871,7 @@ export function renderWatchRss(report: WatchReport, targetsQuery: string): strin
   <channel>
     <title>Zhen Watchlist Alerts</title>
     <link>${escXml(selfUrl)}</link>
-    <description>Live provenance, PoD rank, and impersonator alerts for TapeOut on X Layer (block ${report.liveHeadBlock ?? report.snapshotBlock}).</description>
+    <description>Live provenance, PoD rank, and same-name, different-deployer alerts for TapeOut on X Layer (block ${report.liveHeadBlock ?? report.snapshotBlock}).</description>
     <lastBuildDate>${new Date(report.generatedAt).toUTCString()}</lastBuildDate>
 ${itemsXml}
   </channel>

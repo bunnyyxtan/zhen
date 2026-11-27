@@ -130,7 +130,7 @@ function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
     out.push({
       code: 'IMPERSONATES_KNOWN',
       severity: proven ? 'danger' : 'caution',
-      title: proven ? `Impersonator: uses ${KNOWN_PROCESSORS[official.address]} name, different deployer` : `Shares its name with the ${KNOWN_PROCESSORS[official.address]}`,
+      title: proven ? `Same name as ${KNOWN_PROCESSORS[official.address]}, different deployer` : `Shares its name with the ${KNOWN_PROCESSORS[official.address]}`,
       detail: proven
         ? `The known processor is ${official.address}, deployed by ${short(official.creator!)}. This one was deployed by ${short(p.creator!)}.`
         : `The known processor is ${official.address}. The deployer of this one is not confirmed yet.`,
