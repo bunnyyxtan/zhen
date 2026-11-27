@@ -1,4 +1,5 @@
 import { i18n } from '@/lib/i18n'
+import { siteLink } from '@/lib/hosts'
 import { LangSwitch } from './LangSwitch'
 
 export const MAIN = ['Check a circuit', '检查电路'] as const
@@ -30,6 +31,7 @@ const LINKS: readonly (readonly [string, string, string, boolean?])[] = [
 
 export async function Nav() {
   const { lang, t, l, here } = await i18n()
+  const to = (href: string): string => siteLink(lang, href)
   return (
     <header className="nav nav--centre">
       <div className="wrap nav__bar">
@@ -40,7 +42,7 @@ export async function Nav() {
         <nav className="nav__links" aria-label={t('Main', '主导航')}>
           {LINKS.map(([href, en, zh, external]) => (
             <div key={href} className="nav__item">
-              <a className="nav__link" href={external ? href : l(href)} {...(external ? { rel: 'noopener noreferrer' } : {})}>
+              <a className="nav__link" href={external ? href : to(href)} {...(external ? { rel: 'noopener noreferrer' } : {})}>
                 {t(en, zh)}
               </a>
             </div>
@@ -48,7 +50,7 @@ export async function Nav() {
         </nav>
         <div className="nav__actions">
           <LangSwitch lang={lang} here={here} className="nav__link" />
-          <a className="btn btn--primary" href={l('/app')}>
+          <a className="btn btn--primary" href={to('/app')}>
             {t('Open app', '打开应用')}
           </a>
         </div>
@@ -108,7 +110,8 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
 
 /** Site footer. The landing page adds the closing call to action above the links; app pages show the links only. */
 export async function Footer({ closing = false }: { closing?: boolean }) {
-  const { t, l } = await i18n()
+  const { lang, t, l } = await i18n()
+  const to = (href: string): string => siteLink(lang, href)
   return (
     <footer className={closing ? 'footer closing footer--statement' : 'footer footer--slim'} id="contact" aria-labelledby={closing ? 'close-h' : undefined}>
       <div className="wrap">
@@ -119,7 +122,7 @@ export async function Footer({ closing = false }: { closing?: boolean }) {
                 <h2 id="close-h">{t('Check a circuit before you pay', '付款前，先检查电路')}</h2>
                 <p className="t-lead">{t('Free, with no wallet and no sign-up.', '免费，不用连接钱包，也不用注册。')}</p>
               </div>
-              <a className="btn btn--primary" href={l('/check')}>
+              <a className="btn btn--primary" href={to('/check')}>
                 {t(...MAIN)}
                 <Arrow />
               </a>
@@ -141,7 +144,7 @@ export async function Footer({ closing = false }: { closing?: boolean }) {
                 <ul>
                   {c.links.map(([href, label, external]) => (
                     <li key={href}>
-                      <a href={l(href)} {...(external ? { rel: 'noopener noreferrer' } : {})}>
+                      <a href={external ? href : to(href)} {...(external ? { rel: 'noopener noreferrer' } : {})}>
                         {t(...label)}
                       </a>
                     </li>

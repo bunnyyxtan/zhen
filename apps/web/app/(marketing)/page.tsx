@@ -1,3 +1,4 @@
+import { siteLink } from '@/lib/hosts'
 import type { Metadata } from 'next'
 import { CaseBrowser } from '@/components/CaseBrowser'
 import { KitScripts } from '@/components/KitScripts'
@@ -56,7 +57,7 @@ export default async function Home() {
                   )}
                 </p>
                 <div className="btn-row">
-                  <a className="btn btn--primary" href={l('/check')}>
+                  <a className="btn btn--primary" href={siteLink(lang, '/check')}>
                     {t(...MAIN)}
                     <Arrow />
                   </a>
@@ -76,7 +77,7 @@ export default async function Home() {
                     <span className="ck__crumb">
                       Zhen <i>/</i> {t('Check', '检查')} <i>/</i> <b>{first.name}</b>
                     </span>
-                    <a className="ck__open" href={l(first.href)}>
+                    <a className="ck__open" href={siteLink(lang, first.href)}>
                       {t('Open in the app', '在应用中打开')}
                     </a>
                   </div>
@@ -300,7 +301,7 @@ export default async function Home() {
                   <a className="btn btn--secondary" href="/llms.txt">
                     llms.txt
                   </a>
-                  <a className="btn btn--secondary" href={l('/usage')}>
+                  <a className="btn btn--secondary" href={siteLink(lang, '/usage')}>
                     {t('Usage & proof', '用量证明')}
                   </a>
                 </div>
