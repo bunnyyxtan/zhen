@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { anchorConfig } from '@/lib/anchor-chain'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { getLaunchSwitch } from '@/lib/launch-switch'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
@@ -15,6 +16,7 @@ export async function GET(): Promise<NextResponse> {
   const origin = siteBaseUrl()
   const asset = activeTokenAsset()
   const sw = await getLaunchSwitch()
+  const anchor = anchorConfig()
   return NextResponse.json(
     {
       name: 'Zhen',
@@ -35,8 +37,22 @@ export async function GET(): Promise<NextResponse> {
         status: `${origin}/status`,
         usage: `${origin}/usage`,
       },
+      ...(anchor
+        ? {
+            anchoring: {
+              scheme: 'zhen-merkle-v1',
+              contract: anchor.address,
+              chain: `eip155:${anchor.chainId}`,
+              read: 'rootAt(uint64 snapshotBlock) returns (bytes32)',
+              proofField: 'proof',
+              statusField: 'anchor',
+              docs: `${origin}/docs/api#s5`,
+            },
+          }
+        : {}),
       contracts: {
         zhenRegistry: REGISTRY_ADDRESS,
+        ...(anchor ? { zhenAnchor: anchor.address } : {}),
         processorFactory: '0x1f09daefa827f02cbb40967cc91b259763760761',
         fabGenisis: '0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6',
       },
