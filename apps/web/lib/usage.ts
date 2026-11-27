@@ -101,9 +101,11 @@ export async function getUsageSummary(): Promise<UsageSummary> {
     countOnChainBadges(),
     readFee(),
   ])
-  const paidChecks = records.filter((r) => r.kind === 'check').length
-  const paidDeepChecks = records.filter((r) => r.kind === 'deep-check').length
-  const totalMicro = records.reduce((sum, r) => sum + Math.round(Number(r.amountUsd) * 1_000_000), 0)
+  // Testnet payments stay in the table but never count as usage or earnings.
+  const live = records.filter((r) => r.network === 'eip155:196')
+  const paidChecks = live.filter((r) => r.kind === 'check').length
+  const paidDeepChecks = live.filter((r) => r.kind === 'deep-check').length
+  const totalMicro = live.reduce((sum, r) => sum + Math.round(Number(r.amountUsd) * 1_000_000), 0)
   return {
     paidChecks,
     paidDeepChecks,
