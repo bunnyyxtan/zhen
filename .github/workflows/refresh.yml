@@ -55,6 +55,17 @@ jobs:
           path: data/zhen.db
           key: zhen-index-${{ github.run_id }}
 
+      # Posts the new snapshot's Merkle root to ZhenAnchor. It runs before the commit so the root is on-chain before
+      # Vercel serves the new snapshot. It skips quietly until the ZHEN_ANCHORER_KEY secret exists, and a failure is
+      # reported here but never blocks the refresh; /status warns when the latest snapshot is not anchored.
+      # The key belongs to a dedicated anchorer wallet that holds only a little OKB, never the owner key.
+      - name: Anchor the new root on X Layer
+        continue-on-error: true
+        env:
+          ZHEN_ANCHOR_ADDRESS: '0xb29e3974d4819aa0907205077475449363a8c006'
+          ZHEN_ANCHORER_KEY: ${{ secrets.ZHEN_ANCHORER_KEY }}
+        run: node scripts/anchor-root.mjs --db apps/web/data/zhen.db
+
       - name: Commit the new snapshot
         run: |
           if git diff --quiet -- apps/web/data/zhen.db README.md; then

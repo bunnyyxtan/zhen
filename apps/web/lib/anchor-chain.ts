@@ -95,6 +95,35 @@ export async function onChainRoot(snapshotBlock: number): Promise<string | undef
   return value
 }
 
+/** /status warns when the latest snapshot has been live this many hours without its root anchored. */
+export const ANCHOR_WARN_HOURS = 3
+
+const blockTimes = new Map<number, number>()
+
+/** How long ago X Layer block `block` was produced, in hours. A block's time never changes, so reads are cached for good. */
+export async function blockAgeHours(block: number): Promise<number | undefined> {
+  const cfg = anchorConfig()
+  if (!cfg) return undefined
+  let ts = blockTimes.get(block)
+  if (ts === undefined) {
+    try {
+      const res = await fetch(cfg.rpcUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getBlockByNumber', params: [`0x${block.toString(16)}`, false] }),
+        signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+      })
+      const body = (await res.json()) as { result?: { timestamp?: string } }
+      if (!body.result?.timestamp) return undefined
+      ts = Number(BigInt(body.result.timestamp))
+      blockTimes.set(block, ts)
+    } catch {
+      return undefined
+    }
+  }
+  return Math.max(0, (Date.now() / 1000 - ts) / 3600)
+}
+
 export interface AnchorEvent {
   readonly root: string
   readonly snapshotBlock: number

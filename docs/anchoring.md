@@ -1,7 +1,8 @@
 # Anchoring the index (design and verification)
 
-Status: built and tested locally. Not deployed. Nothing public (site, `llms.txt`, OpenAPI, agent card) mentions anchoring
-until a real root is on X Layer mainnet. The site shows no proof, panel or status row while `ZHEN_ANCHOR_ADDRESS` is unset.
+Status: live. `ZhenAnchor` is deployed at `0xb29e3974d4819aa0907205077475449363a8c006` on X Layer (Sourcify exact match) and
+the first root (snapshot block 76,928,093) is anchored. The site shows proofs, the verify panel, the status row and the
+docs only while `ZHEN_ANCHOR_ADDRESS` is set.
 
 ## What is anchored
 
@@ -51,3 +52,25 @@ Always pin `--anchor` to the address published in the README; without it the scr
 `npm run refresh` rebuilds the tree before every snapshot (`zhen-index merkle`, about 45 s). A new snapshot has a new
 root, so each daily refresh needs its own anchor; until it is anchored the panel says so and the button reports that no
 root is anchored for that snapshot yet.
+
+## Automatic anchoring
+
+`refresh.yml` runs `scripts/anchor-root.mjs` after the refresh and before the snapshot is committed, so the root is
+on-chain before the site serves the snapshot. The decision rules (`planAnchor`, tested in
+`packages/indexer/test/anchor-plan.test.ts`) never overwrite a root, never send from a wallet that is not the anchorer,
+and skip quietly when this exact root is already anchored. A failure is reported on the run but never blocks the refresh.
+
+Setup, once, by the owner (no key ever goes through chat or the repo):
+
+1. `node contracts/scripts/new-anchorer.mjs --copy` creates a dedicated wallet. The key is saved only in
+   `contracts/.env.anchorer` (gitignored) and is not printed; the script prints the address.
+2. Send about 0.01 OKB to that address on X Layer. An anchor costs about 0.0000011 OKB.
+3. From the owner wallet, call `setAnchorer(address)` (deploy page, step 3).
+4. Add the repository secret `ZHEN_ANCHORER_KEY` (Settings, Secrets and variables, Actions) with the key from step 1.
+
+Until the secret exists the step skips with a notice. The anchorer wallet holds only a little OKB and can do one thing:
+post a root for a newer snapshot block. If its key leaks, the owner calls `setAnchorer` with a new address. The worst a
+thief can do first is post a junk root at a recent block, which blocks real anchors only until the chain passes that
+block (about a day); it cannot change any root already posted.
+
+`/status` shows a warning when the latest snapshot has been live for 3 hours or more without its root anchored.
