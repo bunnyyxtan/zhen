@@ -5,6 +5,7 @@ import { Pager } from '@/components/VerdictPage'
 import { Heat, levelText } from '@/components/VerdictView'
 import { WalletAuditButton } from '@/components/WalletAuditButton'
 import { WatchButton } from '@/components/WatchButton'
+import { GetAlertsButton } from '@/components/GetAlertsButton'
 import { circuitSubject, processorSubject } from '@/lib/badge-typed'
 import { i18n } from '@/lib/i18n'
 import { pathFor } from '@/lib/public-verdict'
@@ -87,6 +88,7 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
         </div>
         <div style={{ display: 'flex', gap: 'var(--s-2)', flexWrap: 'wrap' }}>
           <WatchButton lang={lang} target={`address:${a}`} label={`Wallet ${short(a)}`} />
+          <GetAlertsButton lang={lang} targets={[`address:${a}`]} />
           <WalletAuditButton lang={lang} label={['Check another wallet', '检查其他钱包']} />
         </div>
       </header>

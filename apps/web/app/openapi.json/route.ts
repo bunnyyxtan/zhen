@@ -106,13 +106,59 @@ export async function GET(): Promise<NextResponse> {
       '/api/v1/watch': {
         get: {
           operationId: 'watchFeed',
-          summary: 'Check live provenance, PoD rank, and look-alike alerts for a watchlist as JSON or RSS 2.0',
+          summary: 'Check live provenance, PoD rank, and look-alike alerts for a watchlist as JSON or RSS 2.0 (open, no signup)',
           parameters: [
-            { name: 'targets', in: 'query', schema: { type: 'string', example: '80.2.323,1056.2.323,task:100' }, description: 'Comma-separated targets (dot-name, processor, task:<id>, address:<0x>).' },
+            { name: 'targets', in: 'query', schema: { type: 'string', example: '80.2.323,1056.2.323,task:100' }, description: 'Comma-separated targets (dot-name, processor, task:<id>, address:<0x>, name:<norm>).' },
             { name: 'format', in: 'query', schema: { type: 'string', enum: ['json', 'rss'], default: 'json' }, description: 'Response format.' },
           ],
           responses: {
-            '200': { description: 'Watchlist status and alert feed (JSON or RSS 2.0 XML).' },
+            '200': { description: 'Watchlist status and self-explaining alert feed (JSON or RSS 2.0 XML).' },
+          },
+        },
+      },
+      '/api/v1/webhooks': {
+        get: {
+          operationId: 'listWebhooks',
+          summary: `List registered webhooks for ?ownerAddress=0x... (cap ${PRICING.freeWebhooksPerAddress}/address) or inspect delivery logs for ?id=wh_...`,
+          parameters: [
+            { name: 'ownerAddress', in: 'query', schema: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$' } },
+            { name: 'id', in: 'query', schema: { type: 'string' }, description: 'Webhook ID (requires Authorization: Bearer <manageToken>).' },
+          ],
+          responses: {
+            '200': { description: 'Webhook list or delivery log.' },
+          },
+        },
+        post: {
+          operationId: 'registerWebhook',
+          summary: `Register an EIP-712 signed alert webhook (free up to ${PRICING.freeWebhooksPerAddress} per address; ${PRICING.alertsStatus})`,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['ownerAddress', 'url', 'targets'],
+                  properties: {
+                    ownerAddress: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$' },
+                    url: { type: 'string', format: 'uri' },
+                    targets: { type: 'array', items: { type: 'string' }, maxItems: 20 },
+                    label: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '201': { description: 'Registered webhook, one-time manageToken, and ZhenAlertWebhook/1/196 signature spec.' },
+            '429': { description: 'Rate limit or 3-webhook-per-address cap reached.' },
+          },
+        },
+        delete: {
+          operationId: 'deleteWebhook',
+          summary: 'Delete a registered webhook (?id=wh_... with Bearer manageToken)',
+          parameters: [{ name: 'id', in: 'query', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': { description: 'Webhook deleted.' },
           },
         },
       },

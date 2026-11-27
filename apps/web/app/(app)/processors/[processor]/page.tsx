@@ -5,6 +5,7 @@ import { BadgePanel } from '@/components/BadgePanel'
 import { Addr, Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
 import { findingText, levelText } from '@/components/VerdictView'
 import { WatchButton } from '@/components/WatchButton'
+import { GetAlertsButton } from '@/components/GetAlertsButton'
 import { i18n } from '@/lib/i18n'
 import type { Address } from 'viem'
 import { badgeConfig } from '@/lib/badge-signer'
@@ -66,12 +67,15 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
       apiHref={`/api/v1/check?processor=${subject.address}`}
       lang={lang}
       action={
-        <WatchButton
-          lang={lang}
-          target={`processor:${subject.address}`}
-          label={p?.name || subject.address.slice(0, 10)}
-          addedAtBlock={typeof d.verdict === 'string' ? undefined : d.verdict.checkedAtBlock}
-        />
+        <>
+          <WatchButton
+            lang={lang}
+            target={`processor:${subject.address}`}
+            label={p?.name || subject.address.slice(0, 10)}
+            addedAtBlock={typeof d.verdict === 'string' ? undefined : d.verdict.checkedAtBlock}
+          />
+          <GetAlertsButton lang={lang} targets={[`processor:${subject.address}`]} />
+        </>
       }
       badge={
         <BadgePanel

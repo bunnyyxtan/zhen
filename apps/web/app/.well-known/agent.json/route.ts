@@ -29,7 +29,9 @@ export async function GET(): Promise<NextResponse> {
         check: `${origin}/api/v1/check`,
         deepCheck: `${origin}/api/v1/deep-check`,
         watch: `${origin}/api/v1/watch`,
+        webhooks: `${origin}/api/v1/webhooks`,
         badgeSvg: `${origin}/api/v1/badge/svg`,
+        status: `${origin}/status`,
         usage: `${origin}/usage`,
       },
       contracts: {
@@ -50,7 +52,13 @@ export async function GET(): Promise<NextResponse> {
         deepCheckUsd: PRICING.deepCheckUsd,
         freeBadgesCap: PRICING.freeBadgesCap,
         badgeFeeAfterCapOkb: PRICING.badgeFeeAfterCapOkb,
+        freeTelegramWatchesPerChat: PRICING.freeTelegramWatchesPerChat,
+        freeWebhooksPerAddress: PRICING.freeWebhooksPerAddress,
         alerts: PRICING.alertsStatus,
+        webhookSignature: {
+          domain: { name: 'ZhenAlertWebhook', version: '1', chainId: 196 },
+          primaryType: 'AlertEvent',
+        },
       },
     },
     { headers: MACHINE_CORS_HEADERS },

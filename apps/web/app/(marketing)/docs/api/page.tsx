@@ -136,12 +136,49 @@ const res = await fetchWithPay('https://usezhen.xyz/api/v1/deep-check?name=1056.
             <a href="/.well-known/agent.json">/.well-known/agent.json</a> — {t('Agent capability manifest (eip155:196)', 'AI 代理能力清单 (eip155:196)')}
           </li>
           <li>
-            <code>GET /api/v1/watch?targets=80.2.323,1056.2.323,task:100&amp;format=rss</code> — {t('Live JSON / RSS 2.0 watchlist alerts', '实时 JSON / RSS 2.0 关注提醒订阅')}
+            <code>GET /api/v1/watch?targets=80.2.323,1056.2.323,task:100&amp;format=rss</code> — {t('Live JSON / RSS 2.0 watchlist alerts (open, no signup)', '实时 JSON / RSS 2.0 关注提醒订阅（免注册）')}
+          </li>
+          <li>
+            <code>POST /api/v1/webhooks</code> — {t('Register up to 3 EIP-712 signed webhooks per address (ZhenAlertWebhook/1/196)', '每个地址最多注册 3 个 EIP-712 签名 Webhook')}
           </li>
           <li>
             <code>&lt;script src=&quot;https://usezhen.xyz/embed.js&quot; data-zhen=&quot;1056.2.323&quot; async&gt;&lt;/script&gt;</code> — {t('Drop-in provenance card widget', '即插即用的链上溯源卡片组件')}
           </li>
         </ul>
+        <pre className="doc-code">
+          <code>{`// Register & verify signed Zhen alert webhooks (EIP-712 ZhenAlertWebhook/1/196)
+import { keccak256, toBytes, verifyTypedData } from 'viem'
+
+const bodyHash = keccak256(toBytes(rawBody))
+const ok = await verifyTypedData({
+  address: headers['x-zhen-signer'],
+  domain: { name: 'ZhenAlertWebhook', version: '1', chainId: 196 },
+  types: {
+    AlertEvent: [
+      { name: 'eventId', type: 'string' },
+      { name: 'webhookId', type: 'string' },
+      { name: 'kind', type: 'string' },
+      { name: 'severity', type: 'string' },
+      { name: 'target', type: 'string' },
+      { name: 'block', type: 'uint64' },
+      { name: 'timestamp', type: 'uint64' },
+      { name: 'bodyHash', type: 'bytes32' },
+    ],
+  },
+  primaryType: 'AlertEvent',
+  message: {
+    eventId: headers['x-zhen-event-id'],
+    webhookId: headers['x-zhen-webhook-id'],
+    kind: payload.event.kind,
+    severity: payload.event.severity,
+    target: payload.event.target,
+    block: BigInt(payload.event.block),
+    timestamp: BigInt(headers['x-zhen-timestamp']),
+    bodyHash,
+  },
+  signature: headers['x-zhen-signature'],
+})`}</code>
+        </pre>
       </DocSection>
     </DocPage>
   )

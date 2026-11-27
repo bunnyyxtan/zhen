@@ -85,13 +85,19 @@ function siteText(): string[] {
     'apps/web/app/llms.txt/route.ts',
     'apps/web/app/.well-known/agent.json/route.ts',
     'apps/web/components/WatchButton.tsx',
+    'apps/web/components/GetAlertsButton.tsx',
     'apps/web/components/WatchClient.tsx',
     'apps/web/app/(app)/watch/page.tsx',
     'apps/web/app/(app)/usage/page.tsx',
     'apps/web/app/api/v1/deep-check/route.ts',
+    'apps/web/app/api/v1/webhooks/route.ts',
     'apps/web/lib/pricing.ts',
     'apps/web/lib/launch-switch.ts',
     'apps/web/lib/x402.ts',
+    'apps/web/lib/watchlist.ts',
+    'apps/web/lib/telegram.ts',
+    'apps/web/lib/webhooks.ts',
+    'apps/web/lib/alerts.ts',
   ]
   return files.flatMap((f) =>
     read(f)
@@ -139,6 +145,14 @@ describe('claims', () => {
     expect(PRICING.freeDailyChecks).toBe(100)
     expect(PRICING.freeBadgesCap).toBe(25)
     expect(PRICING.badgeFeeAfterCapOkb).toBe('0.001')
-    expect(PRICING.alertsStatus).toBe('Coming soon')
+    expect(PRICING.freeTelegramWatchesPerChat).toBe(10)
+    expect(PRICING.freeWebhooksPerAddress).toBe(3)
+    expect(PRICING.alertsStatus).toBe('Pro alerts coming soon')
+
+    for (const file of ['apps/web/lib/pricing.ts', 'apps/web/lib/usage.ts', 'apps/web/app/(app)/usage/page.tsx']) {
+      const text = read(file)
+      expect(text, file).not.toMatch(/1952/)
+      expect(text, file).not.toMatch(/testnet/i)
+    }
   })
 })
