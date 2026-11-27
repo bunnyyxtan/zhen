@@ -76,11 +76,11 @@ export async function POST(req: Request): Promise<NextResponse> {
   // nor duplicates, common templates, or circuits failing PoD vectors.
   if (verdict.findings.some((f) => HIDDEN_CODES.has(f.code))) return fail(422, 'This verdict cannot be badged yet')
   if (!isVerdictBadgeable(verdict)) {
-    const isNonOrigin = verdict.findings.some((f) => f.code === 'DUPLICATE' || f.code === 'COMMON_TEMPLATE')
+    const isNonOrigin = verdict.findings.some((f) => ['DUPLICATE', 'COMMON_TEMPLATE', 'OWN_REMINT', 'TRIVIAL_DESIGN'].includes(f.code))
     return fail(
       422,
       isNonOrigin
-        ? 'Seller badges cover origin circuits and non-impersonating processors, not duplicates or templates'
+        ? 'Seller badges cover origin circuits and non-impersonating processors, not duplicates, re-mints, templates or tiny designs'
         : 'This verdict cannot be badged',
     )
   }

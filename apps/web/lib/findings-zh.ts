@@ -21,6 +21,8 @@ const name = (s: string): string => NAMES[s] ?? s
 const from = (s: string): string => (s === 'other or unconfirmed deployers' ? '其他或未确认的部署者' : '其他部署者')
 const FROM = '(other deployers|other or unconfirmed deployers)'
 const KNOWN = '(.+?)'
+const ORG = '(circuit #[\\d,]+ on this processor|0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4} #[\\d,]+)'
+const orgZh = (s: string): string => s.replace(/^circuit #([\d,]+) on this processor$/, '本处理器上的 #$1')
 
 const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   // processor names
@@ -91,6 +93,38 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [
     new RegExp(`^First public tape-out was ${SHORT} #${N}\\. ${N} other circuits? from ${N} wallets? carry this exact design${CONC}\\.$`),
     (m) => `首次公开流片是 ${m[1]} #${m[2]}。另有 ${m[3]} 个电路（来自 ${m[4]} 个钱包）带有完全相同的设计${concZh(m[5])}。`,
+  ],
+  // fair provenance: reference match, shared starter, own re-mint, tiny design, duplicate
+  [new RegExp(`^Uses the known reference design for (.+) \\(C = ${N}\\)$`), (m) => `使用 ${m[1]} 的已知参考设计（C = ${m[2]}）`],
+  [
+    new RegExp(`^Its cost equals (.+)'s reference cost, so it is read as the reference design and not as a copy; first public tape-out was ${ORG}, held across ${N} circuits? by ${N} wallets?${CONC}\\.$`),
+    (m) => `它的成本等于 ${m[1]} 的参考成本，因此视为参考设计而不是副本；首次公开流片为 ${orgZh(m[2]!)}，共有 ${m[3]} 个电路、${m[4]} 个钱包持有${concZh(m[5])}。`,
+  ],
+  [
+    new RegExp(`^Held by ${N} wallets? across ${N} processors?, so it is read as a shared starter and not as a copy; first public tape-out was ${ORG}, ${N} circuits? in all${CONC}\\.$`),
+    (m) => `由 ${m[1]} 个钱包在 ${m[2]} 个处理器上持有，因此视为共用的起始电路而不是副本；首次公开流片为 ${orgZh(m[3]!)}，共 ${m[4]} 个电路${concZh(m[5])}。`,
+  ],
+  [new RegExp(`^Re-mint by the wallet that holds ${ORG}$`), (m) => `由持有 ${orgZh(m[1]!)} 的同一钱包再次铸造`],
+  [
+    new RegExp(`^The same wallet holds the first public tape-out of this design, so this is that wallet's own re-mint and not a copy(?:; ${N} other wallets? also holds? it)?(?:; its cost equals (.+)'s reference cost)?\\.$`),
+    (m) => `同一钱包持有该设计的首次公开流片，因此这是该钱包自己的再次铸造，不是副本${m[1] ? `；另有 ${m[1]} 个钱包也持有` : ''}${m[2] ? `；其成本等于 ${m[2]} 的参考成本` : ''}。`,
+  ],
+  [new RegExp(`^Too simple to tell a copy from coincidence \\(${N} gates?\\)$`), (m) => `设计过于简单，无法区分副本与巧合（${m[1]} 个门）`],
+  [
+    new RegExp(`^A design this small is often reached independently, so a match with ${ORG} is not treated as copying; ${N} other circuits? from ${N} wallets? carry it${CONC}\\.$`),
+    (m) => `这么小的设计常被独立做出，因此与 ${orgZh(m[1]!)} 相同不按复制处理；另有 ${m[2]} 个电路（来自 ${m[3]} 个钱包）带有它${concZh(m[4])}。`,
+  ],
+  [
+    new RegExp(`^A design this small is often reached independently, so a match with ${SHORT} #${N} is not treated as copying; ${N} wallets? hold it${CONC}\\.$`),
+    (m) => `这么小的设计常被独立做出，因此与 ${m[1]} #${m[2]} 相同不按复制处理；共有 ${m[3]} 个钱包持有${concZh(m[4])}。`,
+  ],
+  [
+    new RegExp(`^(?:A different wallet|Another wallet) taped out these exact bytes first \\(${ORG}\\), and ${N} other circuits? from ${N} wallets? carry them${CONC}\\.$`),
+    (m) => `另一个钱包最先流片了完全相同的字节（${orgZh(m[1]!)}），另有 ${m[2]} 个电路（来自 ${m[3]} 个钱包）带有这些字节${concZh(m[4])}。`,
+  ],
+  [
+    new RegExp(`^Taped out before ${N} later circuits? from ${N} wallets? on ${N} processors?${CONC}\\. At ${N} gates? it is too simple for a later match to show copying\\.$`),
+    (m) => `早于之后来自 ${m[2]} 个钱包在 ${m[3]} 个处理器上的 ${m[1]} 个电路流片${concZh(m[4])}。仅 ${m[5]} 个门，过于简单，后来的相同设计不能说明是复制。`,
   ],
   // same logic, different wiring
   [new RegExp(`^(Same function|Same behaviour) as ${N} other circuits? with different wiring$`), (m) => `与 ${m[2]} 个接线不同的电路${m[1] === 'Same function' ? '功能相同' : '行为相同'}`],

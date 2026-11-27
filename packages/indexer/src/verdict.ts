@@ -87,6 +87,21 @@ export function isCommonTemplateStats(s: { wallets: number; processors: number; 
   return s.wallets >= COMMON_TEMPLATE_MIN_WALLETS && (s.processors >= 2 || s.podCircuits === 0)
 }
 
+/** At or below this many gates, two wallets reaching the same bytes is ordinary coincidence, so a match proves no copying. */
+export const TRIVIAL_MAX_GATES = 4
+
+/** Gate count of a taped-out netlist (every holder of the same bytes reports the same number). */
+function gateCountOf(db: DatabaseSync, netlistId: string): number | null {
+  const row = db.prepare('SELECT gate_count AS g FROM circuits WHERE netlist_id = ? AND gate_count IS NOT NULL LIMIT 1').get(netlistId) as { g: number } | undefined
+  return row ? Number(row.g) : null
+}
+
+const isTrivial = (gates: number | null): boolean => gates != null && gates <= TRIVIAL_MAX_GATES
+
+/** Provenance verdicts that already say "not a copy"; a functional twin next to them would only muddy it. */
+const calmProvenance = (code: string, trivial: boolean): boolean =>
+  trivial || code === 'COMMON_TEMPLATE' || code === 'REFERENCE_DESIGN' || code === 'OWN_REMINT'
+
 /** Name findings. Only processors from a different, known deployer count as look-alikes. */
 function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
   const out: Finding[] = []
@@ -261,6 +276,10 @@ function provenanceFindingForCircuit(
   const { top1WalletSharePct, top2WalletSharePct } = holderConcentration(allIncludingSelf)
   const conc = concentrationSuffix(allIncludingSelf.length, totalWallets, top2WalletSharePct)
   const data = summary(others)
+  const gates = gateCountOf(db, netlistId)
+  const trivial = isTrivial(gates)
+  const selfOwner = allIncludingSelf.find((h) => h.processor === processor && h.id === id)?.owner ?? null
+  const sameWalletAsFirst = selfOwner != null && first.owner != null && selfOwner === first.owner
 
   if (first.processor === processor && first.id === id) {
     if (others.length === 0) {
@@ -269,7 +288,7 @@ function provenanceFindingForCircuit(
         severity: 'info',
         title: 'Origin design: first public tape-out on X Layer',
         detail: `No other taped-out circuit carries these bytes at this block. ${SEALED_NOTE}`,
-        data: { reuseCount: 0, template: false, reference: Boolean(refTask) },
+        data: { reuseCount: 0, template: false, reference: Boolean(refTask), ...(trivial ? { trivial: true, gates } : {}) },
       }
     }
     if (refTask) {
@@ -294,33 +313,34 @@ function provenanceFindingForCircuit(
       code: 'ORIGIN',
       severity: 'info',
       title: `Origin design: first public tape-out, duplicated ${plural(others.length, 'time')} later`,
-      detail: `Taped out before ${plural(others.length, 'later circuit')} from ${plural(data.wallets as number, 'wallet')} on ${plural(data.processors as number, 'processor')}${conc}. ${SEALED_NOTE}`,
-      data: { ...data, reuseCount: others.length, template: false, reference: false, top1WalletSharePct, top2WalletSharePct },
+      detail: `Taped out before ${plural(others.length, 'later circuit')} from ${plural(data.wallets as number, 'wallet')} on ${plural(data.processors as number, 'processor')}${conc}.${trivial ? ` At ${plural(gates!, 'gate')} it is too simple for a later match to show copying.` : ''} ${SEALED_NOTE}`,
+      data: { ...data, reuseCount: others.length, template: false, reference: false, top1WalletSharePct, top2WalletSharePct, ...(trivial ? { trivial: true, gates } : {}) },
     }
   }
 
   const earlierSameProc = others.find((h) => h.processor === processor && h.id < id)
   const originLabel = first.processor === processor ? `circuit #${first.id} on this processor` : `${short(first.processor)} #${first.id}`
+  const walletsPhrase = plural(totalWallets, 'wallet')
+  const shared = {
+    ...data,
+    totalCircuits: allIncludingSelf.length,
+    totalWallets,
+    totalProcessors,
+    originProcessor: first.processor,
+    originId: first.id,
+    top1WalletSharePct,
+    top2WalletSharePct,
+    ...(earlierSameProc ? { firstId: earlierSameProc.id } : {}),
+  }
 
-  if (refTask) {
+  // One wallet holds every copy of a reference-cost design: its own re-mint, so nothing shows it is "the" reference.
+  if (refTask && !(totalWallets === 1 && selfOwner != null)) {
     return {
       code: 'REFERENCE_DESIGN',
       severity: 'info',
-      title: `Known reference design for ${refTask.code} (C = ${refTask.cref.toLocaleString('en-US')})`,
-      detail: `Matches ${refTask.code}'s reference cost (Cref = ${refTask.cref.toLocaleString('en-US')}); first public tape-out was ${originLabel}. Held across ${plural(allIncludingSelf.length, 'circuit')} by ${plural(totalWallets, 'wallet')}${conc}.`,
-      data: {
-        ...data,
-        totalCircuits: allIncludingSelf.length,
-        totalWallets,
-        totalProcessors,
-        task: refTask.code,
-        cref: refTask.cref,
-        originProcessor: first.processor,
-        originId: first.id,
-        top1WalletSharePct,
-        top2WalletSharePct,
-        ...(earlierSameProc ? { firstId: earlierSameProc.id } : {}),
-      },
+      title: `Uses the known reference design for ${refTask.code} (C = ${refTask.cref.toLocaleString('en-US')})`,
+      detail: `Its cost equals ${refTask.code}'s reference cost, so it is read as the reference design and not as a copy; first public tape-out was ${originLabel}, held across ${plural(allIncludingSelf.length, 'circuit')} by ${walletsPhrase}${conc}.`,
+      data: { ...shared, task: refTask.code, cref: refTask.cref },
     }
   }
 
@@ -328,23 +348,34 @@ function provenanceFindingForCircuit(
     return {
       code: 'COMMON_TEMPLATE',
       severity: 'info',
-      title: `Common template held by ${plural(totalWallets, 'wallet')}`,
-      detail: `Shared across ${plural(allIncludingSelf.length, 'circuit')} on ${plural(totalProcessors, 'processor')}${conc}; first public tape-out was ${originLabel}. Likely a public starter or reference circuit.`,
-      data: {
-        ...data,
-        totalCircuits: allIncludingSelf.length,
-        totalWallets,
-        totalProcessors,
-        originProcessor: first.processor,
-        originId: first.id,
-        top1WalletSharePct,
-        top2WalletSharePct,
-        ...(earlierSameProc ? { firstId: earlierSameProc.id } : {}),
-      },
+      title: `Common template held by ${walletsPhrase}`,
+      detail: `Held by ${walletsPhrase} across ${plural(totalProcessors, 'processor')}, so it is read as a shared starter and not as a copy; first public tape-out was ${originLabel}, ${plural(allIncludingSelf.length, 'circuit')} in all${conc}.`,
+      data: shared,
+    }
+  }
+
+  if (sameWalletAsFirst) {
+    return {
+      code: 'OWN_REMINT',
+      severity: 'info',
+      title: `Re-mint by the wallet that holds ${originLabel}`,
+      detail: `The same wallet holds the first public tape-out of this design, so this is that wallet's own re-mint and not a copy${totalWallets > 1 ? `; ${plural(totalWallets - 1, 'other wallet')} also hold${totalWallets === 2 ? 's' : ''} it` : ''}${refTask ? `; its cost equals ${refTask.code}'s reference cost` : ''}.`,
+      data: { ...shared, ...(refTask ? { task: refTask.code, cref: refTask.cref } : {}) },
+    }
+  }
+
+  if (trivial) {
+    return {
+      code: 'TRIVIAL_DESIGN',
+      severity: 'info',
+      title: `Too simple to tell a copy from coincidence (${plural(gates!, 'gate')})`,
+      detail: `A design this small is often reached independently, so a match with ${originLabel} is not treated as copying; ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry it${conc}.`,
+      data: { ...shared, trivial: true, gates },
     }
   }
 
   const refId = earlierSameProc ? earlierSameProc.id : first.id
+  const differentWallet = selfOwner != null && first.owner != null
   return {
     code: 'DUPLICATE',
     severity: 'caution',
@@ -352,10 +383,7 @@ function provenanceFindingForCircuit(
       first.processor === processor
         ? `Duplicate of circuit #${first.id}, taped out earlier`
         : `Duplicate of ${short(first.processor)} #${first.id}, taped out earlier`,
-    detail:
-      first.processor === processor
-        ? `Origin on this processor is #${first.id}. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry this exact design${conc}.`
-        : `First public tape-out was ${short(first.processor)} #${first.id}. ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry this exact design${conc}.`,
+    detail: `${differentWallet ? 'A different wallet' : 'Another wallet'} taped out these exact bytes first (${originLabel}), and ${plural(others.length, 'other circuit')} from ${plural(data.wallets as number, 'wallet')} carry them${conc}.`,
     data: { ...data, originProcessor: first.processor, originId: first.id, firstId: refId, top1WalletSharePct, top2WalletSharePct },
   }
 }
@@ -548,7 +576,7 @@ export function checkCircuit(db: DatabaseSync, processor: string, id: number): V
       const f = podFinding(db, pod.task_id, row.netlist_id, undefined)
       if (f) findings.push(f)
     }
-  } else if (prov.code !== 'COMMON_TEMPLATE' && prov.code !== 'REFERENCE_DESIGN') {
+  } else if (!calmProvenance(prov.code, prov.data.trivial === true)) {
     const twin = twinFinding(db, row.netlist_id, row.fp_hash, row.fp_kind)
     if (twin) findings.push(twin)
   }
@@ -587,6 +615,15 @@ export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind:
         title: `Matches a common template held by ${plural(totalWallets, 'wallet')}`,
         detail: `Shared across ${plural(exact.length, 'circuit')} on ${plural(totalProcessors, 'processor')}${conc}; first public tape-out was ${short(exact[0]!.processor)} #${exact[0]!.id}.`,
         data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, top1WalletSharePct, top2WalletSharePct, template: true },
+      })
+    } else if (isTrivial(gateCountOf(db, netlistId))) {
+      const gates = gateCountOf(db, netlistId)!
+      findings.push({
+        code: 'TRIVIAL_DESIGN',
+        severity: 'info',
+        title: `Too simple to tell a copy from coincidence (${plural(gates, 'gate')})`,
+        detail: `A design this small is often reached independently, so a match with ${short(exact[0]!.processor)} #${exact[0]!.id} is not treated as copying; ${plural(totalWallets, 'wallet')} hold it${conc}.`,
+        data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, top1WalletSharePct, top2WalletSharePct, trivial: true, gates },
       })
     } else {
       findings.push({
@@ -835,7 +872,7 @@ export async function checkLive(db: DatabaseSync, reader: TapeOutReader, subject
 
   if (proc.address === POD_PROCESSOR && fp.hasRef) {
     findings.push({ code: 'POD_INELIGIBLE_REF', severity: 'caution', title: 'Not eligible for PoD mining', detail: 'FabX rejects circuits that contain REF.', data: {} })
-  } else if (prov.code !== 'COMMON_TEMPLATE' && prov.code !== 'REFERENCE_DESIGN') {
+  } else if (!calmProvenance(prov.code, prov.data.trivial === true)) {
     const twin = twinFinding(db, nid, fp.fpHash, fp.fpKind)
     if (twin) findings.push(twin)
   }

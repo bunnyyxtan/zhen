@@ -23,10 +23,10 @@ async function indexed() {
       address: POD_PROCESSOR,
       name: 'FAB-Genisis',
       createdAt: 5,
-      circuits: [c(AND, 2, 1, 10), c(AND, 2, 2, 11), c(AND_SLOW, 4, 3, 12), c(AND_REWIRED, 2, 4, 13), c(NAND, 1, 6, 14), c(ZERO, 1, 7, 15)],
+      circuits: [c(AND, 6, 1, 10), c(AND, 6, 2, 11), c(AND_SLOW, 8, 3, 12), c(AND_REWIRED, 6, 4, 13), c(NAND, 5, 6, 14), c(ZERO, 5, 7, 15)],
     },
     { address: IMPOSTOR, name: 'FAB Genisis', createdAt: 20, circuits: [], creator: owner(66) },
-    { address: OTHER, name: 'Gates', createdAt: 30, circuits: [c(NAND, 1, 5, 40)] },
+    { address: OTHER, name: 'Gates', createdAt: 30, circuits: [c(NAND, 5, 5, 40)] },
     { address: REDEPLOY, name: 'Gates', createdAt: 35, circuits: [] }, // same default deployer as OTHER
   ])
   const and = ['00', '01', '02', '03'].map((input, index) => ({ index, input: `0x${input}`, expectedOut: input === '03' ? '0x01' : '0x00' }))
@@ -168,26 +168,26 @@ describe('live fallback (checkLive)', () => {
         name: 'FAB-Genisis',
         createdAt: 5,
         circuits: [
-          c(AND, 2, 1, 10),
-          c(AND, 2, 2, 11),
-          c(AND_SLOW, 4, 3, 12),
-          c(AND_REWIRED, 2, 4, 13),
-          c(NAND, 1, 6, 14),
-          c(ZERO, 1, 7, 15),
-          c(AND, 2, 8, 120), // id #7: post-sync exact copy on same processor
+          c(AND, 6, 1, 10),
+          c(AND, 6, 2, 11),
+          c(AND_SLOW, 8, 3, 12),
+          c(AND_REWIRED, 6, 4, 13),
+          c(NAND, 5, 6, 14),
+          c(ZERO, 5, 7, 15),
+          c(AND, 6, 8, 120), // id #7: post-sync exact copy on same processor
           c(OR_BRAND_NEW, 3, 9, 125), // id #8: post-sync brand-new netlist
         ],
       },
       { address: IMPOSTOR, name: 'FAB Genisis', createdAt: 20, circuits: [], creator: owner(66) },
-      { address: OTHER, name: 'Gates', createdAt: 30, circuits: [c(NAND, 1, 5, 40)] },
+      { address: OTHER, name: 'Gates', createdAt: 30, circuits: [c(NAND, 5, 5, 40)] },
       { address: REDEPLOY, name: 'Gates', createdAt: 35, circuits: [] },
       {
         address: NEW_PROC,
         name: 'FAB-Genisis',
         createdAt: 130,
         circuits: [
-          c(NAND, 1, 10, 131), // id #1: copy of indexed NAND on another processor
-          c('0x00000003000002', 1, 11, 132), // id #2: rewired NAND (same function, different bytes)
+          c(NAND, 5, 10, 131), // id #1: copy of indexed NAND on another processor
+          c('0x00000003000002', 5, 11, 132), // id #2: rewired NAND (same function, different bytes)
         ],
       },
     ])
@@ -231,5 +231,59 @@ describe('live fallback (checkLive)', () => {
 
     // 7. Non-processor EOA throws NotIndexedError
     await expect(checkLive(db, reader, { kind: 'processor', address: EOA })).rejects.toThrow(NotIndexedError)
+  })
+})
+
+
+describe('fair provenance: reference matches, own re-mints and tiny designs', () => {
+  const BIG = '0x0000000200000300000004000004' // declared as a 6-gate design below
+  const TINY = '0x00000002000003' // declared as a 1-gate design
+  const LATER = '0x00000000000000000000000000000000000000f1'
+
+  async function fair() {
+    const c = (netlist: string, gates: number, who: number, at: number) => ({ netlist, nIn: 2, nOut: 1, gateCount: gates, owner: owner(who), tapedAt: at })
+    const chain = new MockChain(100, [
+      {
+        address: OTHER,
+        name: 'Gates',
+        createdAt: 30,
+        circuits: [
+          c(BIG, 6, 1, 40), // #1 origin, wallet 1
+          c(BIG, 6, 1, 41), // #2 wallet 1 re-mints its own design
+          c(BIG, 6, 2, 42), // #3 wallet 2 copies wallet 1
+          c(TINY, 1, 1, 43), // #4 tiny, wallet 1
+          c(TINY, 1, 2, 44), // #5 same tiny bytes, wallet 2
+        ],
+      },
+      { address: LATER, name: 'Other', createdAt: 31, circuits: [] },
+    ])
+    chain.fabx = { taskbank: { tasks: [] }, vectors: {}, miners: { block: 99, owners: {} } }
+    const rpc = new JsonRpc({ url: 'mock://rpc', fetch: chain.fetch, minIntervalMs: 0, sleep: async () => undefined })
+    const db = openDb(':memory:')
+    await sync({ db, reader: new TapeOutReader(rpc, chain.head), fetch: chain.fetch })
+    return db
+  }
+  const prov = (db: Awaited<ReturnType<typeof fair>>, id: number) => check(db, { kind: 'circuit', processor: OTHER, id }).findings[0]!
+
+  it('a wallet re-minting its own design is not called a copier', async () => {
+    const f = prov(await fair(), 2)
+    expect(f.code).toBe('OWN_REMINT')
+    expect(f.severity).toBe('info')
+  })
+
+  it('a different wallet taking the same bytes later is still a DUPLICATE', async () => {
+    const f = prov(await fair(), 3)
+    expect(f.code).toBe('DUPLICATE')
+    expect(f.severity).toBe('caution')
+    expect(f.data.originId).toBe(1)
+  })
+
+  it('a design of four gates or fewer is too simple to show copying', async () => {
+    const db = await fair()
+    expect(prov(db, 4).code).toBe('ORIGIN')
+    const f = prov(db, 5)
+    expect(f.code).toBe('TRIVIAL_DESIGN')
+    expect(f.severity).toBe('info')
+    expect(check(db, { kind: 'circuit', processor: OTHER, id: 5 }).level).toBe('clear')
   })
 })

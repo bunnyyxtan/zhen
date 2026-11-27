@@ -178,6 +178,8 @@ export async function GET(): Promise<NextResponse> {
                 'REFERENCE_DESIGN',
                 'COMMON_TEMPLATE',
                 'DUPLICATE',
+                'OWN_REMINT',
+                'TRIVIAL_DESIGN',
                 'ALREADY_TAPED_OUT',
                 'NO_MATCH',
                 'SAME_FUNCTION',

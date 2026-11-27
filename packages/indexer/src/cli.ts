@@ -40,7 +40,8 @@ async function activeUrls(primary: string): Promise<string[]> {
       if (!urls.includes(u)) urls.push(u)
     }
   }
-  log(`rpc pool: ${urls.join(', ')}`)
+  // Hosts only: a private endpoint carries its API key in the path, and CI logs can be public.
+  log(`rpc pool: ${urls.map((u) => new URL(u).host).join(', ')}`)
   return urls
 }
 
