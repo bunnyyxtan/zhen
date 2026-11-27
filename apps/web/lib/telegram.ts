@@ -311,8 +311,12 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<{ ok
     }
 
     const res = await addTargetsToChat(chat, targets)
+    const headline =
+      res.added.length > 0
+        ? `Added ${res.added.map((t) => `<code>${escHtml(t.target)}</code>`).join(', ')}, now watching <b>${res.chat.targets.length}/${MAX_WATCHES_PER_CHAT}</b>.`
+        : `Already watching ${targets.map((t) => `<code>${escHtml(t)}</code>`).join(', ')}, now watching <b>${res.chat.targets.length}/${MAX_WATCHES_PER_CHAT}</b>.`
     const lines = [
-      `<b>Linked ${res.added.length} watch${res.added.length === 1 ? '' : 'es'}</b> (${res.chat.targets.length}/${MAX_WATCHES_PER_CHAT} used).`,
+      headline,
       ...res.chat.targets.map((t) => `• <code>${escHtml(t.target)}</code> (${escHtml(t.label)})`),
     ]
     if (res.skippedCap > 0) lines.push(`Skipped ${res.skippedCap} item(s) due to the ${MAX_WATCHES_PER_CHAT}-watch free cap.`)
