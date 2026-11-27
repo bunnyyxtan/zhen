@@ -22,9 +22,26 @@ export interface AlertSide {
   readonly href: string
 }
 
+/** What happened, so the bot can word it in either language. English `why`/`title` stay for the website and webhooks. */
+export type AlertVariant =
+  | 'reuse'
+  | 'earlier-origin'
+  | 'live-duplicate'
+  | 'task-leader'
+  | 'task-live-match'
+  | 'pod-flag'
+  | 'name-lookalike'
+  | 'name-lookalike-live'
+  | 'creator-lookalike-live'
+  | 'proc-lookalike-live'
+  | 'proc-impersonates'
+  | 'test'
+
 export interface WatchAlert {
   readonly id: string
   readonly kind: 'duplicate' | 'pod-rank' | 'impersonator' | 'live-mint' | 'badge'
+  readonly variant?: AlertVariant
+  readonly facts?: Readonly<Record<string, string | number>>
   readonly severity: 'info' | 'caution' | 'danger'
   readonly target: string
   readonly title: string
@@ -254,6 +271,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
           target: `task:${taskId}`,
           title: `${t.name}: current leader #${best.firstId} at C = ${best.cost!.toLocaleString('en-US')}`,
           why: `Circuit #${best.firstId} leads ${t.name} at cost C = ${best.cost!.toLocaleString('en-US')} across ${designs.length} passing designs.`,
+          variant: 'task-leader',
+          facts: { task: t.name, leader: best.firstId, cost: best.cost!, designs: designs.length },
           detail: `${designs.length} passing designs revealed; ties go to block ${best.firstStart.toLocaleString('en-US')}.`,
           left: {
             role: 'watched',
@@ -284,6 +303,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
           target: `task:${taskId}`,
           title: `${t.name}: new post-snapshot circuit #${m.id} shares a task netlist`,
           why: `A newly taped-out circuit (#${m.id}) matches an existing passing netlist for ${t.name}.`,
+          variant: 'task-live-match',
+          facts: { task: t.name, id: m.id },
           detail: `Minted on FAB-Genisis after snapshot block ${delta.snapshotBlock.toLocaleString('en-US')}.`,
           left: {
             role: 'watched',
@@ -345,6 +366,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
           target: `name:${norm}`,
           title: `Look-alike processor #${lp.idx} (${lp.name ?? norm}) from another deployer`,
           why: `Processor #${lp.idx} uses the same name "${lp.name ?? norm}" as #${canonical!.idx} but was deployed by a different wallet.`,
+          variant: 'name-lookalike',
+          facts: { name: lp.name ?? norm },
           detail: `Deployer ${short(lp.creator ?? lp.address)} differs from canonical deployer ${short(canonical!.creator ?? canonical!.address)}.`,
           left: {
             role: 'watched',
@@ -380,6 +403,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
           target: `name:${norm}`,
           title: `Live look-alike processor #${lp.idx} (${lp.name ?? norm}) deployed`,
           why: `A new processor #${lp.idx} sharing the name "${lp.name ?? norm}" was deployed on X Layer after the snapshot.`,
+          variant: 'name-lookalike-live',
+          facts: { name: lp.name ?? norm },
           detail: `Address ${lp.address} appeared after snapshot block ${delta.snapshotBlock.toLocaleString('en-US')}.`,
           left: {
             role: 'watched',
@@ -434,6 +459,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
             target: `address:${addr}`,
             title: `Look-alike processor #${lp.idx} (${lp.name ?? dp.name ?? 'Unnamed'}) deployed`,
             why: `A new processor #${lp.idx} uses the same name as ${dp.name ?? `#${dp.idx}`} deployed by ${short(addr)}.`,
+            variant: 'creator-lookalike-live',
+            facts: { name: dp.name ?? lp.name ?? 'Processor' },
             detail: `Address ${lp.address} appeared after snapshot block ${delta.snapshotBlock.toLocaleString('en-US')}.`,
             left: {
               role: 'watched',
@@ -553,6 +580,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
             target: raw,
             title: `${label}: ${reuseCount.toLocaleString('en-US')} later circuits share this netlist`,
             why: `${reuseCount.toLocaleString('en-US')} later circuits on X Layer carry the exact same netlist bytes as ${label}.`,
+            variant: 'reuse',
+            facts: { count: reuseCount },
             detail: prov.detail,
             left: {
               role: 'watched',
@@ -605,6 +634,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
             target: raw,
             title: `${label}: matches earlier circuit ${originId != null ? `#${originId}` : ''}`,
             why: `${label} reuses the exact netlist bytes of earlier circuit ${originId != null ? `#${originId}` : 'on X Layer'}.`,
+            variant: 'earlier-origin',
+            facts: { label },
             detail: prov.detail,
             left: {
               role: 'watched',
@@ -638,6 +669,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
             target: raw,
             title: `${label}: ${pod.title}`,
             why: `${label} is flagged with ${pod.code.replace('POD_', '').toLowerCase().replace(/_/g, ' ')} on its FabX PoD task.`,
+            variant: 'pod-flag',
+            facts: { flag: pod.title },
             detail: pod.detail,
             left: {
               role: 'watched',
@@ -671,6 +704,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
             target: raw,
             title: `${label}: post-snapshot duplicate #${lm.id} detected live`,
             why: `A newly taped-out circuit (#${lm.id}) shares the exact netlist bytes of ${label}.`,
+            variant: 'live-duplicate',
+            facts: { id: lm.id },
             detail: `Minted on FAB-Genisis after block ${delta.snapshotBlock.toLocaleString('en-US')}.`,
             left: {
               role: 'watched',
@@ -728,6 +763,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
             target: raw,
             title: `${label}: ${imp.title}`,
             why: `${label} reuses a known processor name from a different deployer wallet on X Layer.`,
+            variant: 'proc-impersonates',
+            facts: { name: label },
             detail: imp.detail,
             left: {
               role: 'watched',
@@ -760,6 +797,8 @@ export async function evaluateWatchlist(rawTargets: readonly string[]): Promise<
             target: raw,
             title: `Live look-alike processor #${lp.idx} (${lp.name ?? label}) deployed`,
             why: `A new processor #${lp.idx} using the name "${lp.name ?? label}" was deployed on X Layer after the snapshot.`,
+            variant: 'proc-lookalike-live',
+            facts: { name: lp.name ?? label },
             detail: `Address ${lp.address} appeared after snapshot block ${delta.snapshotBlock.toLocaleString('en-US')}.`,
             left: {
               role: 'watched',

@@ -28,6 +28,8 @@ export interface TelegramChatSub {
   readonly targets: WatchTargetItem[]
   readonly quietHours: QuietHours | null
   readonly digest: 'instant' | 'daily'
+  /** Language of the bot's messages. Chats saved before this field existed read as English. */
+  readonly lang?: 'en' | 'zh'
   readonly lastDigestDate?: string | null
   readonly createdAt: string
   readonly updatedAt: string

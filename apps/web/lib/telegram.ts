@@ -8,6 +8,8 @@ import {
   seedBaselineSeenEvents,
 } from './alert-store'
 import type { TelegramChatSub, WatchTargetItem } from './alert-store'
+import { alertCopy, alertFootnote, botText, digestTitle, langFromButton, LINK_TEXT, pickLang } from './alert-text'
+import type { BotLang } from './alert-text'
 import { siteBaseUrl } from './share'
 import { hasRedis, redisCmd } from './upstash'
 import { evaluateWatchlist, resolveWatchTargetInput, stableAlertId } from './watchlist'
@@ -18,7 +20,7 @@ export interface TelegramUpdate {
   message?: {
     message_id?: number
     chat?: { id: number | string; type?: string; username?: string }
-    from?: { id?: number; username?: string }
+    from?: { id?: number; username?: string; language_code?: string }
     text?: string
   }
 }
@@ -80,9 +82,20 @@ export async function getBotUsername(): Promise<string | null> {
   }
 }
 
-export async function sendTelegramMessage(chatId: string, html: string): Promise<{ ok: boolean; error?: string }> {
+export interface SendOptions {
+  /** Rows of one-tap reply buttons. A tap sends the button's text as a normal message. */
+  readonly keyboard?: readonly (readonly string[])[]
+  readonly removeKeyboard?: boolean
+}
+
+export async function sendTelegramMessage(chatId: string, html: string, options: SendOptions = {}): Promise<{ ok: boolean; error?: string }> {
   const token = tgToken()
   if (!token) return { ok: false, error: 'TELEGRAM_BOT_TOKEN is not configured' }
+  const replyMarkup = options.keyboard
+    ? { keyboard: options.keyboard.map((row) => row.map((text) => ({ text }))), resize_keyboard: true, one_time_keyboard: true }
+    : options.removeKeyboard
+      ? { remove_keyboard: true }
+      : undefined
   try {
     const res = await fetch(`${tgApiBase()}/bot${token}/sendMessage`, {
       method: 'POST',
@@ -92,6 +105,7 @@ export async function sendTelegramMessage(chatId: string, html: string): Promise
         text: html,
         parse_mode: 'HTML',
         disable_web_page_preview: true,
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
       }),
       signal: AbortSignal.timeout(4000),
     })
@@ -103,49 +117,28 @@ export async function sendTelegramMessage(chatId: string, html: string): Promise
   }
 }
 
-const KIND_LABEL: Record<WatchAlert['kind'], string> = {
-  duplicate: 'Duplicate Netlist',
-  'pod-rank': 'PoD Rank Change',
-  impersonator: 'Look-alike Processor',
-  'live-mint': 'Live TapeOut Mint',
-  badge: 'Badge Status',
-}
-
-/** Short Telegram alert: 1 sentence of why, side-by-side comparison, and 1 link to full details. */
-export function formatTelegramAlertHtml(alert: WatchAlert): string {
-  const prefix = alert.test ? '[TEST] ' : ''
-  const kind = KIND_LABEL[alert.kind] ?? 'Watchlist Alert'
-  const pad = (s: string, w = 22): string => (s.length > w ? `${s.slice(0, w - 1)}…` : s.padEnd(w, ' '))
-
-  const lBlock = alert.left.block != null ? `blk ${alert.left.block.toLocaleString('en-US')}` : 'snapshot'
-  const rBlock = alert.right.block != null ? `blk ${alert.right.block.toLocaleString('en-US')}` : 'live'
-
-  const rows = [
-    `${pad('Watched')} | ${pad('Flagged')}`,
-    `${pad('-------')} | ${pad('-------')}`,
-    `${pad(alert.left.label)} | ${pad(alert.right.label)}`,
-    `${pad(alert.left.ref)} | ${pad(alert.right.ref)}`,
-    `${pad(alert.left.metric)} | ${pad(alert.right.metric)}`,
-    `${pad(lBlock)} | ${pad(rBlock)}`,
-  ]
-  if (alert.left.actor || alert.right.actor) {
-    rows.push(`${pad(shortAddr(alert.left.actor))} | ${pad(shortAddr(alert.right.actor))}`)
-  }
-
+/** One alert: a plain headline, the facts, one sentence on what it means, and one link. */
+export function formatTelegramAlertHtml(alert: WatchAlert, lang: BotLang = 'en'): string {
+  const c = alertCopy(alert, lang)
   return [
-    `<b>${escHtml(`${prefix}Zhen Alert · ${kind}`)}</b>`,
-    escHtml(alert.why),
-    `<pre>${escHtml(rows.join('\n'))}</pre>`,
-    `<a href="${escHtml(alert.url)}">Open full reading on Zhen</a>`,
+    `<b>${escHtml(c.headline)}</b>`,
+    c.lines.map(escHtml).join('\n'),
+    escHtml(c.meaning),
+    `<a href="${escHtml(alert.url)}">${LINK_TEXT[lang]}</a>
+<i>${escHtml(alertFootnote(alert, lang))}</i>`,
   ].join('\n\n')
 }
 
-export function formatTelegramDigestHtml(alerts: readonly WatchAlert[]): string {
-  const lines = [`<b>Zhen Daily Digest (${alerts.length} alert${alerts.length === 1 ? '' : 's'})</b>`]
-  for (const a of alerts.slice(0, 8)) {
-    lines.push(
-      `• <b>${escHtml(a.left.label)}</b> vs <b>${escHtml(a.right.label)}</b>\n${escHtml(a.why)}\n<a href="${escHtml(a.url)}">View on Zhen</a>`,
-    )
+export function formatTelegramDigestHtml(alerts: readonly WatchAlert[], lang: BotLang = 'en'): string {
+  const shown = alerts.slice(0, 8)
+  const lines = [`<b>${escHtml(digestTitle(alerts.length, lang))}</b>`]
+  for (const a of shown) {
+    lines.push(`• ${escHtml(alertCopy(a, lang).headline)}
+<a href="${escHtml(a.url)}">${LINK_TEXT[lang]}</a>`)
+  }
+  if (alerts.length > shown.length) {
+    const more = alerts.length - shown.length
+    lines.push(lang === 'zh' ? `另有 ${more} 条未列出。` : `${more} more not shown.`)
   }
   return lines.join('\n\n')
 }
@@ -160,16 +153,17 @@ export function buildSyntheticTestAlert(targetRaw = '80.2.323', seedKey?: string
   return {
     id,
     kind: 'duplicate',
+    variant: 'test',
     severity: 'caution',
     target: clean,
-    title: `[TEST] Simulated look-alike circuit detected for ${clean}`,
-    why: `Simulated test alert: a newly minted look-alike circuit #999901 shares the exact netlist bytes of ${clean}.`,
+    title: `[TEST] Simulated circuit with the same bytes as ${clean}`,
+    why: `Simulated test alert: a new circuit #999901 has the same bytes as ${clean}.`,
     detail: 'Synthetic test event triggered on purpose to verify Telegram and webhook delivery end-to-end.',
     left: {
       role: 'watched',
       label: clean === '80.2.323' ? 'FAB-Genisis #80' : clean,
       ref: clean,
-      block: 48201100,
+      block: 77009439,
       metric: '327 gates',
       actorLabel: 'Holder',
       actor: '0x1111111111111111111111111111111111111111',
@@ -177,9 +171,9 @@ export function buildSyntheticTestAlert(targetRaw = '80.2.323', seedKey?: string
     },
     right: {
       role: 'matched',
-      label: 'Look-alike #999901',
+      label: 'Circuit #999901',
       ref: '999901.2.323',
-      block: 51990420,
+      block: 77026940,
       metric: '327 gates (same)',
       actorLabel: 'Holder',
       actor: '0x9999999999999999999999999999999999999999',
@@ -187,12 +181,12 @@ export function buildSyntheticTestAlert(targetRaw = '80.2.323', seedKey?: string
     },
     href,
     url: `${base}${href}`,
-    block: 51990420,
+    block: 77026940,
     test: true,
   }
 }
 
-function emptyChat(chatId: string, username?: string | null): TelegramChatSub {
+function emptyChat(chatId: string, username?: string | null, lang: BotLang = 'en'): TelegramChatSub {
   const now = new Date().toISOString()
   return {
     chatId,
@@ -200,6 +194,7 @@ function emptyChat(chatId: string, username?: string | null): TelegramChatSub {
     targets: [],
     quietHours: null,
     digest: 'instant',
+    lang,
     lastDigestDate: null,
     createdAt: now,
     updatedAt: now,
@@ -259,18 +254,7 @@ async function addTargetsToChat(chat: TelegramChatSub, rawTargets: readonly stri
   return { chat: updated, added, skippedCap, invalid }
 }
 
-const HELP_TEXT = [
-  '<b>Zhen Watchlist Bot</b>',
-  'Commands:',
-  '<code>/watch 1056.2.323</code> — watch a circuit',
-  '<code>/watch 0xCreator...</code> — watch a wallet or processor',
-  '<code>/watch "FAB-Genisis"</code> — watch a processor or task name',
-  '<code>/list</code> — show active watches (cap 10)',
-  '<code>/unwatch &lt;target&gt;</code> — remove a watch',
-  '<code>/quiet 22-07</code> or <code>/quiet off</code> — UTC quiet hours',
-  '<code>/digest daily</code> or <code>/digest instant</code> — delivery mode',
-  '<code>/test</code> — send a simulated look-alike alert right now',
-].join('\n')
+const hm = (h: number): string => `${String(h).padStart(2, '0')}:00`
 
 export async function handleTelegramUpdate(update: TelegramUpdate): Promise<{ ok: boolean; action: string }> {
   const msg = update.message
@@ -279,156 +263,164 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<{ ok
   const chatId = String(msg.chat.id)
   const username = msg.from?.username ?? msg.chat.username ?? null
   const text = msg.text.trim()
+  const site = siteBaseUrl()
+
+  const saved = await getTelegramChat(chatId)
+  let chat = saved ?? emptyChat(chatId, username, pickLang(msg.from?.language_code))
+  if (username && chat.username !== username) chat = { ...chat, username }
+  const lang: BotLang = chat.lang ?? 'en'
+  const T = botText(lang, site)
+  const send = (html: string, options?: SendOptions) => sendTelegramMessage(chatId, html, options)
 
   if (await checkRateLimit('tg-cmd', chatId, 12)) {
-    await sendTelegramMessage(chatId, 'Rate limit reached (12 commands/min). Please wait a moment.')
+    await send(T.rateLimit)
     return { ok: true, action: 'rate-limited' }
+  }
+
+  // A language button sends its label as plain text.
+  const picked = langFromButton(text)
+  if (picked && !text.startsWith('/')) {
+    await saveTelegramChat({ ...chat, lang: picked, updatedAt: new Date().toISOString() })
+    await send(botText(picked, site).langSet(picked), { removeKeyboard: true })
+    return { ok: true, action: 'lang-set' }
   }
 
   const [cmdRaw, ...rest] = text.split(/\s+/)
   const cmd = (cmdRaw ?? '').split('@')[0]!.toLowerCase()
   const arg = rest.join(' ').trim()
 
-  let chat = (await getTelegramChat(chatId)) ?? emptyChat(chatId, username)
-  if (username && chat.username !== username) {
-    chat = { ...chat, username }
+  if (cmd === '/lang') {
+    const choice = langFromButton(arg)
+    if (choice) {
+      await saveTelegramChat({ ...chat, lang: choice, updatedAt: new Date().toISOString() })
+      await send(botText(choice, site).langSet(choice), { removeKeyboard: true })
+      return { ok: true, action: 'lang-set' }
+    }
+    await send(T.langPrompt, { keyboard: T.langButtons })
+    return { ok: true, action: 'lang-prompt' }
   }
 
   if (cmd === '/start') {
     if (!arg) {
       await saveTelegramChat(chat)
-      await sendTelegramMessage(
-        chatId,
-        `${HELP_TEXT}\n\nOpen <a href="${escHtml(`${siteBaseUrl()}/watch`)}">usezhen.xyz/watch</a> or tap <b>Get alerts</b> on any circuit page.`,
-      )
+      await send(`${T.help}\n\n${T.welcomeTail}`)
+      // First contact: offer the language choice once, with the guessed language already in use.
+      if (!saved) await send(T.langPrompt, { keyboard: T.langButtons })
       return { ok: true, action: 'start-welcome' }
     }
 
     const targets = await resolveShortStartCode(arg)
     if (!targets || targets.length === 0) {
-      await sendTelegramMessage(chatId, 'That link expired or is unknown. Tap <b>Get alerts</b> on Zhen again or send <code>/watch 1056.2.323</code>.')
+      await send(T.linkExpired)
       return { ok: true, action: 'start-invalid-code' }
     }
 
     const res = await addTargetsToChat(chat, targets)
-    const headline =
-      res.added.length > 0
-        ? `Added ${res.added.map((t) => `<code>${escHtml(t.target)}</code>`).join(', ')}, now watching <b>${res.chat.targets.length}/${MAX_WATCHES_PER_CHAT}</b>.`
-        : `Already watching ${targets.map((t) => `<code>${escHtml(t)}</code>`).join(', ')}, now watching <b>${res.chat.targets.length}/${MAX_WATCHES_PER_CHAT}</b>.`
     const lines = [
-      headline,
-      ...res.chat.targets.map((t) => `• <code>${escHtml(t.target)}</code> (${escHtml(t.label)})`),
+      T.nowWatching(res.added.length > 0 ? res.added.map((t) => t.target) : targets, res.chat.targets.length, MAX_WATCHES_PER_CHAT, res.added.length === 0),
+      ...res.chat.targets.map((t) => `• ${escHtml(t.label)} (<code>${escHtml(t.target)}</code>)`),
     ]
-    if (res.skippedCap > 0) lines.push(`Skipped ${res.skippedCap} item(s) due to the ${MAX_WATCHES_PER_CHAT}-watch free cap.`)
-    lines.push('Send <code>/test</code> anytime to preview an alert.')
-    await sendTelegramMessage(chatId, lines.join('\n'))
+    if (res.skippedCap > 0) lines.push(T.capSkipped(res.skippedCap, MAX_WATCHES_PER_CHAT))
+    lines.push(T.previewHint)
+    await send(lines.join('\n'))
     return { ok: true, action: 'start-linked' }
   }
 
   if (cmd === '/watch') {
     if (!arg) {
-      await sendTelegramMessage(chatId, 'Give a target: <code>/watch 1056.2.323</code>, <code>/watch 0x...</code>, or <code>/watch "FAB-Genisis"</code>.')
+      await send(T.watchUsage)
       return { ok: true, action: 'watch-usage' }
     }
     const res = await addTargetsToChat(chat, [arg])
     if (res.invalid.length > 0) {
-      await sendTelegramMessage(chatId, `Could not parse <code>${escHtml(arg)}</code>. Try <code>1056.2.323</code>, <code>0x...</code>, or <code>"FAB-Genisis"</code>.`)
+      await send(T.watchInvalid(arg))
       return { ok: true, action: 'watch-invalid' }
     }
     if (res.skippedCap > 0) {
-      await sendTelegramMessage(chatId, `Free limit reached (${MAX_WATCHES_PER_CHAT} watches per chat). Remove one with <code>/unwatch &lt;target&gt;</code> first. Pro alerts coming soon.`)
+      await send(T.watchCap(MAX_WATCHES_PER_CHAT))
       return { ok: true, action: 'watch-cap' }
     }
     if (res.added.length === 0) {
-      await sendTelegramMessage(chatId, `Already watching <code>${escHtml(arg)}</code> (${res.chat.targets.length}/${MAX_WATCHES_PER_CHAT}).`)
+      await send(T.watchExists(arg, res.chat.targets.length, MAX_WATCHES_PER_CHAT))
       return { ok: true, action: 'watch-exists' }
     }
     const item = res.added[0]!
-    await sendTelegramMessage(
-      chatId,
-      `Watching <b>${escHtml(item.label)}</b> (<code>${escHtml(item.target)}</code>) · ${res.chat.targets.length}/${MAX_WATCHES_PER_CHAT}.\nSend <code>/test</code> to preview an alert.`,
-    )
+    await send(T.watchAdded(item.label, item.target, res.chat.targets.length, MAX_WATCHES_PER_CHAT))
     return { ok: true, action: 'watch-added' }
   }
 
   if (cmd === '/unwatch') {
     if (!arg) {
-      await sendTelegramMessage(chatId, 'Usage: <code>/unwatch 1056.2.323</code>')
+      await send(T.unwatchUsage)
       return { ok: true, action: 'unwatch-usage' }
     }
     const resolved = await resolveWatchTargetInput(arg)
     const keys = new Set([arg.toLowerCase(), ...(resolved ? [resolved.target.toLowerCase()] : [])])
     const next = chat.targets.filter((t) => !keys.has(t.target.toLowerCase()))
     if (next.length === chat.targets.length) {
-      await sendTelegramMessage(chatId, `<code>${escHtml(arg)}</code> is not in your watchlist.`)
+      await send(T.unwatchMiss(arg))
       return { ok: true, action: 'unwatch-miss' }
     }
     await saveTelegramChat({ ...chat, targets: next, updatedAt: new Date().toISOString() })
-    await sendTelegramMessage(chatId, `Removed <code>${escHtml(arg)}</code> (${next.length}/${MAX_WATCHES_PER_CHAT} left).`)
+    await send(T.unwatchDone(arg, next.length, MAX_WATCHES_PER_CHAT))
     return { ok: true, action: 'unwatch-removed' }
   }
 
   if (cmd === '/clear') {
     await saveTelegramChat({ ...chat, targets: [], updatedAt: new Date().toISOString() })
-    await sendTelegramMessage(chatId, 'Cleared all watches for this chat.')
+    await send(T.cleared)
     return { ok: true, action: 'cleared' }
   }
 
   if (cmd === '/list') {
     if (chat.targets.length === 0) {
-      await sendTelegramMessage(chatId, 'Your watchlist is empty. Add one with <code>/watch 1056.2.323</code>.')
+      await send(T.listEmpty)
       return { ok: true, action: 'list-empty' }
     }
-    const quietText = chat.quietHours
-      ? `${String(chat.quietHours.startHourUtc).padStart(2, '0')}:00–${String(chat.quietHours.endHourUtc).padStart(2, '0')}:00 UTC`
-      : 'off'
+    const quiet = chat.quietHours ? `${hm(chat.quietHours.startHourUtc)}–${hm(chat.quietHours.endHourUtc)} UTC` : null
     const lines = [
-      `<b>Watched targets (${chat.targets.length}/${MAX_WATCHES_PER_CHAT})</b>`,
-      ...chat.targets.map((t, i) => `${i + 1}. <code>${escHtml(t.target)}</code> · ${escHtml(t.label)}`),
-      `Quiet hours: <code>${quietText}</code> · Mode: <code>${chat.digest}</code>`,
+      T.listTitle(chat.targets.length, MAX_WATCHES_PER_CHAT),
+      ...chat.targets.map((t, i) => `${i + 1}. ${escHtml(t.label)} (<code>${escHtml(t.target)}</code>)`),
+      T.listFooter(quiet, chat.digest),
     ]
-    await sendTelegramMessage(chatId, lines.join('\n'))
+    await send(lines.join('\n'))
     return { ok: true, action: 'list' }
   }
 
   if (cmd === '/quiet') {
     if (arg.toLowerCase() === 'off') {
       await saveTelegramChat({ ...chat, quietHours: null, updatedAt: new Date().toISOString() })
-      await sendTelegramMessage(chatId, 'Quiet hours turned off.')
+      await send(T.quietOff)
       return { ok: true, action: 'quiet-off' }
     }
     const m = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(arg)
     if (!m || Number(m[1]) > 23 || Number(m[2]) > 23) {
-      await sendTelegramMessage(chatId, 'Usage: <code>/quiet 22-07</code> (UTC hours 0–23) or <code>/quiet off</code>.')
+      await send(T.quietUsage)
       return { ok: true, action: 'quiet-usage' }
     }
     const quietHours = { startHourUtc: Number(m[1]), endHourUtc: Number(m[2]) }
     await saveTelegramChat({ ...chat, quietHours, updatedAt: new Date().toISOString() })
-    await sendTelegramMessage(
-      chatId,
-      `Quiet hours set to <code>${String(quietHours.startHourUtc).padStart(2, '0')}:00–${String(quietHours.endHourUtc).padStart(2, '0')}:00 UTC</code>. Alerts queue until quiet hours end.`,
-    )
+    await send(T.quietSet(`${hm(quietHours.startHourUtc)}–${hm(quietHours.endHourUtc)} UTC`))
     return { ok: true, action: 'quiet-set' }
   }
 
   if (cmd === '/digest') {
-    if (arg.toLowerCase() !== 'daily' && arg.toLowerCase() !== 'instant') {
-      await sendTelegramMessage(chatId, 'Usage: <code>/digest daily</code> or <code>/digest instant</code>.')
+    const mode = arg.toLowerCase()
+    if (mode !== 'daily' && mode !== 'instant') {
+      await send(T.digestUsage)
       return { ok: true, action: 'digest-usage' }
     }
-    const mode = arg.toLowerCase() as 'daily' | 'instant'
     await saveTelegramChat({ ...chat, digest: mode, updatedAt: new Date().toISOString() })
-    await sendTelegramMessage(chatId, `Delivery mode set to <code>${mode}</code>.`)
+    await send(T.digestSet(mode))
     return { ok: true, action: 'digest-set' }
   }
 
   if (cmd === '/test') {
     const target = arg || chat.targets[0]?.target || '80.2.323'
-    const synthetic = buildSyntheticTestAlert(target)
-    await sendTelegramMessage(chatId, formatTelegramAlertHtml(synthetic))
+    await send(formatTelegramAlertHtml(buildSyntheticTestAlert(target), lang))
     return { ok: true, action: 'test-sent' }
   }
 
-  await sendTelegramMessage(chatId, HELP_TEXT)
+  await send(T.help)
   return { ok: true, action: 'help' }
 }

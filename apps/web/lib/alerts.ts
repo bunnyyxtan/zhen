@@ -103,7 +103,7 @@ export async function runAlertsSweep(options?: {
         await enqueueTelegramAlert(chat.chatId, alert)
         queuedForQuietOrDigest += 1
       } else {
-        const res = await sendTelegramMessage(chat.chatId, formatTelegramAlertHtml(alert))
+        const res = await sendTelegramMessage(chat.chatId, formatTelegramAlertHtml(alert, chat.lang ?? 'en'))
         if (res.ok) {
           telegramSent += 1
           if (alert.test) testAlertsSent += 1
@@ -119,14 +119,14 @@ export async function runAlertsSweep(options?: {
       const queued = await drainTelegramQueue(chat.chatId)
       if (queued.length > 0) {
         if (chat.digest === 'daily') {
-          const res = await sendTelegramMessage(chat.chatId, formatTelegramDigestHtml(queued))
+          const res = await sendTelegramMessage(chat.chatId, formatTelegramDigestHtml(queued, chat.lang ?? 'en'))
           if (res.ok) {
             telegramSent += queued.length
             await saveTelegramChat({ ...chat, lastDigestDate: todayUtc, updatedAt: now.toISOString() })
           }
         } else {
           for (const qAlert of queued) {
-            const res = await sendTelegramMessage(chat.chatId, formatTelegramAlertHtml(qAlert))
+            const res = await sendTelegramMessage(chat.chatId, formatTelegramAlertHtml(qAlert, chat.lang ?? 'en'))
             if (res.ok) telegramSent += 1
           }
         }
