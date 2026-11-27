@@ -8,7 +8,7 @@ import {
   seedBaselineSeenEvents,
 } from './alert-store'
 import type { TelegramChatSub, WatchTargetItem } from './alert-store'
-import { alertCopy, alertFootnote, botText, digestTitle, langFromButton, LINK_TEXT, pickLang } from './alert-text'
+import { alertCopy, alertFootnote, BOT_COMMANDS, botText, digestTitle, langFromButton, LINK_TEXT, pickLang } from './alert-text'
 import type { BotLang } from './alert-text'
 import { siteBaseUrl } from './share'
 import { hasRedis, redisCmd } from './upstash'
@@ -86,6 +86,29 @@ export interface SendOptions {
   /** Rows of one-tap reply buttons. A tap sends the button's text as a normal message. */
   readonly keyboard?: readonly (readonly string[])[]
   readonly removeKeyboard?: boolean
+}
+
+/**
+ * Sets the "/" menu for one chat in the language it chose. Telegram otherwise picks the menu from the app's own
+ * language, so without this a chat that switched to 中文 would still see English command descriptions.
+ * Best effort: a failure never blocks the reply.
+ */
+export async function setChatCommands(chatId: string, lang: BotLang): Promise<void> {
+  const token = tgToken()
+  if (!token) return
+  try {
+    await fetch(`${tgApiBase()}/bot${token}/setMyCommands`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        commands: BOT_COMMANDS[lang].map(([command, description]) => ({ command, description })),
+        scope: { type: 'chat', chat_id: chatId },
+      }),
+      signal: AbortSignal.timeout(4000),
+    })
+  } catch {
+    // The menu is a convenience; the language choice itself is already saved.
+  }
 }
 
 export async function sendTelegramMessage(chatId: string, html: string, options: SendOptions = {}): Promise<{ ok: boolean; error?: string }> {
@@ -282,6 +305,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<{ ok
   if (picked && !text.startsWith('/')) {
     await saveTelegramChat({ ...chat, lang: picked, updatedAt: new Date().toISOString() })
     await send(botText(picked, site).langSet(picked), { removeKeyboard: true })
+    await setChatCommands(chatId, picked)
     return { ok: true, action: 'lang-set' }
   }
 
@@ -294,6 +318,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<{ ok
     if (choice) {
       await saveTelegramChat({ ...chat, lang: choice, updatedAt: new Date().toISOString() })
       await send(botText(choice, site).langSet(choice), { removeKeyboard: true })
+      await setChatCommands(chatId, choice)
       return { ok: true, action: 'lang-set' }
     }
     await send(T.langPrompt, { keyboard: T.langButtons })
@@ -305,7 +330,10 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<{ ok
       await saveTelegramChat(chat)
       await send(`${T.help}\n\n${T.welcomeTail}`)
       // First contact: offer the language choice once, with the guessed language already in use.
-      if (!saved) await send(T.langPrompt, { keyboard: T.langButtons })
+      if (!saved) {
+        await setChatCommands(chatId, lang)
+        await send(T.langPrompt, { keyboard: T.langButtons })
+      }
       return { ok: true, action: 'start-welcome' }
     }
 

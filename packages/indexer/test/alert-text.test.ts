@@ -1,7 +1,7 @@
 // The Telegram bot's wording: every alert variant reads cleanly in English and Chinese, says only what the chain shows
 // (docs/claims.md), and the language helpers pick the right language.
 import { describe, expect, it } from 'vitest'
-import { alertCopy, alertFootnote, botText, digestTitle, langFromButton, pickLang } from '../../../apps/web/lib/alert-text.js'
+import { alertCopy, alertFootnote, BOT_COMMANDS, botText, digestTitle, langFromButton, pickLang } from '../../../apps/web/lib/alert-text.js'
 import type { AlertVariant, WatchAlert } from '../../../apps/web/lib/watchlist.js'
 
 const side = (label: string, over: Partial<WatchAlert['left']> = {}): WatchAlert['left'] => ({
@@ -134,5 +134,19 @@ describe('language choice', () => {
 
   it('escapes what a user typed before it goes into a Telegram HTML message', () => {
     expect(botText('en', 'x').watchInvalid('<b>x</b>')).toContain('&lt;b&gt;x&lt;/b&gt;')
+  })
+})
+
+describe('command menu', () => {
+  it('has the same commands in both languages, valid for Telegram, with Chinese text in the Chinese list', () => {
+    expect(BOT_COMMANDS.zh.map(([c]) => c)).toEqual(BOT_COMMANDS.en.map(([c]) => c))
+    for (const lang of ['en', 'zh'] as const) {
+      for (const [command, description] of BOT_COMMANDS[lang]) {
+        expect(command).toMatch(/^[a-z0-9_]{1,32}$/)
+        expect(description.length).toBeGreaterThan(2)
+        expect(description.length).toBeLessThanOrEqual(256)
+      }
+    }
+    expect(BOT_COMMANDS.zh.every(([, d]) => /[一-鿿]/.test(d))).toBe(true)
   })
 })

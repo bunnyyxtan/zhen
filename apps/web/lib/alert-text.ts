@@ -208,3 +208,25 @@ export function langFromButton(text: string): BotLang | null {
   if (t === '中文' || t === 'zh' || t === '简体中文') return 'zh'
   return null
 }
+
+/** The "/" menu in each language. scripts/set-telegram-commands.mjs registers the same two lists as the defaults. */
+export const BOT_COMMANDS: Record<BotLang, readonly (readonly [string, string])[]> = {
+  en: [
+    ['watch', 'Watch a circuit, wallet, processor or name'],
+    ['unwatch', 'Stop watching something'],
+    ['list', 'Show what you watch'],
+    ['digest', 'One daily summary, or each alert as it happens'],
+    ['quiet', 'Pause alerts during set UTC hours'],
+    ['lang', 'English or 中文'],
+    ['test', 'Send a sample alert'],
+  ],
+  zh: [
+    ['watch', '关注电路、钱包、处理器或名称'],
+    ['unwatch', '取消关注'],
+    ['list', '查看关注列表'],
+    ['digest', '每日汇总，或有变化就发送'],
+    ['quiet', '设置免打扰时段（UTC）'],
+    ['lang', '切换语言'],
+    ['test', '发送一条示例提醒'],
+  ],
+}
