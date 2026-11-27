@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { KNOWN_PROCESSORS } from '@zhen/indexer'
 import { CostLadder } from '@/components/Viz'
 import { WatchButton } from '@/components/WatchButton'
+import { GetAlertsButton } from '@/components/GetAlertsButton'
 import { i18n } from '@/lib/i18n'
 import { podBoard } from '@/lib/pod'
 import type { DesignStatus } from '@/lib/pod'
@@ -72,7 +73,10 @@ export default async function PodTaskPage({ params }: { params: Params }) {
             )}
           </p>
         </div>
-        <WatchButton lang={lang} target={`task:${task.id}`} label={task.code} baselineBestCost={task.bestCost} />
+        <div style={{ display: 'flex', gap: 'var(--s-2)', flexWrap: 'wrap' }}>
+          <WatchButton lang={lang} target={`task:${task.id}`} label={task.code} baselineBestCost={task.bestCost} />
+          <GetAlertsButton lang={lang} targets={[`task:${task.id}`]} />
+        </div>
       </header>
 
       <section className="kpis kpis--4" aria-label={t('Task in numbers', '任务数据')}>

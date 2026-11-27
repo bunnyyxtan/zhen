@@ -193,9 +193,9 @@ export default async function DocsOverviewPage() {
               </tr>
               <tr>
                 <td>{t('Watchlist alerts', '推送提醒')}</td>
-                <td>{t('Miners & sellers', '矿工与卖家')}</td>
-                <td className="mono">{t(PRICING.alertsStatus, '即将推出')}</td>
-                <td>{t('Push alerts are coming soon; RSS and JSON feeds on /watch are free.', '推送提醒即将推出；/watch 页面 RSS 与 JSON 订阅免费。')}</td>
+                <td>{t('Miners, sellers & agents', '矿工、卖家与代理')}</td>
+                <td className="mono">{t('Free within caps', '限额内免费')}</td>
+                <td>{t(`Up to ${PRICING.freeTelegramWatchesPerChat} watches/chat (Telegram), ${PRICING.freeWebhooksPerAddress} webhooks/address, and open RSS/JSON feeds. ${PRICING.alertsStatus}.`, `每个 Telegram 会话最多 ${PRICING.freeTelegramWatchesPerChat} 个关注、每个地址最多 ${PRICING.freeWebhooksPerAddress} 个 Webhook，RSS/JSON 订阅永久开放。${PRICING.alertsStatus}。`)}</td>
               </tr>
             </tbody>
           </table>

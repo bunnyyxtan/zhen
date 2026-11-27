@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && npm ci",
-  "buildCommand": "cd ../.. && npm run build -w @zhen/core -w @zhen/indexer && npm run build -w @zhen/web"
+  "buildCommand": "cd ../.. && npm run build -w @zhen/core -w @zhen/indexer && npm run build -w @zhen/web",
+  "crons": [
+    {
+      "path": "/api/v1/alerts/run",
+      "schedule": "17 4 * * *"
+    }
+  ]
 }

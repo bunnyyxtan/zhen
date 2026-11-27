@@ -18,10 +18,16 @@ import { getUsageSummary } from '../lib/usage.ts'
 import { runWithX402Gate } from '../lib/x402.ts'
 
 const tmp = mkdtempSync(join(tmpdir(), 'zhen-x402-test-'))
-process.env.ZHEN_X402_NETWORK = 'eip155:1952'
+process.env.ZHEN_X402_NETWORK = 'eip155:196'
 process.env.ZHEN_PAY_TO = '0x000000000000000000000000000000000000dEaD'
 process.env.ZHEN_SWITCH_FILE = join(tmp, 'runtime-switch.json')
 process.env.ZHEN_USAGE_FILE = join(tmp, 'usage-ledger.json')
+process.env.ZHEN_USAGE_DISABLE_REDIS = '1'
+delete process.env.UPSTASH_REDIS_REST_URL
+delete process.env.UPSTASH_REDIS_REST_TOKEN
+delete process.env.KV_REST_API_URL
+delete process.env.KV_REST_API_TOKEN
+delete process.env.EDGE_CONFIG
 
 const buyerAccount = privateKeyToAccount(generatePrivateKey())
 const signerAccount = privateKeyToAccount(generatePrivateKey())
@@ -30,7 +36,7 @@ let settleSeq = 0
 const mockFacilitator = {
   async getSupported() {
     return {
-      kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:1952', extra: { name: 'USD₮0', version: '1' } }],
+      kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:196', extra: { name: 'USD₮0', version: '1' } }],
       extensions: [],
       signers: {},
     }
@@ -43,7 +49,7 @@ const mockFacilitator = {
     return {
       success: true,
       transaction: `0x${settleSeq.toString(16).padStart(64, '0')}`,
-      network: 'eip155:1952',
+      network: 'eip155:196',
       payer: buyerAccount.address,
     }
   },
@@ -144,8 +150,8 @@ async function run() {
     console.log('ok  x402 402->sign->verify->settle->200 for check ($0.005) & deep-check ($0.02)')
 
     // Sanity check OKX x402ResourceServer + ExactEvmScheme instantiation
-    const srv = new x402ResourceServer(mockFacilitator).register('eip155:1952', new ServerExactEvmScheme())
-    const httpSrv = new x402HTTPResourceServer(srv, { '*': { accepts: { scheme: 'exact', network: 'eip155:1952', payTo: process.env.ZHEN_PAY_TO, price: { amount: '5000', asset: asset.address, extra: asset.extra } } } })
+    const srv = new x402ResourceServer(mockFacilitator).register('eip155:196', new ServerExactEvmScheme())
+    const httpSrv = new x402HTTPResourceServer(srv, { '*': { accepts: { scheme: 'exact', network: 'eip155:196', payTo: process.env.ZHEN_PAY_TO, price: { amount: '5000', asset: asset.address, extra: asset.extra } } } })
     assert.ok(httpSrv)
     console.log('ok  OKX x402ResourceServer & launch switch verified')
   } finally {

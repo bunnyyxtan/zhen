@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { GetAlertsButton } from '@/components/GetAlertsButton'
 import { Heat, levelText } from '@/components/VerdictView'
 import { readWatchlist, writeWatchlist } from '@/components/WatchButton'
 import type { WatchEntry } from '@/components/WatchButton'
@@ -113,7 +114,13 @@ export function WatchClient({ lang }: { lang: Lang }) {
                 )}
               </p>
             </div>
-            <div style={{ display: 'flex', gap: 'var(--s-2)', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+              <GetAlertsButton
+                lang={lang}
+                targets={entries.slice(0, 10).map((e) => e.target)}
+                label={['Send my watchlist to Telegram', '同步关注列表到 Telegram']}
+                className="btn btn--primary"
+              />
               <button type="button" className="btn btn--secondary" onClick={() => copyFeed('rss')}>
                 {copied === 'rss' ? t('Copied RSS URL', '已复制 RSS 链接') : t('Copy RSS feed', '复制 RSS 订阅')}
               </button>
@@ -146,7 +153,14 @@ export function WatchClient({ lang }: { lang: Lang }) {
                   <p className="vd__title">
                     <a href={l(a.href)}>{a.title}</a>
                   </p>
-                  <p className="vd__detail">{a.detail}</p>
+                  <p className="vd__detail">{a.why ?? a.detail}</p>
+                  {a.left && a.right ? (
+                    <p className="vd__detail mono" style={{ marginTop: 'var(--s-1)', fontSize: '0.85em' }}>
+                      {t('Watched', '关注')}: <a href={l(a.left.href)}>{a.left.label}</a> ({a.left.ref} · {a.left.metric})
+                      {' | '}
+                      {t('Flagged', '触发')}: <a href={l(a.right.href)}>{a.right.label}</a> ({a.right.ref} · {a.right.metric})
+                    </p>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -204,6 +218,27 @@ export function WatchClient({ lang }: { lang: Lang }) {
             </tbody>
           </table>
         )}
+      </section>
+      <section className="panel-app" aria-labelledby="wh-h">
+        <header className="panel-app__head">
+          <h2 id="wh-h">{t('Telegram, Signed Webhooks & Fair Limits', 'Telegram、签名 Webhook 与免费额度')}</h2>
+          <p>
+            {t(
+              'Free tier: 10 watches per Telegram chat (supports /watch 1056.2.323, /watch 0x..., /watch "name", /quiet, /digest, /test) and 3 signed webhooks per address. Pro alerts coming soon.',
+              '免费额度：每个 Telegram 会话最多 10 个关注对象（支持 /watch 1056.2.323、/watch 0x...、/watch "名称"、/quiet、/digest、/test），每个地址最多 3 个签名 Webhook。Pro alerts coming soon（高级提醒即将推出）。',
+            )}
+          </p>
+        </header>
+        <p className="ck3__wallet-note" style={{ marginTop: 'var(--s-2)' }}>
+          {t('Builders & agents can register EIP-712 signed webhooks via ', '开发者与 AI 代理可通过 ')}
+          <code>POST /api/v1/webhooks</code>
+          {t(' and verify ', ' 注册 EIP-712 签名 Webhook，并使用 ')}
+          <code>X-Zhen-Signature</code>
+          {t(' against Zhen’s signer. ', ' 验签。')}
+          <a href={l('/docs/api')}>{t('Read webhook docs', '查看 Webhook 文档')}</a>
+          {' · '}
+          <a href={l('/status')}>{t('Check alert status', '查看运行状态')}</a>
+        </p>
       </section>
     </>
   )

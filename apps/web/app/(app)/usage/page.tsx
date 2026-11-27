@@ -112,10 +112,10 @@ export default async function UsagePage() {
                   <td className="mono" data-label={t('Payer', '付款方')}>
                     {r.payer ? short(r.payer) : '—'}
                   </td>
-                  <td data-label={t('Network', '网络')}>{USDT0_ASSETS[r.network]?.name ?? r.network}</td>
+                  <td data-label={t('Network', '网络')}>{USDT0_ASSETS['eip155:196'].name}</td>
                   <td className="mono" data-label={t('Transaction', '链上交易')}>
                     {r.txHash ? (
-                      <a href={explorerTxUrl(r.network, r.txHash)} target="_blank" rel="noopener noreferrer">
+                      <a href={explorerTxUrl(r.txHash)} target="_blank" rel="noopener noreferrer">
                         {short(r.txHash)}
                       </a>
                     ) : (

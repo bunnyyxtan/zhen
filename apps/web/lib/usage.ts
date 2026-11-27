@@ -32,6 +32,10 @@ export interface UsageSummary {
 const REDIS_LEDGER_KEY = 'zhen:usage:ledger'
 const REDIS_TXS_KEY = 'zhen:usage:txs'
 
+function useRedisLedger(): boolean {
+  return !process.env.ZHEN_USAGE_FILE?.trim() && process.env.ZHEN_USAGE_DISABLE_REDIS !== '1' && hasRedis()
+}
+
 function ledgerPath(): string {
   return process.env.ZHEN_USAGE_FILE ?? join(process.cwd(), 'data', 'usage-ledger.json')
 }
@@ -48,7 +52,7 @@ function readLocalLedger(): PaidCallRecord[] {
 }
 
 async function readLedger(): Promise<PaidCallRecord[]> {
-  if (hasRedis()) {
+  if (useRedisLedger()) {
     const raw = await redisCmd<string[]>('LRANGE', REDIS_LEDGER_KEY, 0, 199)
     if (Array.isArray(raw)) {
       const out: PaidCallRecord[] = []
@@ -66,7 +70,8 @@ async function readLedger(): Promise<PaidCallRecord[]> {
 }
 
 export async function recordPaidCall(entry: PaidCallRecord): Promise<void> {
-  if (hasRedis()) {
+  if (entry.network !== 'eip155:196') return
+  if (useRedisLedger()) {
     if (entry.txHash) {
       const added = await redisCmd<number>('SADD', REDIS_TXS_KEY, entry.txHash.toLowerCase())
       if (added === 0) return
@@ -90,8 +95,8 @@ export async function recordPaidCall(entry: PaidCallRecord): Promise<void> {
   }
 }
 
-export function explorerTxUrl(network: X402Network, txHash: string): string {
-  return `${USDT0_ASSETS[network].explorerTxBase}${txHash}`
+export function explorerTxUrl(txHash: string): string {
+  return `${USDT0_ASSETS['eip155:196'].explorerTxBase}${txHash}`
 }
 
 export async function getUsageSummary(): Promise<UsageSummary> {
@@ -101,7 +106,6 @@ export async function getUsageSummary(): Promise<UsageSummary> {
     countOnChainBadges(),
     readFee(),
   ])
-  // Testnet payments stay in the table but never count as usage or earnings.
   const live = records.filter((r) => r.network === 'eip155:196')
   const paidChecks = live.filter((r) => r.kind === 'check').length
   const paidDeepChecks = live.filter((r) => r.kind === 'deep-check').length
@@ -113,7 +117,7 @@ export async function getUsageSummary(): Promise<UsageSummary> {
     badgesRecorded,
     freeBadgesCap: PRICING.freeBadgesCap,
     badgeFeeOkb: fee ?? '0',
-    recentPayments: records.slice(0, 50),
+    recentPayments: live.slice(0, 50),
     badges,
   }
 }

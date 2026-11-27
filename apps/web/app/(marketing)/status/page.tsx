@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { DocSection, ProtocolStandalonePage } from '@/components/DocPage'
+import { getAlertStatusSummary } from '@/lib/alert-store'
 import { i18n } from '@/lib/i18n'
 import { getLiveDelta } from '@/lib/live-delta'
 import { holdersAsOf } from '@/lib/records'
@@ -27,7 +28,7 @@ export default async function StatusPage() {
   const { t, l } = await i18n()
   const s = indexStats()
   const asOf = holdersAsOf()
-  const [fee, delta] = await Promise.all([readFee(), getLiveDelta()])
+  const [fee, delta, alertSummary] = await Promise.all([readFee(), getLiveDelta(), getAlertStatusSummary()])
 
   return (
     <ProtocolStandalonePage
@@ -173,6 +174,21 @@ export default async function StatusPage() {
                           `链上最新区块 ${fmt(delta.headBlock)}（领先快照 ${fmt(delta.blockLag ?? 0)} 个区块）。`,
                         )
                       : t('Fallback to snapshot when RPC is unreachable.', 'RPC 不可达时回退到快照。')}
+                  </td>
+                </tr>
+                <tr>
+                  <td>{t('Watchlist alert sweep', '关注提醒轮询')}</td>
+                  <td className="mono num">{fmt(alertSummary.stats.alertsSentTotal)} {t('sent', '已发送')}</td>
+                  <td>
+                    {alertSummary.stats.lastRunAt
+                      ? t(
+                          `Last run ${alertSummary.stats.lastRunAt} at block ${fmt(alertSummary.stats.lastCheckedBlock ?? s.block)} · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks · ${alertSummary.pendingRetries} retries queued.`,
+                          `最近运行 ${alertSummary.stats.lastRunAt}（区块 ${fmt(alertSummary.stats.lastCheckedBlock ?? s.block)}）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook · ${alertSummary.pendingRetries} 个待重试。`,
+                        )
+                      : t(
+                          `Waiting for first scheduled sweep (5-min cron + daily backup) · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks.`,
+                          `等待首次定时轮询（每 5 分钟定时 + 每日备份任务）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook。`,
+                        )}
                   </td>
                 </tr>
               </tbody>

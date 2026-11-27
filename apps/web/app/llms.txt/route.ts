@@ -26,7 +26,7 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 - \`GET ${origin}/api/v1/check\`: ${PRICING.freeDailyChecks} free checks/day per IP or \`X-Wallet-Address\`, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} (${PRICING.standardCheckAmount} base units) via OKX x402 on \`${asset.network}\` (\`${asset.address}\`)
 - \`GET ${origin}/api/v1/deep-check\`: $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} (${PRICING.deepCheckAmount} base units) via OKX x402 for live \`ownerOf\`, badge check, and EIP-712 signed receipt
 - Seller badges (\`ZhenRegistry\`): First ${PRICING.freeBadgesCap} badges free (gas only), then ${PRICING.badgeFeeAfterCapOkb} OKB
-- Watchlist push alerts: ${PRICING.alertsStatus}
+- Watchlist alerts: Free within caps (${PRICING.freeTelegramWatchesPerChat} watches/Telegram chat, ${PRICING.freeWebhooksPerAddress} signed webhooks/address, open RSS/JSON feed); ${PRICING.alertsStatus}
 
 ## Endpoints
 
@@ -35,8 +35,10 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 - \`GET ${origin}/api/v1/check?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=80\` — Check by processor + circuit ID
 - \`GET ${origin}/api/v1/check?processor=0x00586a4c37039acbfc6ac135cadd49367abf390a\` — Check a processor and deployer identity
 - \`GET ${origin}/api/v1/check?netlistId=0x...&fpHash=0x...&cost=351\` — Check an untaped netlist hash without uploading raw bytes
-- \`GET ${origin}/api/v1/watch?targets=80.2.323,1056.2.323,task:100&format=json\` — Watchlist alerts feed (\`format=json\` or \`format=rss\`)
+- \`GET ${origin}/api/v1/watch?targets=80.2.323,1056.2.323,task:100&format=json\` — Open watchlist alerts feed (\`format=json\` or \`format=rss\`)
+- \`POST ${origin}/api/v1/webhooks\` — Register up to ${PRICING.freeWebhooksPerAddress} EIP-712 signed alert webhooks per address (\`ZhenAlertWebhook/1/196\`, headers \`x-zhen-signature\`, \`x-zhen-signer\`, \`x-zhen-body-hash\`, \`x-zhen-timestamp\`, \`x-zhen-event-id\`)
 - \`GET ${origin}/api/v1/badge/svg?processor=0x...&id=80\` — Live SVG status shield from \`ZhenRegistry\`
+- \`GET ${origin}/status\` — Live index height and alert sweep heartbeat
 - \`GET ${origin}/usage\` — Public ledger of settled x402 checks and on-chain badges
 - \`GET ${origin}/openapi.json\` — OpenAPI 3.1.0 schema
 - \`GET ${origin}/.well-known/agent.json\` — Machine capability manifest (CORS enabled)

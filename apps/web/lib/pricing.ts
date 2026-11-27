@@ -1,5 +1,5 @@
 /** Single source of truth for Zhen pricing, x402 asset configs, and free tier caps. */
-export type X402Network = 'eip155:1952' | 'eip155:196'
+export type X402Network = 'eip155:196'
 
 export interface TokenAssetConfig {
   readonly network: X402Network
@@ -23,16 +23,6 @@ export const USDT0_ASSETS: Readonly<Record<X402Network, TokenAssetConfig>> = {
     extra: { name: 'USD₮0', version: '1' },
     explorerTxBase: 'https://web3.okx.com/explorer/x-layer/tx/',
   },
-  'eip155:1952': {
-    network: 'eip155:1952',
-    chainId: 1952,
-    name: 'X Layer Testnet',
-    symbol: 'USD₮0',
-    decimals: 6,
-    address: '0x9e29b3aada05bf2d2c827af80bd28dc0b9b4fb0c',
-    extra: { name: 'USD₮0', version: '1' },
-    explorerTxBase: 'https://web3.okx.com/explorer/x-layer-testnet/tx/',
-  },
 }
 
 export const PRICING = {
@@ -44,13 +34,14 @@ export const PRICING = {
   deepCheckAmount: '20000',
   freeBadgesCap: 25,
   badgeFeeAfterCapOkb: '0.001',
-  alertsStatus: 'Coming soon',
+  alertsStatus: 'Pro alerts coming soon',
+  freeTelegramWatchesPerChat: 10,
+  freeWebhooksPerAddress: 3,
   tokenSymbol: 'USD₮0',
 } as const
 
 export function activeX402Network(): X402Network {
-  const raw = process.env.ZHEN_X402_NETWORK
-  return raw === 'eip155:1952' ? 'eip155:1952' : 'eip155:196'
+  return 'eip155:196'
 }
 
 export function activeTokenAsset(): TokenAssetConfig {
