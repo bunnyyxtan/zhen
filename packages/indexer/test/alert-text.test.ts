@@ -121,14 +121,15 @@ describe('language choice', () => {
     for (const lang of ['en', 'zh'] as const) {
       const T = botText(lang, 'https://usezhen.xyz')
       expect(T.help).toContain('/watch')
-      expect(T.watchAdded('FAB-Genisis #80', '80.2.323', 3, 10)).toContain('3/10')
-      expect(T.unwatchDone('80.2.323', 2, 10)).toContain('2/10')
+      expect(T.watchAdded('FAB-Genisis #80', '80.2.323', 3, 10)).toMatch(/3(\/| of )10/)
+      expect(T.unwatchDone('80.2.323', 2, 10)).toMatch(/2(\/| of )10/)
       expect(T.quietSet('22:00–07:00 UTC')).toContain('22:00–07:00 UTC')
       expect(T.listFooter(null, 'daily')).not.toMatch(/undefined/)
-      expect(T.nowWatching(['80.2.323'], 1, 10, false)).toContain('1/10')
+      expect(T.nowWatching(['80.2.323'], 1, 10, false)).toMatch(/1(\/| of )10/)
     }
     expect(botText('zh', 'x').help).toMatch(/[一-鿿]/)
-    expect(botText('en', 'x').help).not.toMatch(/[一-鿿]/)
+    // The English help names the 中文 option on the /lang line and uses no other Chinese.
+    expect(botText('en', 'x').help.replace('中文', '')).not.toMatch(/[一-鿿]/)
   })
 
   it('escapes what a user typed before it goes into a Telegram HTML message', () => {

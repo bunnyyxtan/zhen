@@ -29,7 +29,7 @@ interface Copy {
 const f = (a: WatchAlert, k: string): string => num(a.facts?.[k])
 
 function side(lang: BotLang, label: string, s: WatchAlert['left']): string {
-  const parts = [s.label]
+  const parts = [lang === 'zh' ? s.label.replace(/^Circuit #/, '电路 #') : s.label]
   if (s.block != null) parts.push(lang === 'zh' ? `区块 ${num(s.block)}` : `block ${num(s.block)}`)
   if (s.actor) parts.push(`${lang === 'zh' ? (s.actorLabel === 'Deployer' ? '部署者' : '持有者') : (s.actorLabel ?? 'Holder')} ${shortAddr(s.actor)}`)
   return `${label}${lang === 'zh' ? '：' : ': '}${parts.join(' · ')}`
@@ -122,31 +122,43 @@ export function botText(lang: BotLang, siteUrl: string) {
     help: zh
       ? [
           '<b>Zhen 关注提醒机器人</b>',
-          '它会在你关注的电路、处理器或钱包出现变化时通知你。',
+          '关注的电路、处理器或钱包有变化时，第一时间通知你。',
           '',
-          `${code('/watch 1056.2.323')}  关注一个电路`,
-          `${code('/watch 0x…')}  关注一个钱包或处理器`,
-          `${code('/watch "FAB-Genisis"')}  关注一个名称`,
-          `${code('/list')}  查看关注列表（最多 10 个）`,
-          `${code('/unwatch 1056.2.323')}  取消关注`,
-          `${code('/quiet 22-07')}  设置免打扰时段（UTC），${code('/quiet off')} 关闭`,
-          `${code('/digest daily')}  每天汇总一次，${code('/digest instant')} 即时发送`,
-          `${code('/lang')}  切换语言`,
-          `${code('/test')}  发送一条模拟提醒`,
+          '<b>关注</b>',
+          `${code('/watch 1056.2.323')} 关注一个电路`,
+          `${code('/watch 0x…')} 关注一个钱包或处理器`,
+          `${code('/watch "FAB-Genisis"')} 关注一个名称`,
+          `${code('/unwatch 1056.2.323')} 取消关注`,
+          `${code('/list')} 查看关注列表（最多 10 个）`,
+          '',
+          '<b>发送方式</b>',
+          `${code('/digest daily')} 每天汇总一次`,
+          `${code('/digest instant')} 有变化就发送`,
+          `${code('/quiet 22-07')} 这段 UTC 时间内不打扰（${code('/quiet off')} 关闭）`,
+          '',
+          '<b>其他</b>',
+          `${code('/lang')} 切换语言`,
+          `${code('/test')} 发送一条示例提醒`,
         ].join('\n')
       : [
           '<b>Zhen watchlist bot</b>',
-          'It tells you when something you watch changes: a circuit, a processor or a wallet.',
+          'Get a message when something you watch changes.',
           '',
-          `${code('/watch 1056.2.323')}  watch a circuit`,
-          `${code('/watch 0x…')}  watch a wallet or processor`,
-          `${code('/watch "FAB-Genisis"')}  watch a name`,
-          `${code('/list')}  show your watches (up to 10)`,
-          `${code('/unwatch 1056.2.323')}  stop watching`,
-          `${code('/quiet 22-07')}  quiet hours in UTC, ${code('/quiet off')} to turn off`,
-          `${code('/digest daily')}  one summary a day, ${code('/digest instant')} for each alert`,
-          `${code('/lang')}  change language`,
-          `${code('/test')}  send a simulated alert`,
+          '<b>Watch</b>',
+          `${code('/watch 1056.2.323')} a circuit`,
+          `${code('/watch 0x…')} a wallet or processor`,
+          `${code('/watch "FAB-Genisis"')} a name`,
+          `${code('/unwatch 1056.2.323')} stop watching`,
+          `${code('/list')} your watches (up to 10)`,
+          '',
+          '<b>Delivery</b>',
+          `${code('/digest daily')} one summary a day`,
+          `${code('/digest instant')} each alert as it happens`,
+          `${code('/quiet 22-07')} no alerts during these UTC hours (${code('/quiet off')} to end)`,
+          '',
+          '<b>More</b>',
+          `${code('/lang')} English or 中文`,
+          `${code('/test')} send a sample alert`,
         ].join('\n'),
     welcomeTail: zh
       ? `也可以在 <a href="${esc(siteUrl)}/watch">usezhen.xyz/watch</a> 或任意电路页面点击“获取提醒”。`
@@ -155,20 +167,20 @@ export function botText(lang: BotLang, siteUrl: string) {
     nowWatching: (targets: readonly string[], total: number, cap: number, already: boolean): string =>
       zh
         ? `${already ? '已在关注' : '已添加'} ${targets.map(code).join('、')}。当前关注 <b>${total}/${cap}</b>。`
-        : `${already ? 'Already watching' : 'Added'} ${targets.map(code).join(', ')}. Watching <b>${total}/${cap}</b>.`,
-    capSkipped: (n: number, cap: number): string => (zh ? `有 ${n} 项因 ${cap} 个关注的免费上限被跳过。` : `${n} skipped: the free limit is ${cap} watches.`),
+        : `${already ? 'You already watch' : 'Added'} ${targets.map(code).join(', ')}. <b>${total} of ${cap}</b> used.`,
+    capSkipped: (n: number, cap: number): string => (zh ? `有 ${n} 项没有添加：免费版最多关注 ${cap} 个。` : `${n} not added: the free limit is ${cap} watches.`),
     previewHint: zh ? '发送 /test 可预览提醒的样子。' : 'Send /test to preview an alert.',
-    watchUsage: zh ? '请给出要关注的对象：/watch 1056.2.323、/watch 0x…，或 /watch "FAB-Genisis"。' : 'Tell me what to watch: /watch 1056.2.323, /watch 0x… or /watch "FAB-Genisis".',
+    watchUsage: zh ? '想关注什么？试试 /watch 1056.2.323、/watch 0x…，或 /watch "FAB-Genisis"。' : 'What should I watch? Try /watch 1056.2.323, /watch 0x… or /watch "FAB-Genisis".',
     watchInvalid: (arg: string): string => (zh ? `无法识别 ${code(arg)}。可以试试 ${code('1056.2.323')}、${code('0x…')} 或 ${code('"FAB-Genisis"')}。` : `I could not read ${code(arg)}. Try ${code('1056.2.323')}, ${code('0x…')} or ${code('"FAB-Genisis"')}.`),
     watchCap: (cap: number): string => (zh ? `已达免费上限（每个聊天 ${cap} 个）。先用 /unwatch 取消一个再添加。` : `You have reached the free limit of ${cap} watches. Remove one with /unwatch first.`),
-    watchExists: (arg: string, n: number, cap: number): string => (zh ? `已在关注 ${code(arg)}（${n}/${cap}）。` : `Already watching ${code(arg)} (${n}/${cap}).`),
+    watchExists: (arg: string, n: number, cap: number): string => (zh ? `已在关注 ${code(arg)}。当前关注 ${n}/${cap}。` : `You already watch ${code(arg)}. ${n} of ${cap} used.`),
     watchAdded: (label: string, target: string, n: number, cap: number): string =>
-      zh ? `正在关注 <b>${esc(label)}</b>（${code(target)}），${n}/${cap}。
-发送 /test 可预览提醒。` : `Now watching <b>${esc(label)}</b> (${code(target)}), ${n}/${cap}.
+      zh ? `开始关注 <b>${esc(label)}</b>（${code(target)}）。当前关注 ${n}/${cap}。
+发送 /test 可预览提醒。` : `Watching <b>${esc(label)}</b> (${code(target)}). ${n} of ${cap} used.
 Send /test to preview an alert.`,
     unwatchUsage: zh ? '用法：/unwatch 1056.2.323' : 'Usage: /unwatch 1056.2.323',
     unwatchMiss: (arg: string): string => (zh ? `${code(arg)} 不在你的关注列表里。` : `${code(arg)} is not on your watchlist.`),
-    unwatchDone: (arg: string, left: number, cap: number): string => (zh ? `已取消关注 ${code(arg)}（剩余 ${left}/${cap}）。` : `Stopped watching ${code(arg)} (${left}/${cap} left).`),
+    unwatchDone: (arg: string, left: number, cap: number): string => (zh ? `已取消关注 ${code(arg)}。当前关注 ${left}/${cap}。` : `Stopped watching ${code(arg)}. ${left} of ${cap} used.`),
     cleared: zh ? '已清空这个聊天的所有关注。' : 'Cleared every watch in this chat.',
     listEmpty: zh ? '关注列表是空的。用 /watch 1056.2.323 添加一个。' : 'Your watchlist is empty. Add one with /watch 1056.2.323.',
     listTitle: (n: number, cap: number): string => (zh ? `<b>关注列表（${n}/${cap}）</b>` : `<b>Your watches (${n}/${cap})</b>`),
