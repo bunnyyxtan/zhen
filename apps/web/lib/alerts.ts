@@ -13,6 +13,7 @@ import {
 } from './alert-store'
 import type { QuietHours } from './alert-store'
 import { formatTelegramAlertHtml, formatTelegramDigestHtml, sendTelegramMessage } from './telegram'
+import { getLiveDelta } from './live-delta'
 import { evaluateWatchlist } from './watchlist'
 import type { WatchAlert } from './watchlist'
 import { deliverWebhookEvent } from './webhooks'
@@ -67,7 +68,16 @@ export async function runAlertsSweep(options?: {
   const report =
     targetList.length > 0
       ? await evaluateWatchlist(targetList)
-      : { generatedAt: now.toISOString(), snapshotBlock: 0, liveHeadBlock: null, items: [], alerts: [] }
+      : await (async () => {
+          const delta = await getLiveDelta()
+          return {
+            generatedAt: now.toISOString(),
+            snapshotBlock: delta.snapshotBlock,
+            liveHeadBlock: delta.headBlock,
+            items: [],
+            alerts: [],
+          }
+        })()
 
   const allAlerts: WatchAlert[] = [...report.alerts, ...(options?.simulatedAlerts ?? [])]
 

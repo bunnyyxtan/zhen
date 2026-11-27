@@ -131,7 +131,7 @@ try {
 
   // 3. Telegram commands: /start <code>, /watch variants, 10-watch cap, /test
   await sendTgUpdate(`/start ${linkJson.code}`)
-  assert.ok(tgMessages.at(-1).text.includes('Linked 2 watches'))
+  assert.ok(tgMessages.at(-1).text.includes('now watching <b>2/10</b>'))
 
   await sendTgUpdate('/watch 0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6')
   assert.ok(tgMessages.at(-1).text.includes('Watching'))

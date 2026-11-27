@@ -24,8 +24,25 @@ export async function generateMetadata(): Promise<Metadata> {
   )
 }
 
+function formatRelativeAgo(iso: string, lang: 'en' | 'zh'): string {
+  const sec = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000))
+  if (!Number.isFinite(sec)) return iso
+  if (sec < 10) return lang === 'zh' ? '刚刚' : 'just now'
+  if (sec < 60) return lang === 'zh' ? `${sec} 秒前` : `${sec} sec ago`
+  if (sec < 3600) {
+    const m = Math.floor(sec / 60)
+    return lang === 'zh' ? `${m} 分钟前` : `${m} min ago`
+  }
+  if (sec < 86400) {
+    const h = Math.floor(sec / 3600)
+    return lang === 'zh' ? `${h} 小时前` : `${h} hr ago`
+  }
+  const d = Math.floor(sec / 86400)
+  return lang === 'zh' ? `${d} 天前` : `${d}d ago`
+}
+
 export default async function StatusPage() {
-  const { t, l } = await i18n()
+  const { lang, t, l } = await i18n()
   const s = indexStats()
   const asOf = holdersAsOf()
   const [fee, delta, alertSummary] = await Promise.all([readFee(), getLiveDelta(), getAlertStatusSummary()])
@@ -180,15 +197,26 @@ export default async function StatusPage() {
                   <td>{t('Watchlist alert sweep', '关注提醒轮询')}</td>
                   <td className="mono num">{fmt(alertSummary.stats.alertsSentTotal)} {t('sent', '已发送')}</td>
                   <td>
-                    {alertSummary.stats.lastRunAt
-                      ? t(
-                          `Last run ${alertSummary.stats.lastRunAt} at block ${fmt(alertSummary.stats.lastCheckedBlock ?? s.block)} · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks · ${alertSummary.pendingRetries} retries queued.`,
-                          `最近运行 ${alertSummary.stats.lastRunAt}（区块 ${fmt(alertSummary.stats.lastCheckedBlock ?? s.block)}）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook · ${alertSummary.pendingRetries} 个待重试。`,
-                        )
-                      : t(
-                          `Waiting for first scheduled sweep (5-min cron + daily backup) · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks.`,
-                          `等待首次定时轮询（每 5 分钟定时 + 每日备份任务）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook。`,
+                    {alertSummary.stats.lastRunAt ? (
+                      <>
+                        {t('Last run ', '最近运行 ')}
+                        <time dateTime={alertSummary.stats.lastRunAt} title={alertSummary.stats.lastRunAt}>
+                          {formatRelativeAgo(alertSummary.stats.lastRunAt, lang)}
+                        </time>
+                        {alertSummary.stats.lastCheckedBlock && alertSummary.stats.lastCheckedBlock > 0
+                          ? t(` at block ${fmt(alertSummary.stats.lastCheckedBlock)}`, `（区块 ${fmt(alertSummary.stats.lastCheckedBlock)}）`)
+                          : null}
+                        {t(
+                          ` · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks · ${alertSummary.pendingRetries} retries queued.`,
+                          ` · ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook · ${alertSummary.pendingRetries} 个待重试。`,
                         )}
+                      </>
+                    ) : (
+                      t(
+                        `Waiting for first scheduled sweep (5-min cron + daily backup) · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks.`,
+                        `等待首次定时轮询（每 5 分钟定时 + 每日备份任务）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook。`,
+                      )
+                    )}
                   </td>
                 </tr>
               </tbody>
