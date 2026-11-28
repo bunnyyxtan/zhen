@@ -481,7 +481,7 @@ function twinFinding(
   netlistId: string,
   fpHash: string | null,
   fpKind: string | null,
-  self?: { idx: number; id: number },
+  self?: { idx: number; id: number; owner?: string | null },
 ): Finding | undefined {
   if (!fpHash) return undefined
   const twins = db
@@ -494,6 +494,17 @@ function twinFinding(
   const exhaustive = fpKind === 'exhaustive'
   const first = twins[0]!
   const earliest = self !== undefined && (self.idx < first.idx || (self.idx === first.idx && self.id < first.id))
+  // Same wallet minted every twin: its own rewiring, not a copy (mirrors OWN_REMINT).
+  const ownRewire = !!self?.owner && twins.every((t) => t.owner === self.owner)
+  if (ownRewire && !earliest) {
+    return {
+      code: 'SAME_FUNCTION',
+      severity: 'info',
+      title: `Same function as ${plural(twins.length, 'other circuit')} from this wallet: its own earlier design, rewired`,
+      detail: exhaustive ? 'Proved on the full truth table. The same wallet taped out the other circuit(s), so this is its own rewiring and not a copy.' : 'Matched on a fixed set of 16,384 test vectors. The same wallet taped out the other circuit(s), so this is its own rewiring and not a copy.',
+      data: { ...summary(twins), proof: exhaustive ? 'truth-table' : 'sampled', ownRewire: true },
+    }
+  }
   return {
     code: 'SAME_FUNCTION',
     severity: earliest ? 'info' : 'caution',
@@ -660,10 +671,10 @@ export function checkCircuit(db: DatabaseSync, processor: string, id: number): V
   const p = processor.toLowerCase()
   const row = db
     .prepare(
-      `SELECT c.netlist_id, c.missing, n.fp_hash, n.fp_kind, n.has_ref FROM circuits c LEFT JOIN netlists n ON n.netlist_id = c.netlist_id
+      `SELECT c.netlist_id, c.owner, c.missing, n.fp_hash, n.fp_kind, n.has_ref FROM circuits c LEFT JOIN netlists n ON n.netlist_id = c.netlist_id
        WHERE c.processor = ? AND c.id = ?`,
     )
-    .get(p, id) as { netlist_id: string | null; missing: string | null; fp_hash: string | null; fp_kind: string | null; has_ref: number } | undefined
+    .get(p, id) as { netlist_id: string | null; owner: string | null; missing: string | null; fp_hash: string | null; fp_kind: string | null; has_ref: number } | undefined
   if (!row) throw new NotIndexedError(`circuit ${p}#${id} is not indexed`)
   if (!row.netlist_id) throw new NotIndexedError(`circuit ${p}#${id} does not exist (${row.missing})`)
   const prov = provenanceFindingForCircuit(db, p, id, row.netlist_id)
@@ -677,7 +688,7 @@ export function checkCircuit(db: DatabaseSync, processor: string, id: number): V
       if (f) findings.push(f)
     }
   } else if (!calmProvenance(prov.code, prov.data.trivial === true)) {
-    const twin = twinFinding(db, row.netlist_id, row.fp_hash, row.fp_kind, { idx: processorRow(db, p).idx, id })
+    const twin = twinFinding(db, row.netlist_id, row.fp_hash, row.fp_kind, { idx: processorRow(db, p).idx, id, owner: row.owner })
     if (twin) findings.push(twin)
   }
   findings.push(...processorFindings(db, p))

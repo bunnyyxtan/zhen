@@ -72,7 +72,7 @@ export default async function StatusPage() {
         { label: t('Snapshot block', '快照区块'), value: fmt(s.block) },
         { label: t('Live chain head', '链上最新区块'), value: delta.headBlock ? fmt(delta.headBlock) : t('RPC timeout', 'RPC 超时') },
         { label: t('Badge fee', '当前徽章费用'), value: fee === undefined ? t('RPC timeout', 'RPC 超时') : fee === '0' ? t('0 OKB (free launch)', '0 OKB（上线期免费）') : `${fee} OKB` },
-        { label: t('Sync cadence', '同步机制'), value: t('Every 2 days (03:17 UTC) + live RPC check', '每 2 天（03:17 UTC）+ 实时链上检查') },
+        { label: t('Sync cadence', '同步机制'), value: t('Refreshed and anchored manually during the hackathon + live RPC check', '黑客松期间手动刷新并锚定 + 实时链上检查') },
       ]}
     >
       <div className="sp-banner">

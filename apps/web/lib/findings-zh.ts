@@ -140,6 +140,9 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   ],
   // same logic, different wiring
   [new RegExp(`^(Same function|Same behaviour) as ${N} other circuits? with different wiring$`), (m) => `与 ${m[2]} 个接线不同的电路${m[1] === 'Same function' ? '功能相同' : '行为相同'}`],
+  [new RegExp(`^(Same function|Same behaviour) as ${N} other circuits? from this wallet: its own earlier design, rewired$`), (m) => `与本钱包的 ${m[2]} 个电路${m[1] === 'Same function' ? '功能相同' : '行为相同'}：这是它自己早先设计的重新接线版本`],
+  [/^Proved on the full truth table\. The same wallet taped out the other circuit\(s\), so this is its own rewiring and not a copy\.$/, () => '已在完整真值表上证明。其他电路由同一钱包流片，所以这是它自己的重新接线，不是副本。'],
+  [/^Matched on a fixed set of 16,384 test vectors\. The same wallet taped out the other circuit\(s\), so this is its own rewiring and not a copy\.$/, () => '在固定的 16,384 个测试向量上结果一致。其他电路由同一钱包流片，所以这是它自己的重新接线，不是副本。'],
   [/^Proved on the full truth table: a rewired copy, or an independent design of the same logic\.$/, () => '已在完整真值表上证明：可能是重新接线的副本，也可能是同一逻辑的独立设计。'],
   [/^Matched on a fixed set of 16,384 test vectors: strong evidence, not proof\.$/, () => '在固定的 16,384 个测试向量上结果一致：证据很强，但不是证明。'],
   // PoD
