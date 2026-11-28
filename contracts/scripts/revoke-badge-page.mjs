@@ -141,8 +141,14 @@ $('go').onclick = async () => {
     const r = await waitReceipt(hash)
     if (r.status !== '0x1') throw new Error('The transaction failed on-chain.')
     say($('out'), 'Revoked in block ' + parseInt(r.blockNumber, 16) + '. Transaction: ' + hash, 'ok')
-    const verified = isTrue(await call(CFG.sel.isVerified + subjectArg))
-    say($('after'), 'isVerified(subject) = ' + verified + (verified ? ' (unexpected: check the explorer)' : ' (as expected)'), verified ? 'mono bad' : 'mono ok')
+    // The wallet's node can lag a block or two behind the receipt, so re-read for up to ~30 s before calling it unexpected.
+    let verified = true
+    for (let i = 0; i < 10 && verified; i++) {
+      await new Promise((s) => setTimeout(s, 3000))
+      verified = isTrue(await call(CFG.sel.isVerified + subjectArg))
+      say($('after'), 'Reading isVerified(subject)… ' + verified, 'mono mut')
+    }
+    say($('after'), 'isVerified(subject) = ' + verified + (verified ? ' (still true after 30 s: check the explorer and the Revoked event)' : ' (as expected)'), verified ? 'mono bad' : 'mono ok')
   } catch (e) { say($('out'), 'Failed: ' + (e.message || e), 'bad'); $('go').disabled = false }
 }
 discover()
