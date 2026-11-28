@@ -423,3 +423,10 @@ html:lang(zh-CN) .doc-sec__h h2 { letter-spacing: 0; }
 
 /* Transactions from the project's own wallet, labelled as tests. */
 .tx-test { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line, rgba(128,128,128,.35)); border-radius: 4px; font: 500 11px/1.4 var(--font-mono, ui-monospace, monospace); color: var(--ink-3, #777); }
+
+/* The hero preview is a complete verdict card, not a clipped scroll box: it sits in flow and the window grows around it. */
+.hero--centred .hero__window { flex: 0 0 auto; min-height: 0; padding: var(--s-6) var(--s-6) var(--s-7); }
+.hero--centred .hero__window > .ck.ck--preview { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: min(880px, 100%); margin: 0 auto; transform: none; border-bottom: 1px solid var(--u-border); border-radius: var(--u-r); }
+.ck--preview .ck__result { flex: 0 0 auto; overflow: visible; padding: var(--s-4); }
+@media (max-width: 639px) { .hero--centred .hero__window { padding: var(--s-4) var(--s-3) var(--s-5); } .hero--centred .hero__window > .ck.ck--preview { width: 100%; } }
+main > .hero--centred { height: auto; min-height: 100svh; } main > .hero--centred > .wrap, .hero--centred > .wrap > .hero-text { height: auto; }

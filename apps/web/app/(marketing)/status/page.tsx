@@ -53,7 +53,7 @@ export default async function StatusPage() {
   const anchor = anchorConfig()
   const snapshot = anchor ? snapshotRoot() : undefined
   const [anchorChain, onChain, history] = anchor
-    ? await Promise.all([anchorState(), snapshot ? onChainRoot(snapshot.snapshotBlock) : undefined, anchorHistory()])
+    ? await Promise.all([anchorState(), snapshot ? onChainRoot(snapshot.snapshotBlock) : undefined, anchorHistory(50)])
     : [undefined, undefined, [] as AnchorEvent[]]
   const snapshotAnchored = snapshot !== undefined && onChain !== undefined && onChain === snapshot.root.toLowerCase()
   // Warn only when the latest snapshot is unanchored AND a chain-read age shows it has been live for a few hours.
@@ -298,16 +298,37 @@ export default async function StatusPage() {
               </table>
             </div>
             {history.length > 0 ? (
-              <ul>
-                {history.map((e) => (
-                  <li key={e.txHash}>
-                    <strong>{t('Block', '区块')} {fmt(e.snapshotBlock)}:</strong> <code>{e.root.slice(0, 14)}…{e.root.slice(-8)}</code>{' '}
-                    <a href={`${XLAYER_EXPLORER}/tx/${e.txHash}`} rel="noopener noreferrer">
-                      {t('transaction', '交易')}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <div className="doc-tbl-wrap">
+                <table className="doc-tbl">
+                  <caption>{t('Anchor history: every root posted to ZhenAnchor', '锚定历史：发布到 ZhenAnchor 的每个根')}</caption>
+                  <thead>
+                    <tr>
+                      <th>{t('Snapshot block', '快照区块')}</th>
+                      <th>{t('Root', '根')}</th>
+                      <th>{t('Anchored in block', '锚定所在区块')}</th>
+                      <th>{t('Time (UTC)', '时间 (UTC)')}</th>
+                      <th>{t('Transaction', '交易')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map((e) => (
+                      <tr key={e.txHash}>
+                        <td>{fmt(e.snapshotBlock)}</td>
+                        <td>
+                          <code>{e.root.slice(0, 14)}…{e.root.slice(-8)}</code>
+                        </td>
+                        <td>{fmt(e.blockNumber)}</td>
+                        <td>{e.time ? new Date(e.time * 1000).toISOString().replace('T', ' ').slice(0, 16) : '—'}</td>
+                        <td>
+                          <a href={`${XLAYER_EXPLORER}/tx/${e.txHash}`} rel="noopener noreferrer">
+                            {e.txHash.slice(0, 10)}…
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : null}
           </DocSection>
         </section>

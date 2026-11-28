@@ -28,7 +28,7 @@ export default async function DocsChecksPage() {
     ['ORIGIN', 'info', t('Provenance', '溯源'), t('First public tape-out of this netlist on X Layer (carries sealed-commitment scope note).', '该网表在 X Layer 上的首次公开流片（附带密封提交范围说明）。')],
     ['REFERENCE_DESIGN', 'info', t('Provenance', '溯源'), t('Passing PoD design matching the task published reference cost (C = Cref); neutral baseline.', '通过测试向量且成本等于任务公布参考成本（C = Cref）的公开基线设计。')],
     ['COMMON_TEMPLATE', 'info', t('Provenance', '溯源'), t('Starter or reference circuit held across >= 10 wallets and >= 2 processors (or outside PoD).', '在 >= 10 个钱包与 >= 2 个处理器（或非 PoD）间复用的公开起始/示例电路。')],
-    ['OWN_REMINT', 'info', t('Provenance', '溯源'), t('The wallet that holds the first public tape-out of this design re-minted it; not a copy.', '持有该设计首次公开流片的钱包自己再次铸造；不是副本。')],
+    ['OWN_REMINT', 'info', t('Provenance', '溯源'), t('The wallet that minted the first public tape-out of this design minted it again; not a copy. Decided by the minting wallet, so selling the first circuit does not change it.', '铸造了该设计首次公开流片的钱包再次铸造；不是副本。以铸造钱包为准，转手第一个电路不会改变结果。')],
     ['TRIVIAL_DESIGN', 'info', t('Provenance', '溯源'), t('Design of 4 gates or fewer: too simple for a match to show copying.', '不超过 4 个门的设计：过于简单，相同不能说明是复制。')],
     ['DUPLICATE', 'caution', t('Provenance', '溯源'), t('Same netlist bytes as an earlier origin circuit, with neutral holder concentration.', '与更早的起源电路网表字节完全相同，并附带中性钱包集中度统计。')],
     ['ALREADY_TAPED_OUT', 'caution', t('Provenance', '溯源'), t('Bare netlist bytes already exist in the X Layer index.', '未流片网表的字节已经存在于 X Layer 索引中。')],
@@ -116,11 +116,11 @@ export default async function DocsChecksPage() {
         </p>
         <pre className="doc-code">
           <code>{`verdictHash = keccak256(utf8(canonicalJson({
-  v: 1,
+  v: 2,
   subject,        // { kind: "circuit", processor, id } | { kind: "processor", address } | { kind: "netlist", netlistId }
   level,          // "clear" | "caution" | "danger"
   checkedAtBlock, // X Layer snapshot height (or live head)
-  findings: findings.map(({ code, severity, data }) => ({ code, severity, data })),
+  findings: findings.map(({ code, severity, title, detail, data }) => ({ code, severity, title, detail, data })),
 })))`}</code>
         </pre>
       </DocSection>

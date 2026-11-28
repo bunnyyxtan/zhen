@@ -39,7 +39,7 @@ export async function GET(): Promise<NextResponse> {
       ...(anchor
         ? {
             anchoring: {
-              scheme: 'zhen-merkle-v1',
+              scheme: 'zhen-merkle-v2',
               contract: anchor.address,
               chain: `eip155:${anchor.chainId}`,
               read: 'rootAt(uint64 snapshotBlock) returns (bytes32)',

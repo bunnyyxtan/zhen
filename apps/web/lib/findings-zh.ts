@@ -116,10 +116,10 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
     new RegExp(`^Held by ${N} wallets? across ${N} processors?, so it is read as a shared starter and not as a copy; first public tape-out was ${ORG}, ${N} circuits? in all${CONC}\\.$`),
     (m) => `由 ${m[1]} 个钱包在 ${m[2]} 个处理器上持有，因此视为共用的起始电路而不是副本；首次公开流片为 ${orgZh(m[3]!)}，共 ${m[4]} 个电路${concZh(m[5])}。`,
   ],
-  [new RegExp(`^Re-mint by the wallet that holds ${ORG}$`), (m) => `由持有 ${orgZh(m[1]!)} 的同一钱包再次铸造`],
+  [new RegExp(`^Re-mint by the wallet that minted ${ORG}$`), (m) => `由铸造了 ${orgZh(m[1]!)} 的同一钱包再次铸造`],
   [
-    new RegExp(`^The same wallet holds the first public tape-out of this design, so this is that wallet's own re-mint and not a copy(?:; ${N} other wallets? also holds? it)?(?:; its cost equals (.+)'s reference cost)?\\.$`),
-    (m) => `同一钱包持有该设计的首次公开流片，因此这是该钱包自己的再次铸造，不是副本${m[1] ? `；另有 ${m[1]} 个钱包也持有` : ''}${m[2] ? `；其成本等于 ${m[2]} 的参考成本` : ''}。`,
+    new RegExp(`^The same wallet minted the first public tape-out of this design, so this is that wallet's own re-mint and not a copy(?:; ${N} other wallets? also holds? it)?(?:; its cost equals (.+)'s reference cost)?\\.$`),
+    (m) => `同一钱包铸造了该设计的首次公开流片，因此这是该钱包自己的再次铸造，不是副本${m[1] ? `；另有 ${m[1]} 个钱包也持有` : ''}${m[2] ? `；其成本等于 ${m[2]} 的参考成本` : ''}。`,
   ],
   [new RegExp(`^Too simple to tell a copy from coincidence \\(${N} gates?\\)$`), (m) => `设计过于简单，无法区分副本与巧合（${m[1]} 个门）`],
   [

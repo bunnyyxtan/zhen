@@ -38,12 +38,16 @@ describe('subjectId', () => {
 })
 
 describe('publicVerdictHash', () => {
-  it('ignores key order and display text, and tracks every signed field', () => {
+  it('ignores key order, and v2 tracks every signed field including title and detail', () => {
     const base = publicVerdictHash(verdict())
     const reordered = { findings: verdict().findings, checkedAtBlock: 76_928_093, level: 'clear', subject: verdict().subject }
     expect(publicVerdictHash(reordered as AnchorVerdict)).toBe(base)
     const withText = verdict({ findings: [{ code: 'ORIGIN', severity: 'info', data: { wallets: 1, originId: 1648 }, title: 'x', detail: 'y' } as never] })
-    expect(publicVerdictHash(withText)).toBe(base)
+    expect(publicVerdictHash(withText)).not.toBe(base)
+    const retitled = verdict({ findings: [{ code: 'ORIGIN', severity: 'info', data: { wallets: 1, originId: 1648 }, title: 'x', detail: 'z' } as never] })
+    expect(publicVerdictHash(retitled)).not.toBe(publicVerdictHash(withText))
+    // v1 proofs from earlier snapshots keep verifying: that scheme never covered display text.
+    expect(publicVerdictHash(withText, 'zhen-merkle-v1')).toBe(publicVerdictHash(verdict(), 'zhen-merkle-v1'))
     expect(publicVerdictHash(verdict({ level: 'caution' }))).not.toBe(base)
     expect(publicVerdictHash(verdict({ checkedAtBlock: 1 }))).not.toBe(base)
     expect(publicVerdictHash(verdict({ findings: [] }))).not.toBe(base)

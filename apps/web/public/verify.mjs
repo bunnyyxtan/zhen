@@ -57,13 +57,16 @@ function subjectId(s) {
   throw new Error(`subject kind "${s.kind}" is not anchored`)
 }
 
-function verdictHash(v) {
+function verdictHash(v, scheme) {
+  const legacy = scheme === 'zhen-merkle-v1'
   const signed = {
-    v: 1,
+    v: legacy ? 1 : 2,
     subject: v.subject,
     level: v.level,
     checkedAtBlock: v.checkedAtBlock,
-    findings: v.findings.map((f) => ({ code: f.code, severity: f.severity, data: f.data })),
+    findings: v.findings.map((f) =>
+      legacy ? { code: f.code, severity: f.severity, data: f.data } : { code: f.code, severity: f.severity, title: f.title ?? '', detail: f.detail ?? '', data: f.data },
+    ),
   }
   return k(enc.encode(canonical(signed)))
 }
@@ -106,7 +109,7 @@ async function main() {
   if (!proof) fail('this answer carries no proof (anchoring is off, or the verdict is newer than the snapshot)')
 
   const sid = subjectId(verdict.subject)
-  const vh = verdictHash(verdict)
+  const vh = verdictHash(verdict, proof.scheme)
   const l = leaf(sid, vh)
   process.stdout.write(`subject   ${sid}\nverdict   ${vh}\nleaf      ${l}\n`)
   if (sid !== proof.subjectId.toLowerCase() || vh !== proof.verdictHash.toLowerCase() || l !== proof.leaf.toLowerCase()) {

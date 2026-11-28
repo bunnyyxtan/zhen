@@ -35,6 +35,8 @@ export default async function BadgesPage() {
   const [rows, totalMinted, fee] = await Promise.all([listBadges(), countOnChainBadges(), readFee()])
   const activeCount = rows.filter((r) => r.active === true && !r.revoked).length
   const eligible = badgeableExamples(6)
+  // Every recorded badge so far came from a test wallet: say so, so the ledger reads as a demo and not as adoption.
+  const demoOnly = rows.length > 0 && rows.every((r) => isTestWallet(r.seller))
 
   return (
     <>
@@ -79,6 +81,15 @@ export default async function BadgesPage() {
           <p className="kpi__note">{t('EIP-712 + ERC-8021 attributed', 'EIP-712 签名 + ERC-8021 归因')}</p>
         </div>
       </section>
+
+      {demoOnly ? (
+        <p className="note-app">
+          {t(
+            'Demo ledger: every badge below was recorded from a test wallet to show how the flow works. A real seller badge appears here once a holder records one.',
+            '演示账本：下方所有徽章都由测试钱包记录，用来演示流程。持有者记录真实卖家徽章后会显示在这里。',
+          )}
+        </p>
+      ) : null}
 
       <section className="panel-app panel-app--flush" aria-label={t('Badge records', '徽章记录')}>
         {rows.length === 0 ? (

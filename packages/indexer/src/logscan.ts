@@ -143,6 +143,41 @@ export function applyHolders(db: DatabaseSync): number {
   return Number(res.changes)
 }
 
+/**
+ * Read the mints (Transfer from the zero address) of every indexed processor from the factory's deployment up to
+ * `to`, so a circuit's minter is known even when it was minted before `logs_from`. Mints go into `transfers` like
+ * the rest; applyHolders ignores them because they are older than the owner read. Needs a node that allows wide
+ * eth_getLogs ranges (`window`, default 10,000). Resumable from meta 'mints_block'.
+ */
+export async function scanMints(
+  db: DatabaseSync,
+  rpc: JsonRpc,
+  o: { to: number; window?: number; log?: (line: string) => void },
+): Promise<{ from: number; to: number; mints: number }> {
+  const log = o.log ?? (() => undefined)
+  const window = o.window ?? 10_000
+  const from = Number(getMeta(db, 'mints_block') ?? FACTORY_CREATED_BLOCK - 1) + 1
+  const processors = (db.prepare('SELECT address FROM processors').all() as { address: string }[]).map((r) => r.address)
+  const put = db.prepare('INSERT OR IGNORE INTO transfers VALUES (?, ?, ?, ?, ?, ?, ?)')
+  const zeroTopic = `0x${'0'.repeat(64)}`
+  let mints = 0
+  for (let s = from; s <= o.to; s += window) {
+    const e = Math.min(o.to, s + window - 1)
+    const logs = await rpc.call<RawLog[]>('eth_getLogs', [{ fromBlock: hex(s), toBlock: hex(e), address: processors, topics: [TOPIC_TRANSFER, zeroTopic] }])
+    transaction(db, () => {
+      for (const l of logs) {
+        if (l.topics.length < 4) continue
+        put.run(l.address.toLowerCase(), Number(BigInt(l.topics[3]!)), ZERO_ADDR, topicAddress(l.topics[2]!), Number(BigInt(l.blockNumber)), l.transactionHash, Number(BigInt(l.logIndex)))
+        mints++
+      }
+      setMeta(db, 'mints_block', String(e))
+    })
+    if ((s - from) % (window * 50) === 0) log(`mints to block ${e}: ${mints}`)
+  }
+  log(`mints to block ${o.to} (done): ${mints}`)
+  return { from, to: o.to, mints }
+}
+
 export interface BadgeScanReport {
   from: number
   to: number

@@ -16,6 +16,7 @@ export type { FingerprintOptions, FunctionalFingerprint } from './fingerprint.js
 export { normalizeName } from './identity.js'
 export {
   ANCHOR_SCHEME,
+  LEGACY_SCHEME,
   buildLevels,
   canonicalJson,
   leafHash,

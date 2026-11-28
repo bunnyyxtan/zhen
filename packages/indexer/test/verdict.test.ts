@@ -278,6 +278,19 @@ describe('fair provenance: reference matches, own re-mints and tiny designs', ()
     expect(f.data.originId).toBe(1)
   })
 
+  it('own re-mint follows the minter, so selling the first circuit does not change it', async () => {
+    const db = await fair()
+    const zero = '0x0000000000000000000000000000000000000000'
+    const mint = db.prepare('INSERT INTO transfers VALUES (?, ?, ?, ?, ?, ?, ?)')
+    mint.run(OTHER, 1, zero, owner(1), 40, '0xa1', 0)
+    mint.run(OTHER, 2, zero, owner(1), 41, '0xa2', 0)
+    mint.run(OTHER, 3, zero, owner(2), 42, '0xa3', 0)
+    // Wallet 1 sells the first circuit to wallet 3: the holder changes, the minter does not.
+    db.prepare('UPDATE circuits SET owner = ? WHERE processor = ? AND id = 1').run(owner(3), OTHER)
+    expect(prov(db, 2).code).toBe('OWN_REMINT')
+    expect(prov(db, 3).code).toBe('DUPLICATE')
+  })
+
   it('a design of four gates or fewer is too simple to show copying', async () => {
     const db = await fair()
     expect(prov(db, 4).code).toBe('ORIGIN')

@@ -1,9 +1,10 @@
-// Merkle anchoring of the Zhen index (scheme "zhen-merkle-v1"). Pure functions, no I/O: the same code runs in the
+// Merkle anchoring of the Zhen index (scheme "zhen-merkle-v2"; v1 hashed code, severity and data only and still verifies). Pure functions, no I/O: the same code runs in the
 // indexer (building the tree), the web app and browser (verifying a proof) and the standalone verify script.
 //
 //   subjectId   circuit: keccak256(abi.encode(uint8 1, address processor, uint256 id))   (= ZhenRegistry.circuitSubject)
 //               processor: the address left-padded to 32 bytes                            (= ZhenRegistry processor subject)
-//   verdictHash keccak256 of the canonical JSON of the PUBLIC verdict (hidden findings removed, level recomputed)
+//   verdictHash keccak256 of the canonical JSON of the PUBLIC verdict (hidden findings removed, level recomputed).
+//               v2 covers each finding's code, severity, title, detail and data, so an edited title or detail fails the proof.
 //   leaf        keccak256(0x00 || subjectId || verdictHash)
 //   node        keccak256(0x01 || min(a, b) || max(a, b))    sorted pair, so a proof is just the sibling hashes
 //   tree        leaves sorted by subjectId; an odd node at the end of a level moves up unchanged
@@ -11,18 +12,26 @@
 import { keccak_256 } from '@noble/hashes/sha3.js'
 import { bytesToHex, hexToBytes } from './bytes.js'
 
-export const ANCHOR_SCHEME = 'zhen-merkle-v1'
+export const ANCHOR_SCHEME = 'zhen-merkle-v2'
+/** The first scheme: titles and details were not hashed. Proofs saved from a v1 snapshot still verify with it. */
+export const LEGACY_SCHEME = 'zhen-merkle-v1'
 
 export type AnchorSubject =
   | { readonly kind: 'circuit'; readonly processor: string; readonly id: number }
   | { readonly kind: 'processor'; readonly address: string }
 
-/** The fields of a verdict that the public hash covers. Anything else (titles, details) is ignored. */
+/** The fields of a verdict that the public hash covers (v1 ignores title and detail; v2 hashes them). */
 export interface AnchorVerdict {
   readonly subject: AnchorSubject | { readonly kind: 'netlist' }
   readonly level: string
   readonly checkedAtBlock: number
-  readonly findings: readonly { readonly code: string; readonly severity: string; readonly data: unknown }[]
+  readonly findings: readonly {
+    readonly code: string
+    readonly severity: string
+    readonly title?: string
+    readonly detail?: string
+    readonly data: unknown
+  }[]
 }
 
 const enc = new TextEncoder()
@@ -39,13 +48,16 @@ export function canonicalJson(value: unknown): string {
 }
 
 /** keccak256 of the canonical public verdict. Same shape the engine signs, computed over what the public sees. */
-export function publicVerdictHash(v: AnchorVerdict): string {
+export function publicVerdictHash(v: AnchorVerdict, scheme: string = ANCHOR_SCHEME): string {
+  const legacy = scheme === LEGACY_SCHEME
   const signed = {
-    v: 1,
+    v: legacy ? 1 : 2,
     subject: v.subject,
     level: v.level,
     checkedAtBlock: v.checkedAtBlock,
-    findings: v.findings.map((f) => ({ code: f.code, severity: f.severity, data: f.data })),
+    findings: v.findings.map((f) =>
+      legacy ? { code: f.code, severity: f.severity, data: f.data } : { code: f.code, severity: f.severity, title: f.title ?? '', detail: f.detail ?? '', data: f.data },
+    ),
   }
   return hex(keccak_256(enc.encode(canonicalJson(signed))))
 }
@@ -132,7 +144,7 @@ export function verifyProof(leaf: string, proof: readonly string[], root: string
 
 /** Everything a verifier needs to recompute a verdict's leaf and check it against a root. */
 export interface InclusionProof {
-  readonly scheme: typeof ANCHOR_SCHEME
+  readonly scheme: string
   readonly snapshotBlock: number
   readonly root: string
   readonly subjectId: string
@@ -142,8 +154,8 @@ export interface InclusionProof {
 }
 
 /** Recompute the leaf from a verdict and check its proof. Trusts nothing in `p` except the root it is compared to. */
-export function verifyVerdict(v: AnchorVerdict, p: Pick<InclusionProof, 'proof' | 'root'>): { ok: boolean; leaf: string } {
+export function verifyVerdict(v: AnchorVerdict, p: Pick<InclusionProof, 'proof' | 'root'> & { readonly scheme?: string }): { ok: boolean; leaf: string } {
   if (v.subject.kind === 'netlist') return { ok: false, leaf: '' }
-  const leaf = leafHash(subjectId(v.subject), publicVerdictHash(v))
+  const leaf = leafHash(subjectId(v.subject), publicVerdictHash(v, p.scheme))
   return { ok: verifyProof(leaf, p.proof, p.root), leaf }
 }

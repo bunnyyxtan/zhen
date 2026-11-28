@@ -271,12 +271,20 @@ interface Holder {
   idx: number
   id: number
   owner: string | null
+  /** Who minted it; decides own re-mints, because a holder changes when a circuit is sold. */
+  minter: string | null
 }
+
+/** The wallet a circuit was minted to: the first mint Transfer, which never changes. Falls back to the holder when the mint is not in the index. */
+const minterSql = (alias: string): string =>
+  `COALESCE((SELECT t.to_addr FROM transfers t WHERE t.processor = ${alias}.processor AND t.id = ${alias}.id
+     AND t.from_addr = '0x0000000000000000000000000000000000000000' ORDER BY t.block, t.log_index LIMIT 1), ${alias}.owner)`
+
 
 function holdersOf(db: DatabaseSync, netlistId: string): Holder[] {
   return db
     .prepare(
-      `SELECT c.processor, p.idx, c.id, c.owner FROM circuits c JOIN processors p ON p.address = c.processor
+      `SELECT c.processor, p.idx, c.id, c.owner, ${minterSql('c')} AS minter FROM circuits c JOIN processors p ON p.address = c.processor
        WHERE c.netlist_id = ? AND c.missing IS NULL ORDER BY p.idx, c.id`,
     )
     .all(netlistId) as unknown as Holder[]
@@ -341,14 +349,14 @@ function provenanceFindingForCircuit(
   processor: string,
   id: number,
   netlistId: string,
-  liveSelf?: { idx: number; owner: string | null },
+  liveSelf?: { idx: number; owner: string | null; minter?: string | null },
 ): Finding {
   const indexed = holdersOf(db, netlistId)
   const others = indexed.filter((h) => !(h.processor === processor && h.id === id))
   const hasSelf = indexed.some((h) => h.processor === processor && h.id === id)
   const allIncludingSelf: Holder[] = hasSelf
     ? indexed
-    : [...indexed, { processor, idx: liveSelf?.idx ?? Number.MAX_SAFE_INTEGER, id, owner: liveSelf?.owner ?? null }].sort(
+    : [...indexed, { processor, idx: liveSelf?.idx ?? Number.MAX_SAFE_INTEGER, id, owner: liveSelf?.owner ?? null, minter: liveSelf?.minter ?? liveSelf?.owner ?? null }].sort(
         (a, b) => a.idx - b.idx || a.id - b.id,
       )
   const first = allIncludingSelf[0]!
@@ -362,8 +370,8 @@ function provenanceFindingForCircuit(
   const data = summary(others)
   const gates = gateCountOf(db, netlistId)
   const trivial = isTrivial(gates)
-  const selfOwner = allIncludingSelf.find((h) => h.processor === processor && h.id === id)?.owner ?? null
-  const sameWalletAsFirst = selfOwner != null && first.owner != null && selfOwner === first.owner
+  const selfOwner = allIncludingSelf.find((h) => h.processor === processor && h.id === id)?.minter ?? null
+  const sameWalletAsFirst = selfOwner != null && first.minter != null && selfOwner === first.minter
 
   if (first.processor === processor && first.id === id) {
     if (others.length === 0) {
@@ -442,8 +450,8 @@ function provenanceFindingForCircuit(
     return {
       code: 'OWN_REMINT',
       severity: 'info',
-      title: `Re-mint by the wallet that holds ${originLabel}`,
-      detail: `The same wallet holds the first public tape-out of this design, so this is that wallet's own re-mint and not a copy${totalWallets > 1 ? `; ${plural(totalWallets - 1, 'other wallet')} also hold${totalWallets === 2 ? 's' : ''} it` : ''}${refTask ? `; its cost equals ${refTask.code}'s reference cost` : ''}.`,
+      title: `Re-mint by the wallet that minted ${originLabel}`,
+      detail: `The same wallet minted the first public tape-out of this design, so this is that wallet's own re-mint and not a copy${totalWallets > 1 ? `; ${plural(totalWallets - 1, 'other wallet')} also hold${totalWallets === 2 ? 's' : ''} it` : ''}${refTask ? `; its cost equals ${refTask.code}'s reference cost` : ''}.`,
       data: { ...shared, ...(refTask ? { task: refTask.code, cref: refTask.cref } : {}) },
     }
   }
@@ -459,7 +467,7 @@ function provenanceFindingForCircuit(
   }
 
   const refId = earlierSameProc ? earlierSameProc.id : first.id
-  const differentWallet = selfOwner != null && first.owner != null
+  const differentWallet = selfOwner != null && first.minter != null
   return {
     code: 'DUPLICATE',
     severity: 'caution',
@@ -486,7 +494,7 @@ function twinFinding(
   if (!fpHash) return undefined
   const twins = db
     .prepare(
-      `SELECT c.processor, p.idx, c.id, c.owner FROM netlists n JOIN circuits c ON c.netlist_id = n.netlist_id
+      `SELECT c.processor, p.idx, c.id, c.owner, ${minterSql('c')} AS minter FROM netlists n JOIN circuits c ON c.netlist_id = n.netlist_id
        JOIN processors p ON p.address = c.processor WHERE n.fp_hash = ? AND n.netlist_id <> ? ORDER BY p.idx, c.id`,
     )
     .all(fpHash, netlistId) as unknown as Holder[]
@@ -495,7 +503,7 @@ function twinFinding(
   const first = twins[0]!
   const earliest = self !== undefined && (self.idx < first.idx || (self.idx === first.idx && self.id < first.id))
   // Same wallet minted every twin: its own rewiring, not a copy (mirrors OWN_REMINT).
-  const ownRewire = !!self?.owner && twins.every((t) => t.owner === self.owner)
+  const ownRewire = !!self?.owner && twins.every((t) => t.minter === self.owner)
   if (ownRewire && !earliest) {
     return {
       code: 'SAME_FUNCTION',
@@ -671,7 +679,7 @@ export function checkCircuit(db: DatabaseSync, processor: string, id: number): V
   const p = processor.toLowerCase()
   const row = db
     .prepare(
-      `SELECT c.netlist_id, c.owner, c.missing, n.fp_hash, n.fp_kind, n.has_ref FROM circuits c LEFT JOIN netlists n ON n.netlist_id = c.netlist_id
+      `SELECT c.netlist_id, ${minterSql('c')} AS owner, c.missing, n.fp_hash, n.fp_kind, n.has_ref FROM circuits c LEFT JOIN netlists n ON n.netlist_id = c.netlist_id
        WHERE c.processor = ? AND c.id = ?`,
     )
     .get(p, id) as { netlist_id: string | null; owner: string | null; missing: string | null; fp_hash: string | null; fp_kind: string | null; has_ref: number } | undefined

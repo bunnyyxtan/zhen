@@ -1,4 +1,6 @@
 import 'server-only'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { InclusionProof } from '@zhen/core'
 import type { Verdict } from '@zhen/indexer'
 import { inclusionProof } from './merkle'
@@ -136,20 +138,35 @@ export interface AnchorEvent {
   readonly snapshotBlock: number
   readonly txHash: string
   readonly blockNumber: number
+  /** Unix seconds of the anchoring block, when known. */
+  readonly time?: number | null
 }
+
+/** Anchors recorded next to the snapshot by scripts/anchor-root.mjs. Public RPCs cap eth_getLogs ranges, so this is the reliable source. */
+function recordedAnchors(): AnchorEvent[] {
+  try {
+    return JSON.parse(readFileSync(join(process.cwd(), 'data', 'anchors.json'), 'utf8')) as AnchorEvent[]
+  } catch {
+    return []
+  }
+}
+
+/** Block ZhenAnchor (0xb29e…c006) was deployed at on X Layer. */
+const ANCHOR_DEPLOY_BLOCK = 77_007_046
 
 // keccak256("Anchored(bytes32,uint64,address)")
 const TOPIC_ANCHORED = '0x04c6e8902af2455403f7e7d6149fbf152c5b047361b508768fbc613faadf38bf'
 
 /**
- * The most recent anchors, newest first. Needs ZHEN_ANCHOR_FROM_BLOCK (the deploy block) so the log query stays small;
- * without it the history is simply not shown. Cached for a minute.
+ * The most recent anchors, newest first. ZHEN_ANCHOR_FROM_BLOCK overrides the deploy block of the production ZhenAnchor
+ * so the log query stays small. Cached for a minute.
  */
 let historyHit: { at: number; value: AnchorEvent[] } | undefined
 export async function anchorHistory(limit = 10): Promise<AnchorEvent[]> {
   const cfg = anchorConfig()
-  const from = Number(process.env.ZHEN_ANCHOR_FROM_BLOCK)
+  const from = Number(process.env.ZHEN_ANCHOR_FROM_BLOCK || ANCHOR_DEPLOY_BLOCK)
   if (!cfg || !Number.isInteger(from) || from < 0) return []
+  const recorded = recordedAnchors()
   if (historyHit && Date.now() - historyHit.at < CACHE_MS) return historyHit.value.slice(0, limit)
   let value: AnchorEvent[] = []
   try {
@@ -171,6 +188,9 @@ export async function anchorHistory(limit = 10): Promise<AnchorEvent[]> {
   } catch {
     value = []
   }
+  // Merge the recorded list with whatever the live query found (a newer anchor not yet in the file).
+  const seen = new Set(recorded.map((a) => a.txHash))
+  value = [...recorded, ...value.filter((a) => !seen.has(a.txHash))].sort((a, b) => b.snapshotBlock - a.snapshotBlock)
   historyHit = { at: Date.now(), value }
   return value.slice(0, limit)
 }

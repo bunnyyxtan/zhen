@@ -10,9 +10,9 @@
 //
 // --dry-run simulates the transaction and sends nothing. With --as it simulates from that address and needs no key.
 // Without ZHEN_ANCHORER_KEY (and not a dry run) it skips quietly, so the refresh works before the secret is added.
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createPublicClient, createWalletClient, defineChain, formatEther, http, parseAbi, parseEther } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
@@ -126,4 +126,11 @@ for (let attempt = 1; attempt <= 3 && !hash; attempt++) {
 const receipt = await pub.waitForTransactionReceipt({ hash, timeout: 180_000 }).catch((e) => fail(`Sent ${hash} but no receipt: ${e.shortMessage ?? e.message}`))
 if (receipt.status !== 'success') fail(`Anchor transaction ${hash} reverted.`)
 note(`Anchored block ${snapshotBlock} in block ${receipt.blockNumber}: ${EXPLORER}/tx/${hash}`)
+// Keep the public anchor history (shown on /status) next to the snapshot: one row per root posted.
+const historyFile = join(dirname(resolve(values.db)), 'anchors.json')
+const history = existsSync(historyFile) ? JSON.parse(readFileSync(historyFile, 'utf8')) : []
+const stamp = await pub.getBlock({ blockNumber: receipt.blockNumber }).catch(() => undefined)
+history.unshift({ snapshotBlock: Number(snapshotBlock), root, txHash: hash, blockNumber: Number(receipt.blockNumber), time: stamp ? Number(stamp.timestamp) : null })
+writeFileSync(historyFile, `${JSON.stringify(history.filter((a, i) => history.findIndex((b) => b.txHash === a.txHash) === i), null, 2)}
+`)
 summary(`Anchored snapshot block **${snapshotBlock}** (root \`${root}\`) in [${hash.slice(0, 12)}…](${EXPLORER}/tx/${hash}).`)

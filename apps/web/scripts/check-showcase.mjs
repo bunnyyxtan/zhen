@@ -20,7 +20,7 @@ const pinned = [
   ['48.2.265 (common template)', { kind: 'circuit', processor: byIdx(265), id: 48 }, ['COMMON_TEMPLATE'], 'clear'],
   ['look-alike processor chip (impersonator)', { kind: 'processor', address: '0x00586a4c37039acbfc6ac135cadd49367abf390a' }, ['IMPERSONATES_KNOWN'], 'danger'],
   ['30.2.275 (origin chip)', { kind: 'circuit', processor: byIdx(275), id: 30 }, ['ORIGIN'], 'clear'],
-  ['58.2.80 (twins panel)', { kind: 'circuit', processor: byIdx(80), id: 58 }, ['SAME_FUNCTION'], 'caution'],
+  ['2.2.243 (twins panel: same logic, two different wallets)', { kind: 'circuit', processor: byIdx(243), id: 2 }, ['SAME_FUNCTION'], 'caution'],
 ]
 for (const [name, subject, expected, expectedLevel] of pinned) {
   const v = check(db, subject)

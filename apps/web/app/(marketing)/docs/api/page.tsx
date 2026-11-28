@@ -243,7 +243,7 @@ const ok = await verifyTypedData({
               <thead>
                 <tr>
                   <th>{t('Part', '部分')}</th>
-                  <th>{t('Definition (zhen-merkle-v1)', '定义（zhen-merkle-v1）')}</th>
+                  <th>{t('Definition (zhen-merkle-v2)', '定义（zhen-merkle-v2）')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -256,10 +256,10 @@ const ok = await verifyTypedData({
                 <tr>
                   <td>verdictHash</td>
                   <td>
-                    <code>keccak256</code> {t('of the canonical JSON', '作用于以下规范 JSON：')} <code>{`{v:1, subject, level, checkedAtBlock, findings:[{code, severity, data}]}`}</code> {t('(keys sorted)', '（键已排序）')}.{' '}
+                    <code>keccak256</code> {t('of the canonical JSON', '作用于以下规范 JSON：')} <code>{`{v:2, subject, level, checkedAtBlock, findings:[{code, severity, title, detail, data}]}`}</code> {t('(keys sorted)', '（键已排序）')}.{' '}
                     {t(
-                      'The proof covers each finding’s code, severity and data. Its title and detail sentences are not hashed: the site writes them in English and Chinese from those fields.',
-                      '证明覆盖每条发现的代码、级别与数据。标题与说明文字不在哈希内，由网站根据这些字段生成中英文。',
+                      'The proof covers each finding’s code, severity, English title, English detail and data, so an edited title or detail fails verification. Proofs saved from earlier snapshots carry scheme zhen-merkle-v1 (no title or detail) and still verify with it.',
+                      '证明覆盖每条发现的代码、级别、英文标题、英文说明与数据，因此改动标题或说明会导致验证失败。早期快照保存的证明使用 zhen-merkle-v1（不含标题与说明），仍可用该方案验证。',
                     )}
                   </td>
                 </tr>

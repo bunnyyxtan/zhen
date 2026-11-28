@@ -22,7 +22,7 @@ const CASES: readonly { query: string; kind: string }[] = [
   { query: '4895.2.323', kind: 'Circuit' },
   { query: '1946.2.323', kind: 'Circuit' },
   { query: '1961.2.323', kind: 'Circuit' },
-  { query: '58.2.80', kind: 'Circuit' },
+  { query: '2.2.243', kind: 'Circuit' },
   { query: '4.2.123', kind: 'Circuit' },
   { query: '422.2.323', kind: 'Circuit' },
   { query: '80.2.323', kind: 'Circuit' },
@@ -81,10 +81,11 @@ export function panels(): Panels {
     others: { address: string; deployer: string; circuits: number }[]
   }
 
-  const twinA = processorByIdx(80)
+  // Two circuits on one processor with the same logic and different wiring, minted by two different wallets.
+  const twinA = processorByIdx(243)
   const twinRows = [
-    { processor: twinA.address, id: 58, name: `${twinA.name} #58` },
-    { processor: '0xf044d395c91e77459e6b2155015e14f0dd9b349f', id: 53, name: '' },
+    { processor: twinA.address, id: 1, name: `${twinA.name} #1` },
+    { processor: twinA.address, id: 2, name: `${twinA.name} #2` },
   ].map((t) => {
     const r = db
       .prepare('SELECT c.netlist_id AS n, nl.fp_hash AS fp, p.name AS pname FROM circuits c JOIN netlists nl ON nl.netlist_id = c.netlist_id JOIN processors p ON p.address = c.processor WHERE c.processor = ? AND c.id = ?')

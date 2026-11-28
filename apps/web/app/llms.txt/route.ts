@@ -23,7 +23,7 @@ export async function GET(): Promise<Response> {
 
 - Each index snapshot has a Merkle root over the public verdict of every circuit and processor. Roots are posted to \`ZhenAnchor\` (\`${anchor.address}\`, eip155:${anchor.chainId}) with \`anchor(root, snapshotBlock)\`. Every posted root stays readable with \`rootAt(snapshotBlock)\`.
 - \`GET ${origin}/api/v1/check\` adds \`proof\` (\`subjectId\`, \`verdictHash\`, \`leaf\`, sibling hashes, \`root\`, \`snapshotBlock\`) and \`anchor\` (\`anchored\`, \`snapshotBlock\`, \`latestAnchoredBlock\`) when the verdict is in the snapshot's tree.
-- Leaf: \`keccak256(0x00 || subjectId || verdictHash)\`. Node: \`keccak256(0x01 || min(a,b) || max(a,b))\`. \`proof.verdictHash\` hashes the public verdict, so you can recompute it from the response.
+- Leaf: \`keccak256(0x00 || subjectId || verdictHash)\`. Node: \`keccak256(0x01 || min(a,b) || max(a,b))\`. \`proof.verdictHash\` hashes the public verdict (scheme \`zhen-merkle-v2\`: each finding's code, severity, title, detail and data), so you can recompute it from the response.
 - \`anchor.anchored\` is false for a snapshot whose root has not been posted yet; compare \`latestAnchoredBlock\`. A proof saved from an anchored snapshot keeps verifying against \`rootAt(snapshotBlock)\`.
 - Format and a copy-paste check: ${origin}/docs/api#s5
 `
@@ -63,7 +63,7 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 - \`ORIGIN\` (\`info\`, \`level: clear\`): First public tape-out of this netlist on X Layer.
 - \`REFERENCE_DESIGN\` (\`info\`, \`level: clear\`): Passing PoD design running at the task's published reference cost (\`C = Cref\`).
 - \`COMMON_TEMPLATE\` (\`info\`, \`level: clear\`): Starter or reference circuit shared across >= 10 wallets and >= 2 processors (or outside PoD).
-- \`OWN_REMINT\` (\`info\`, \`level: clear\`): The wallet holding the first public tape-out re-minted its own design; not a copy.
+- \`OWN_REMINT\` (\`info\`, \`level: clear\`): The wallet that minted the first public tape-out minted its own design again; not a copy. Decided by the minter, which never changes.
 - \`TRIVIAL_DESIGN\` (\`info\`, \`level: clear\`): 4 gates or fewer; too simple for a match to show copying.
 - \`ALREADY_TAPED_OUT\` (\`caution\`): Bare netlist bytes you are about to tape out already exist in the X Layer index.
 - \`DUPLICATE\` (\`caution\`): A different wallet taped out the same bytes first. Matches an earlier origin circuit (\`data.originProcessor\`, \`data.originId\`, \`data.top2WalletSharePct\`).

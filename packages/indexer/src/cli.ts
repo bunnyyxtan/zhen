@@ -9,7 +9,7 @@ import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { firstTaper, processorCreator } from './attribution.js'
 import { getMeta, openDb } from './db.js'
-import { applyHolders, scanBadges, scanLogs } from './logscan.js'
+import { applyHolders, scanBadges, scanLogs, scanMints } from './logscan.js'
 import { buildMerkle } from './merkle.js'
 import { JsonRpc } from './rpc.js'
 import { sync } from './sync.js'
@@ -58,6 +58,11 @@ async function main(): Promise<void> {
     const report = await scanLogs(db, workers, { to: await head(), log })
     const holdersUpdated = applyHolders(db)
     process.stdout.write(`${JSON.stringify({ ...report, holdersUpdated }, null, 2)}\n`)
+  } else if (command === 'mints') {
+    // Mints before `logs_from` (where the transfer history starts), so every circuit's minter is known.
+    const upTo = Number(getMeta(db, 'logs_from') ?? (await head())) - 1
+    const report = await scanMints(db, rpc, { to: upTo, log })
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
   } else if (command === 'creators') {
     const urls = await activeUrls(values.rpc)
     const workers = Array.from({ length: 4 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 150, maxRetries: 15 }))

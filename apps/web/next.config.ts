@@ -23,6 +23,7 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     '/**': [
       './data/zhen.db',
+      './data/anchors.json',
       '../../node_modules/@zhen/indexer/**',
       '../../node_modules/@zhen/core/**',
       '../../packages/indexer/package.json',

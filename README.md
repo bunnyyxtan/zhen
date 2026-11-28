@@ -19,7 +19,7 @@ Live app: **[usezhen.xyz](https://usezhen.xyz)** · Discovery: **[OpenAPI 3.1](h
 
 ## Why
 
-Out of **12,330** taped-out circuits across **456** processors on X Layer (as of block **77,085,695**), **2,299** are distinct designs. Some repeats are PoD reference baselines or starter templates; others are duplicates of earlier Proof-of-Design (PoD) submissions or circuits with tie-loss risk:
+Out of **12,332** taped-out circuits across **458** processors on X Layer (as of block **77,096,560**), **2,299** are distinct designs. Some repeats are PoD reference baselines or starter templates; others are duplicates of earlier Proof-of-Design (PoD) submissions or circuits with tie-loss risk:
 
 - **Every design has an origin:** Listings do not show which circuit taped out a netlist first, or whether a circuit is a common starter template vs. a duplicate of an earlier design.
 - **Tie-loss risk costs miners money:** FabX PoD pays only the lowest-cost valid design per task, breaking ties by earliest `start` block. Buying or mining an equal-cost later design can never win.
@@ -34,7 +34,7 @@ Zhen reads all of it from public X Layer and FabX state and returns a determinis
 | **Origin** | `ORIGIN` | `info` (`clear`) | Birth certificate for the first public tape-out of this netlist on X Layer. |
 | **Reference design** | `REFERENCE_DESIGN` | `info` (`clear`) | Neutral baseline for PoD designs running at the task's exact reference cost (`C = Cref`). |
 | **Common template** | `COMMON_TEMPLATE` | `info` (`clear`) | Neutral classification for starter/reference designs (`>= 10` wallets across `>= 2` processors or outside PoD). |
-| **Own re-mint** | `OWN_REMINT` | `info` (`clear`) | The wallet holding the first public tape-out minted the design again; not a copy. |
+| **Own re-mint** | `OWN_REMINT` | `info` (`clear`) | The wallet that minted the first public tape-out minted the design again; not a copy. Decided by the minting wallet, which never changes. |
 | **Tiny design** | `TRIVIAL_DESIGN` | `info` (`clear`) | 4 gates or fewer: too simple for a match to show copying. |
 | **Duplicate** | `DUPLICATE` | `caution` | A different wallet taped out the same bytes first. Factual pointer to the earlier origin circuit (`#X`), with neutral wallet concentration. |
 | **Tie-loss / Mining risk** | `POD_TIE_LOST`, `POD_NOT_BEST`, `POD_FAILS_VECTORS` | `caution` | Warns when an earlier block holds the same cost, a cheaper design leads, or task vectors fail. |

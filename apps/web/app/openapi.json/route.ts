@@ -243,10 +243,10 @@ export async function GET(): Promise<NextResponse> {
                   proof: {
                     type: 'object',
                     description:
-                      'Merkle inclusion proof (scheme zhen-merkle-v1). Recompute verdictHash from the verdict above (code, severity and data of each finding, plus subject, level and checkedAtBlock), then leaf = keccak256(0x00 || subjectId || verdictHash), and fold the sibling hashes with node = keccak256(0x01 || min(a,b) || max(a,b)). The result must equal root.',
+                      'Merkle inclusion proof (scheme zhen-merkle-v2; v1 proofs from earlier snapshots omit title and detail). Recompute verdictHash from the verdict above (code, severity, title, detail and data of each finding, plus subject, level and checkedAtBlock), then leaf = keccak256(0x00 || subjectId || verdictHash), and fold the sibling hashes with node = keccak256(0x01 || min(a,b) || max(a,b)). The result must equal root.',
                     required: ['scheme', 'snapshotBlock', 'root', 'subjectId', 'verdictHash', 'leaf', 'proof'],
                     properties: {
-                      scheme: { type: 'string', const: 'zhen-merkle-v1' },
+                      scheme: { type: 'string', enum: ['zhen-merkle-v2', 'zhen-merkle-v1'] },
                       snapshotBlock: { type: 'integer' },
                       root: { type: 'string' },
                       subjectId: { type: 'string' },

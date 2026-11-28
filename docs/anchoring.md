@@ -10,12 +10,12 @@ Every snapshot of the index carries a Merkle tree over the **public verdict** of
 (12,280 circuits and 455 processors at snapshot block 76,928,093: 12,735 leaves). The root is written to `ZhenAnchor` on
 X Layer. Anyone can then prove a verdict was in that snapshot without trusting Zhen's server.
 
-## Format (`zhen-merkle-v1`)
+## Format (`zhen-merkle-v2`)
 
 | Part | Definition |
 |---|---|
 | subject id | circuit: `keccak256(abi.encode(uint8 1, address processor, uint256 id))` (same as `ZhenRegistry.circuitSubject`); processor: the address left-padded to 32 bytes |
-| verdict hash | `keccak256` of the canonical JSON `{v:1, subject, level, checkedAtBlock, findings:[{code,severity,data}]}` of the **public** verdict (keys sorted, `undefined` dropped) |
+| verdict hash | `keccak256` of the canonical JSON `{v:2, subject, level, checkedAtBlock, findings:[{code,severity,title,detail,data}]}` of the **public** verdict (keys sorted, `undefined` dropped) |
 | leaf | `keccak256(0x00 ‖ subjectId ‖ verdictHash)` |
 | node | `keccak256(0x01 ‖ min(a,b) ‖ max(a,b))`, so a proof is only the sibling hashes |
 | order | leaves sorted by subject id; an odd node at the end of a level moves up unchanged |
@@ -24,8 +24,9 @@ The verdict hash covers the public verdict, not the engine verdict a badge signs
 API answer can recompute every leaf. Findings the public does not see (`HIDDEN_CODES`) never enter a leaf, a proof or
 the snapshot tables, which store 32-byte hashes only. `packages/indexer/test/merkle.test.ts` pins this.
 
-A proof covers each finding's `code`, `severity` and `data`. Its title and detail sentences are not hashed: the site
-writes them in English and Chinese from those fields.
+A proof covers each finding's `code`, `severity`, English `title`, English `detail` and `data`, so an edited title or
+detail fails verification. Roots anchored before this (`zhen-merkle-v1`) did not cover title and detail; proofs saved
+from those snapshots carry `scheme: "zhen-merkle-v1"` and still verify with that definition.
 
 ## Contract
 
