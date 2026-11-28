@@ -1,6 +1,7 @@
 import 'server-only'
 import { podDesigns, taskRow } from '@zhen/indexer'
 import { cachedQuery, indexDb } from './index-db'
+import { POD_TITLES_EN } from './pod-titles'
 
 /** A FabX PoD task as listed in the app. Tasks whose vectors cannot rank designs are left out entirely. */
 export interface PodTaskRow {
@@ -64,6 +65,11 @@ export function podTaskEnSummary(task: Pick<PodTaskRow, 'kind' | 'refGates' | 'n
     parts.push(`${task.cycles} cycles`)
   }
   return parts.join(' · ')
+}
+
+/** The task's English title (translated from FabX's Chinese name), or the gate and pin summary when there is none. */
+export function podTaskEnTitle(task: Pick<PodTaskRow, 'code' | 'kind' | 'refGates' | 'nIn' | 'nOut' | 'cycles'>): string {
+  return POD_TITLES_EN[task.code] ?? podTaskEnSummary(task, false)
 }
 
 export const podTasks = cachedQuery((): PodTaskRow[] => {

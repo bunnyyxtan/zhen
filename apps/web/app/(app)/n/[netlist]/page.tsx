@@ -93,6 +93,7 @@ export default async function NetlistPage({ params, searchParams }: { params: Pa
       {n && n.circuits > 0 ? (
         <RecordList
           id="holders-h"
+          wide
           title={t('Circuits with this netlist', '带有这个网表的电路')}
           note={t('Every circuit in the index that carries these exact bytes. Open one for its own verdict.', '索引中带有这些确切字节的每个电路。打开一个查看它的检查结果。')}
           lang={lang}
@@ -108,6 +109,7 @@ export default async function NetlistPage({ params, searchParams }: { params: Pa
       {twins.length > 0 ? (
         <RecordList
           id="twins-h"
+          wide
           title={t('Circuits with the same behaviour', '行为相同的电路')}
           note={t('Different netlist bytes, matched by Zhen’s behaviour fingerprint. Open one to compare.', '网表字节不同，但行为指纹一致。打开一个对比查看。')}
           lang={lang}

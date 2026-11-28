@@ -24,6 +24,9 @@ The verdict hash covers the public verdict, not the engine verdict a badge signs
 API answer can recompute every leaf. Findings the public does not see (`HIDDEN_CODES`) never enter a leaf, a proof or
 the snapshot tables, which store 32-byte hashes only. `packages/indexer/test/merkle.test.ts` pins this.
 
+A proof covers each finding's `code`, `severity` and `data`. Its title and detail sentences are not hashed: the site
+writes them in English and Chinese from those fields.
+
 ## Contract
 
 `contracts/contracts/ZhenAnchor.sol`: `anchor(bytes32 root, uint64 snapshotBlock)`, callable only by the `anchorer`

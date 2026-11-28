@@ -552,6 +552,12 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .vx-list__tag[data-on] { color: var(--ink); }
 .vx-list a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) { .vx-list a:hover { background: rgb(0 0 0 / .045); } }
+/* a label with a processor name in it (the same-behaviour lists) gets the room it needs and wraps instead of cutting */
+.vx-list.vx-list--wide a { grid-template-columns: minmax(0, 1fr) 140px auto; padding-block: var(--s-2); }
+.vx-list--wide .vx-list__label { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 679px) {
+  .vx-list.vx-list--wide a { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
 
 @media (max-width: 1099px) {
   .vx-sheet { grid-template-columns: minmax(0, 1fr); }
@@ -688,8 +694,8 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   background: #ffffff;
 }
 .vfy-card--banner { margin-top: 8px; max-width: 58ch; }
-.vfy-card--inline { display: none; }
-@media (max-width: 1099px) { .vfy-card--inline { display: grid; } }
+.vfy-note { margin: 8px 0 0; max-width: 58ch; font: 400 13px/1.5 var(--font-text); color: var(--muted); }
+.vfy-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .vfy-card[data-state="ok"] { border-color: rgb(22 101 52 / .24); border-left-color: #166534; background: #f8fbf9; }
 .vfy-card[data-state="bad"] { border-color: rgb(179 29 0 / .28); border-left-color: var(--h6); background: #fff6f4; }
 .vfy-card__icon { width: 18px; height: 18px; margin-top: 1px; flex: none; }
@@ -760,3 +766,10 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   .vx__actions { justify-content: flex-start; gap: var(--s-2); }
   .vx__actions .btn { padding: 0 var(--s-3); font-size: 13.5px; }
 }
+
+/* Watch: a browser-only list. Once on, a quiet pill that says where it lives, with a × to remove it (never the orange action) */
+.watch-on { display: inline-flex; align-items: center; gap: 2px; height: var(--btn-h); padding: 0 4px 0 var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-btn); background: var(--bg); color: var(--ink); font: 500 var(--t-body)/1 var(--font-text); white-space: nowrap; cursor: default; }
+.watch-on__label::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--ink); vertical-align: middle; }
+.watch-on__x { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.watch-on__x:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .watch-on__x:hover { background: rgb(0 0 0 / .06); color: var(--ink); } }

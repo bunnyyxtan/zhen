@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { buildMerkle, getMeta, JsonRpc, openDb, POD_PROCESSOR, sync, TapeOutReader } from '../src/index.js'
+import { shareTenths } from '../../../apps/web/lib/shares.js'
 import { MockChain } from './mock-chain.js'
 
 const PROVENANCE_KEYS = [
@@ -14,6 +15,18 @@ const PROVENANCE_KEYS = [
 ] as const
 
 const SNAPSHOT_PATH = fileURLToPath(new URL('../../../apps/web/data/zhen.db', import.meta.url))
+
+describe('shareTenths', () => {
+  it('always sums to 100.0% and hands the leftover tenths to the largest remainders', () => {
+    expect(shareTenths([1, 1, 1])).toEqual([334, 333, 333])
+    expect(shareTenths([2, 1])).toEqual([667, 333])
+    expect(shareTenths([5, 0])).toEqual([1000, 0])
+    expect(shareTenths([0, 0])).toEqual([0, 0])
+    for (const counts of [[7, 13, 29, 1, 0, 3], [12323, 1, 1, 1, 1, 1], [3, 3, 3, 3, 3, 3]]) {
+      expect(shareTenths(counts).reduce((a: number, x: number) => a + x, 0)).toBe(1000)
+    }
+  })
+})
 
 describe('provenance categories (merkle_provenance)', () => {
   it('sums the six provenance categories to the indexed circuit count in the committed snapshot', () => {
@@ -32,6 +45,9 @@ describe('provenance categories (merkle_provenance)', () => {
       expect(Object.keys(counts).sort()).toEqual([...PROVENANCE_KEYS].sort())
       const sum = PROVENANCE_KEYS.reduce((acc, k) => acc + (counts[k] ?? 0), 0)
       expect(sum).toBe(totalCircuits)
+      // The landing page shows each share to one decimal; largest-remainder rounding keeps the six at 100.0%.
+      const tenths = shareTenths(PROVENANCE_KEYS.map((k) => counts[k] ?? 0))
+      expect(tenths.reduce((acc: number, x: number) => acc + x, 0)).toBe(1000)
     } finally {
       db.close()
     }

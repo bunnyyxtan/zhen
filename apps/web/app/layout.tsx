@@ -46,7 +46,8 @@ const CSS = [
 ]
 
 const BOOT =
-  "document.documentElement.classList.add('m-enter');setTimeout(function(){document.documentElement.classList.add('m-enter-done')},700);" +
+  // The hero entrance (motion.css) runs only from 640px up; on a phone the hero shows as written from the first paint.
+  "if(matchMedia('(min-width: 640px)').matches){document.documentElement.classList.add('m-enter');setTimeout(function(){document.documentElement.classList.add('m-enter-done')},700)}" +
   "document.documentElement.classList.add('mo-js');setTimeout(function(){document.documentElement.classList.add('mo-safe')},2500);"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

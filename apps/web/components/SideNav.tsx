@@ -83,7 +83,7 @@ const TABS: readonly TabItem[] = [
   { href: '/app', label: ['Overview', '概览'], match: ['/app'], icon: 'overview' },
   { href: '/processors', label: ['Processors', '处理器'], match: ['/processors'], icon: 'processors' },
   { href: '/check', label: ['Check', '检查'], match: ['/check', '/c/', '/n/', '/a/'], icon: 'check' },
-  { href: '/pod', label: ['PoD', 'PoD'], match: ['/pod'], icon: 'pod' },
+  { href: '/pod', label: ['PoD', 'PoD 任务'], match: ['/pod'], icon: 'pod' },
   { href: '/badges', label: ['Badges', '徽章'], match: ['/badges'], icon: 'badges' },
 ]
 

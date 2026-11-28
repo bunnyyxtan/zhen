@@ -8,6 +8,7 @@ import { i18n } from '@/lib/i18n'
 import { getLaunchSwitch } from '@/lib/launch-switch'
 import { PRICING } from '@/lib/pricing'
 import { pageMeta } from '@/lib/share'
+import { shareTenths, tenthsText } from '@/lib/shares'
 import { cases, panels } from '@/lib/showcase'
 import { fmt, indexStats } from '@/lib/stats'
 
@@ -262,7 +263,7 @@ export default async function Home() {
                 { key: 'trivial', count: s.provenance.trivialDesign, label: t('tiny designs (<=4 gates)', '极简设计（<=4 门）') },
                 { key: 'dup', count: s.provenance.duplicate, label: t('later duplicates', '后续重复设计') },
               ] as const
-              const total = Math.max(1, cats.reduce((acc, c) => acc + c.count, 0))
+              const tenths = shareTenths(cats.map((c) => c.count))
               return (
                 <div
                   className="share"
@@ -273,25 +274,25 @@ export default async function Home() {
                   )}
                 >
                   <div className="share__bar" aria-hidden="true">
-                    {cats.map((c) =>
+                    {cats.map((c, i) =>
                       c.count > 0 ? (
                         <i
                           key={c.key}
                           className="share__seg"
                           data-cat={c.key}
                           style={{ flex: `${c.count} 0 0%` }}
-                          title={`${fmt(c.count)} ${c.label} (${((c.count / total) * 100).toFixed(1)}%)`}
+                          title={`${fmt(c.count)} ${c.label} (${tenthsText(tenths[i])}%)`}
                         />
                       ) : null,
                     )}
                   </div>
                   <div className="share__legend" aria-hidden="true">
-                    {cats.map((c) => (
+                    {cats.map((c, i) => (
                       <span key={c.key} className="share__item">
                         <i className="share__dot" data-cat={c.key} />
                         <span>
                           <b>{fmt(c.count)}</b> {c.label}{' '}
-                          <span className="share__pct">({((c.count / total) * 100).toFixed(1)}%)</span>
+                          <span className="share__pct">({tenthsText(tenths[i])}%)</span>
                         </span>
                       </span>
                     ))}

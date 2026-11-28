@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { verifyVerdict } from '@zhen/core'
 import type { AnchorVerdict, InclusionProof } from '@zhen/core'
@@ -38,6 +38,8 @@ interface Props {
 export type VerifyResultState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'running' }
+  /** The automatic check on page load could not reach X Layer; the button is still there to try by hand. */
+  | { readonly kind: 'unreached' }
   | { readonly kind: 'ok'; readonly snapshotBlock: number; readonly txHash: string | null; readonly explorer: string }
   | { readonly kind: 'bad'; readonly why: 'proof' | 'mismatch' | 'none' | 'rpc'; readonly snapshotBlock: number; readonly explorer: string }
 
@@ -192,8 +194,24 @@ function ResultBlock({ state, lang, className }: { state: VerifyResultState; lan
 
 /** Prominent verification banner rendered right below the verdict headline inside Reading. */
 export function VerifyBanner({ lang }: { lang: Lang }) {
+  const t = pick(lang)
   const scope = useContext(VerifyContext)
   if (!scope) return null
+  if (scope.state.kind === 'running') {
+    return (
+      <p className="vfy-note" role="status">
+        {t('Checking this verdict against the X Layer anchor…', '正在对照 X Layer 锚定根检查这个结果…')}
+      </p>
+    )
+  }
+  if (scope.state.kind === 'unreached') {
+    return (
+      <p className="vfy-note" role="status">
+        {t('Could not reach X Layer to check the anchor just now.', '暂时无法连接 X Layer 检查锚定根。')}{' '}
+        <a href="#vfy-h">{t('Verify it yourself', '自己验证')}</a>
+      </p>
+    )
+  }
   return <ResultBlock state={scope.state} lang={lang} className="vfy-card--banner" />
 }
 
@@ -209,7 +227,17 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
     scope?.setState(next)
   }
 
-  async function run(): Promise<void> {
+  // The page checks itself once on load, in this browser, so the result shows under the headline without a click.
+  // Only a failed proof or a different root on chain shows red then; a flaky RPC gets a quiet line instead.
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current || !anchor.anchored) return
+    started.current = true
+    void run(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function run(auto = false): Promise<void> {
     update({ kind: 'running' })
     // 1. The verdict shown on this page must fold up to the root in the proof.
     if (!verifyVerdict(verdict, proof).ok) {
@@ -220,10 +248,10 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
     try {
       const [onChain, chainTx] = await Promise.all([
         rootOnChain(rpcUrl, anchor.address, proof.snapshotBlock),
-        anchorTxOnChain(rpcUrl, anchor.address, proof.root, proof.snapshotBlock),
+        auto && anchor.txHash ? Promise.resolve(null) : anchorTxOnChain(rpcUrl, anchor.address, proof.root, proof.snapshotBlock),
       ])
       if (!onChain) {
-        update({ kind: 'bad', why: 'none', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer })
+        update(auto ? { kind: 'unreached' } : { kind: 'bad', why: 'none', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer })
         return
       }
       if (onChain !== proof.root.toLowerCase()) {
@@ -237,7 +265,7 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
         explorer: anchor.explorer,
       })
     } catch {
-      update({ kind: 'bad', why: 'rpc', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer })
+      update(auto ? { kind: 'unreached' } : { kind: 'bad', why: 'rpc', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer })
     }
   }
 
@@ -287,7 +315,7 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
         ) : null}
       </dl>
       <div className="bdg__act">
-        <button type="button" className="btn btn--secondary" onClick={run} disabled={result.kind === 'running'}>
+        <button type="button" className="btn btn--secondary" onClick={() => void run()} disabled={result.kind === 'running'}>
           {result.kind === 'running'
             ? t('Checking…', '检查中…')
             : result.kind === 'ok'
@@ -297,7 +325,8 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
                 : t('Verify in your browser', '在浏览器中验证')}
         </button>
       </div>
-      <ResultBlock state={result} lang={lang} className={scope ? 'vfy-card--inline' : undefined} />
+      {/* Inside a verdict page the result shows once, under the headline (VerifyBanner). */}
+      {scope ? null : <ResultBlock state={result} lang={lang} />}
     </section>
   )
 }

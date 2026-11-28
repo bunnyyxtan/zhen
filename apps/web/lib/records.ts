@@ -2,7 +2,7 @@ import 'server-only'
 import { decodeNetlist, designCost, linkCircuit } from '@zhen/core'
 import { check } from '@zhen/indexer'
 import type { Verdict } from '@zhen/indexer'
-import { indexDb } from './index-db'
+import { cachedQuery, indexDb } from './index-db'
 import { HIDDEN_CODES, isVerdictBadgeable, publicVerdict } from './public-verdict'
 
 export interface NetlistMetrics {
@@ -154,6 +154,27 @@ export interface EnrichedCircuitRow extends CircuitRow {
   readonly level: Verdict['level']
   readonly canBadge: boolean
 }
+
+/**
+ * A few indexed circuits whose verdict lets their holder record a badge, for the badges page (last-inserted first).
+ * ponytail: scans 300 circuits once per server instance; widen the scan if fewer than `limit` qualify.
+ */
+export const badgeableExamples = cachedQuery((limit: number): CircuitRow[] => {
+  const db = indexDb()
+  const candidates = db
+    .prepare(`${ROW} WHERE c.missing IS NULL AND c.netlist_id IS NOT NULL ORDER BY c.rowid DESC LIMIT 300`)
+    .all() as unknown as CircuitRow[]
+  const out: CircuitRow[] = []
+  for (const r of candidates) {
+    if (out.length >= limit) break
+    try {
+      if (isVerdictBadgeable(check(db, { kind: 'circuit', processor: r.processor, id: r.id }))) out.push(r)
+    } catch {
+      // A circuit the engine cannot check is simply not listed.
+    }
+  }
+  return out
+})
 
 /** Held circuits enriched with their public verdict level and badge eligibility. */
 export function heldCircuitsEnriched(address: string, page: number): EnrichedCircuitRow[] {

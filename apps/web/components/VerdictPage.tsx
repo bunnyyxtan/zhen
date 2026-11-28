@@ -154,7 +154,7 @@ export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, ap
             </Link>
           </div>
         </header>
-        <VerifyScope>
+        <VerifyScope key={typeof verdict === 'string' ? verdict : verdict.verdictHash}>
           <div className="vx-sheet">
             <Reading verdict={verdict} lang={lang} />
             <aside className="vx-sheet__side" aria-label={t('Details', '详情')}>
@@ -193,14 +193,15 @@ export interface ListRow {
 }
 
 /** A list of related records (circuits of a processor, holders of a netlist), each linking to its own page. */
-export function RecordList({ id, title, note, rows, pager, lang }: { id: string; title: string; note: string; rows: readonly ListRow[]; pager?: ReactNode; lang: Lang }) {
+/** `wide` gives long labels (a processor name with a circuit number) the room to show in full. */
+export function RecordList({ id, title, note, rows, pager, lang, wide }: { id: string; title: string; note: string; rows: readonly ListRow[]; pager?: ReactNode; lang: Lang; wide?: boolean }) {
   return (
     <section className="vx-more" aria-labelledby={id}>
       <div className="vx-more__head">
         <h2 id={id}>{title}</h2>
         <p>{note}</p>
       </div>
-      <ul className="vx-list">
+      <ul className={wide ? 'vx-list vx-list--wide' : 'vx-list'}>
         {rows.map((r) => (
           <li key={r.key}>
             <a href={localize(lang, r.href)}>

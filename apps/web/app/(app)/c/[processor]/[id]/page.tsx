@@ -184,6 +184,7 @@ export default async function CircuitPage({ params }: { params: Params }) {
       {twins.length > 0 ? (
         <RecordList
           id="twins-h"
+          wide
           title={t('Circuits with the same behaviour', '行为相同的电路')}
           note={t('Different netlist bytes, matched by Zhen’s behaviour fingerprint. Open one to compare.', '网表字节不同，但行为指纹一致。打开一个对比查看。')}
           lang={lang}

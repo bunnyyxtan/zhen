@@ -117,8 +117,8 @@ export default async function PrivacyPage() {
           <li>
             <strong>{t('Wallet & RPC connections:', '钱包与链上 RPC 连接：')}</strong>{' '}
             {t(
-              'When you click Record a badge or Verify in your browser, your browser connects directly to your chosen wallet and X Layer public RPCs.',
-              '当你点击记录徽章或在浏览器中验证时，浏览器会直接与你选择的钱包及 X Layer 公共 RPC 通信。',
+              'When a verdict page opens, your browser reads its anchored root from an X Layer public RPC to check it. When you click Record a badge, your browser connects directly to your chosen wallet and X Layer public RPCs.',
+              '打开检查结果页时，浏览器会从 X Layer 公共 RPC 读取锚定根来核对结果。当你点击记录徽章时，浏览器会直接与你选择的钱包及 X Layer 公共 RPC 通信。',
             )}
           </li>
         </ul>

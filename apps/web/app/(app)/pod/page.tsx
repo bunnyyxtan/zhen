@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { CostStrip } from '@/components/Viz'
 import { i18n } from '@/lib/i18n'
-import { podCostSpreads, podTaskEnSummary, podTasks } from '@/lib/pod'
+import { podCostSpreads, podTaskEnTitle, podTasks } from '@/lib/pod'
 import { pageMeta } from '@/lib/share'
 import { fmt } from '@/lib/stats'
 
@@ -67,7 +67,7 @@ export default async function PodTasksPage() {
                   <span className="tbl__sub">
                     {lang === 'zh'
                       ? `${task.kind === 'comb' ? '组合逻辑' : task.kind === 'seq' ? '时序逻辑' : task.kind}${task.title ? ` · ${task.title}` : ''}`
-                      : podTaskEnSummary(task)}
+                      : `${task.kind === 'comb' ? 'Combinational' : task.kind === 'seq' ? 'Sequential' : task.kind} · ${podTaskEnTitle(task)}`}
                   </span>
                 </td>
                 <td className="num" data-label={t('In / out', '输入 / 输出')}>

@@ -21,6 +21,12 @@ export function proxy(request: NextRequest): NextResponse {
   const headers = new Headers(request.headers)
   headers.set('x-zhen-lang', zh ? 'zh' : 'en')
   headers.set('x-zhen-path', `${path}${search}`)
+  const isPageLoad = !request.headers.has('rsc') && !request.headers.has('next-router-state-tree')
+  if (path === '/check' && request.nextUrl.searchParams.get('q') && isPageLoad && !request.nextUrl.searchParams.has('shown')) {
+    // A shared check link opened as a page: resolve it in a route handler that answers with a real 307
+    // (see app/api/check-go). In-app navigations keep the page's own redirect.
+    return NextResponse.rewrite(new URL(`/api/check-go${search}`, request.url), { request: { headers } })
+  }
   if (!zh && path === pathname) return NextResponse.next({ request: { headers } })
   const url = new URL(`${path}${search}`, request.url)
   return NextResponse.rewrite(url, { request: { headers } })

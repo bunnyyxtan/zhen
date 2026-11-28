@@ -65,9 +65,24 @@ export function WatchButton({ lang, target, label, addedAtBlock, baselineReuses,
     }
   }
 
+  // Watching is a browser-only list; Telegram only gets involved through Get alerts, so nothing here looks like it.
+  if (!watched) {
+    return (
+      <button type="button" className="btn btn--secondary" onClick={toggle}>
+        {t('Watch in this browser', '在此浏览器关注')}
+      </button>
+    )
+  }
+  const tip = t('Saved in this browser only. Use Get alerts to be notified on Telegram.', '仅保存在此浏览器中。如需 Telegram 通知，请使用“接收提醒”。')
   return (
-    <button type="button" className={watched ? 'btn btn--primary' : 'btn btn--secondary'} onClick={toggle} aria-pressed={watched}>
-      {watched ? t('Watching', '已关注') : t('+ Watch', '+ 关注')}
-    </button>
+    <span className="watch-on" title={tip}>
+      <span className="watch-on__label">{t('Watching here', '已在此浏览器关注')}</span>
+      <button type="button" className="watch-on__x" onClick={toggle} aria-label={t('Stop watching in this browser', '在此浏览器取消关注')} title={t('Stop watching', '取消关注')}>
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
+        </svg>
+      </button>
+      <span className="sr-only">{tip}</span>
+    </span>
   )
 }

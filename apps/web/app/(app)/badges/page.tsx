@@ -5,6 +5,8 @@ import { WalletAuditButton } from '@/components/WalletAuditButton'
 import { countOnChainBadges, listBadges } from '@/lib/badges-list'
 import { i18n } from '@/lib/i18n'
 import { isTestWallet } from '@/lib/test-wallets'
+import { pathFor } from '@/lib/public-verdict'
+import { badgeableExamples } from '@/lib/records'
 import { readFee } from '@/lib/registry'
 import { REGISTRY_ADDRESS, XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
@@ -32,6 +34,7 @@ export default async function BadgesPage() {
   const { lang, t, l } = await i18n()
   const [rows, totalMinted, fee] = await Promise.all([listBadges(), countOnChainBadges(), readFee()])
   const activeCount = rows.filter((r) => r.active === true && !r.revoked).length
+  const eligible = badgeableExamples(6)
 
   return (
     <>
@@ -148,6 +151,30 @@ export default async function BadgesPage() {
           </table>
         )}
       </section>
+
+      {eligible.length > 0 ? (
+        <section className="vx-more" aria-labelledby="bdg-eligible-h">
+          <div className="vx-more__head">
+            <h2 id="bdg-eligible-h">{t('Circuits that qualify for a badge now', '现在可以记录徽章的电路')}</h2>
+            <p>
+              {t(
+                'A few circuits whose verdict allows a badge. Whoever holds one can record it from its page.',
+                '几个检查结果允许记录徽章的电路。持有者可以在电路页面记录徽章。',
+              )}
+            </p>
+          </div>
+          <ul className="vx-list vx-list--wide">
+            {eligible.map((r) => (
+              <li key={`${r.processor}-${r.id}`}>
+                <VerdictLink href={l(pathFor({ kind: 'circuit', processor: r.processor, id: r.id }))}>
+                  <span className="vx-list__label">{`${r.processorName || t('Unnamed processor', '未命名处理器')} #${r.id}`}</span>
+                  <span className="vx-list__sub">{`${r.id}.2.${r.idx}`}</span>
+                </VerdictLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="panel-app bdg-guide" aria-labelledby="bdg-how-h">
         <header className="panel-app__head">

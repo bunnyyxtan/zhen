@@ -224,7 +224,11 @@ const ok = await verifyTypedData({
                 <tr>
                   <td>verdictHash</td>
                   <td>
-                    <code>keccak256</code> {t('of the canonical JSON', '作用于以下规范 JSON：')} <code>{`{v:1, subject, level, checkedAtBlock, findings:[{code, severity, data}]}`}</code> {t('(keys sorted)', '（键已排序）')}
+                    <code>keccak256</code> {t('of the canonical JSON', '作用于以下规范 JSON：')} <code>{`{v:1, subject, level, checkedAtBlock, findings:[{code, severity, data}]}`}</code> {t('(keys sorted)', '（键已排序）')}.{' '}
+                    {t(
+                      'The proof covers each finding’s code, severity and data. Its title and detail sentences are not hashed: the site writes them in English and Chinese from those fields.',
+                      '证明覆盖每条发现的代码、级别与数据。标题与说明文字不在哈希内，由网站根据这些字段生成中英文。',
+                    )}
                   </td>
                 </tr>
                 <tr>
