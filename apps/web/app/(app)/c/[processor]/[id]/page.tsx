@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { cache } from 'react'
+import { cache, Suspense } from 'react'
 import { BadgePanel } from '@/components/BadgePanel'
 import { Addr, RecordList, VerdictPage } from '@/components/VerdictPage'
-import { findingText, levelText } from '@/components/VerdictView'
+import { SidePanelSkeleton } from '@/components/VerdictSkeleton'
+import { findingText, verdictHeadline } from '@/components/VerdictView'
 import { WatchButton } from '@/components/WatchButton'
 import { GetAlertsButton } from '@/components/GetAlertsButton'
 import { i18n } from '@/lib/i18n'
@@ -16,7 +17,8 @@ import { readBadge, readFee } from '@/lib/registry'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { circuitInfo, circuitPodTask, earlierCopyId, holdersAsOf, netlistMetrics, processorInfo, twinCircuits } from '@/lib/records'
 import { pageMeta } from '@/lib/share'
-import type { T } from '@/lib/lang'
+import type { Lang, T } from '@/lib/lang'
+import type { Verdict } from '@zhen/indexer'
 import { parseSubject } from '@/lib/subject'
 
 export const dynamic = 'force-dynamic'
@@ -42,7 +44,35 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!d) return {}
   const title = label(d.p?.name ?? d.liveProc?.name, d.subject.id, t)
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
-  return pageMeta(`${title}${t(': ', '：')}${levelText(d.verdict.level, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
+  return pageMeta(`${title}${t(': ', '：')}${verdictHeadline(d.verdict, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
+}
+
+async function CircuitBadgeSlot({
+  processor,
+  id,
+  lang,
+  canRecord,
+  currentLevel,
+}: {
+  processor: string
+  id: number
+  lang: Lang
+  canRecord: boolean
+  currentLevel: Verdict['level'] | undefined
+}) {
+  const [badge, fee] = await Promise.all([readBadge(circuitSubject(processor as Address, id)), readFee()])
+  return (
+    <BadgePanel
+      lang={lang}
+      badge={badge}
+      canRecord={canRecord}
+      request={{ processor, id }}
+      kind="circuit"
+      explorer={XLAYER_EXPLORER}
+      fee={fee}
+      currentLevel={currentLevel}
+    />
+  )
 }
 
 export default async function CircuitPage({ params }: { params: Params }) {
@@ -68,8 +98,6 @@ export default async function CircuitPage({ params }: { params: Params }) {
   const procHref = pathFor({ kind: 'processor', address: subject.processor })
   const asOf = liveCirc ? undefined : holdersAsOf()
   const canRecordLive = typeof d.verdict !== 'string' && isVerdictBadgeable(d.verdict)
-  // Both read X Layer; neither waits for the other.
-  const [badge, fee] = await Promise.all([p ? readBadge(circuitSubject(subject.processor as Address, subject.id)) : undefined, readFee()])
 
   return (
     <VerdictPage
@@ -93,16 +121,15 @@ export default async function CircuitPage({ params }: { params: Params }) {
       }
       badge={
         p ? (
-          <BadgePanel
-            lang={lang}
-            badge={badge}
-            canRecord={badgeConfig() !== null && (badgeable(subject) || canRecordLive)}
-            request={{ processor: subject.processor, id: subject.id }}
-            kind="circuit"
-            explorer={XLAYER_EXPLORER}
-          fee={fee}
-            currentLevel={typeof d.verdict === 'string' ? undefined : d.verdict.level}
-          />
+          <Suspense fallback={<SidePanelSkeleton />}>
+            <CircuitBadgeSlot
+              processor={subject.processor}
+              id={subject.id}
+              lang={lang}
+              canRecord={badgeConfig() !== null && (badgeable(subject) || canRecordLive)}
+              currentLevel={typeof d.verdict === 'string' ? undefined : d.verdict.level}
+            />
+          </Suspense>
         ) : null
       }
       facts={[

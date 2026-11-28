@@ -200,7 +200,11 @@ export async function GET(): Promise<NextResponse> {
                 'POD_INELIGIBLE_REF',
               ],
             },
-            severity: { type: 'string', enum: ['info', 'caution', 'danger'] },
+            severity: {
+              type: 'string',
+              enum: ['info', 'caution', 'danger'],
+              description: 'Finding severity. Note: SAME_FUNCTION is info (first design) / caution (later).',
+            },
             title: { type: 'string' },
             detail: { type: 'string' },
             data: { type: 'object', additionalProperties: true },

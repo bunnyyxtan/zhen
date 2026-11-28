@@ -51,7 +51,7 @@ Always pin `--anchor` to the address published in the README; without it the scr
 4. Set `ZHEN_ANCHOR_ADDRESS` (and `ZHEN_ANCHOR_FROM_BLOCK`, the deploy block) on the site. Both are public values.
 
 `npm run refresh` rebuilds the tree before every snapshot (`zhen-index merkle`, about 45 s). A new snapshot has a new
-root, so each daily refresh needs its own anchor; until it is anchored the panel says so and the button reports that no
+root, so each refresh (every 2 days) needs its own anchor; until it is anchored the panel says so and the button reports that no
 root is anchored for that snapshot yet.
 
 ## Automatic anchoring

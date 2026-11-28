@@ -12,6 +12,111 @@ const LEVEL: Record<Verdict['level'], readonly [string, string]> = {
 
 export const levelText = (level: Verdict['level'], lang: Lang): string => pick(lang)(...LEVEL[level])
 
+const shortAddr = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
+const fmtNum = (n: number): string => n.toLocaleString('en-US')
+
+/** Concise factual reason for an amber (caution) verdict so two caution readings never look identical. */
+function cautionReason(verdict: Verdict, lang: Lang): string | undefined {
+  const f = verdict.findings.find((x) => x.severity === 'caution')
+  if (!f) return undefined
+  const t = pick(lang)
+  const d = f.data
+
+  if (f.code === 'DUPLICATE') {
+    const originProc = typeof d.originProcessor === 'string' ? d.originProcessor : undefined
+    const originId = typeof d.originId === 'number' ? d.originId : undefined
+    const sameProc = verdict.subject.kind === 'circuit' && originProc?.toLowerCase() === verdict.subject.processor.toLowerCase()
+    if (originId != null && sameProc) {
+      return t(`same bytes as circuit #${fmtNum(originId)}, taped out earlier`, `与更早流片的电路 #${fmtNum(originId)} 字节相同`)
+    }
+    if (originId != null && originProc) {
+      return t(
+        `same bytes as ${shortAddr(originProc)} #${fmtNum(originId)}, taped out earlier`,
+        `与更早流片的 ${shortAddr(originProc)} #${fmtNum(originId)} 字节相同`,
+      )
+    }
+    return t('same bytes as an earlier circuit', '与更早流片的电路字节相同')
+  }
+
+  if (f.code === 'ALREADY_TAPED_OUT') {
+    const originProc = typeof d.originProcessor === 'string' ? d.originProcessor : undefined
+    const originId = typeof d.originId === 'number' ? d.originId : undefined
+    if (originProc && originId != null) {
+      return t(
+        `same bytes already taped out (${shortAddr(originProc)} #${fmtNum(originId)})`,
+        `相同字节已在链上流片（${shortAddr(originProc)} #${fmtNum(originId)}）`,
+      )
+    }
+    return t('same bytes already taped out on X Layer', '相同字节已在 X Layer 流片')
+  }
+
+  if (f.code === 'POD_NOT_BEST') {
+    const task = typeof d.task === 'string' ? d.task : undefined
+    const rank = typeof d.rank === 'number' ? d.rank : undefined
+    const designs = typeof d.designs === 'number' ? d.designs : undefined
+    if (task && rank != null && designs != null) {
+      return t(`ranks #${rank} of ${designs} on ${task} cost`, `${task} 成本排名第 ${rank} / ${designs}`)
+    }
+    return t('higher cost than the current PoD task leader', '成本高于当前 PoD 任务领先设计')
+  }
+
+  if (f.code === 'POD_TIE_LOST') {
+    const task = typeof d.task === 'string' ? d.task : undefined
+    return task
+      ? t(`equal cost on ${task}, started later`, `${task} 成本相同但开始较晚`)
+      : t('equal PoD cost, started at a later block', 'PoD 成本相同但开始区块较晚')
+  }
+
+  if (f.code === 'POD_FAILS_VECTORS') {
+    const task = typeof d.task === 'string' ? d.task : undefined
+    return task
+      ? t(`fails FabX test vectors for ${task}`, `未通过 ${task} 的 FabX 测试向量`)
+      : t('fails FabX task test vectors', '未通过 FabX 任务测试向量')
+  }
+
+  if (f.code === 'POD_INELIGIBLE_REF') {
+    return t('uses REF, not eligible for PoD mining', '包含 REF，不符合 PoD 挖矿条件')
+  }
+
+  if (f.code === 'SAME_FUNCTION') {
+    const n = typeof d.circuits === 'number' ? d.circuits : undefined
+    if (n != null && n > 0) {
+      return t(
+        `same logic as ${fmtNum(n)} ${n === 1 ? 'other circuit' : 'other circuits'}, different wiring`,
+        `接线不同，但与另外 ${fmtNum(n)} 个电路逻辑相同`,
+      )
+    }
+    return t('same logic as another circuit, different wiring', '接线不同，但与其他电路逻辑相同')
+  }
+
+  if (f.code === 'NAME_CONTAINS_KNOWN') {
+    return t('name contains a known processor, different deployer', '名称包含已知处理器，部署者不同')
+  }
+
+  if (f.code === 'NAME_DEPLOYER_LOOKALIKES') {
+    return t('deployer also reused a known processor name', '同一部署者还沿用过已知处理器名称')
+  }
+
+  if (f.code === 'NAME_SHARED_EARLIER') {
+    return t('shares its name with an earlier processor, different deployer', '与更早的处理器同名，部署者不同')
+  }
+
+  if (f.code === 'IMPERSONATES_KNOWN') {
+    return t('shares its name with a known processor', '与已知处理器同名')
+  }
+
+  return findingText(f.title, lang)
+}
+
+/** Verdict headline: carries the main reason when caution (amber) so two caution verdicts never read identically. */
+export function verdictHeadline(verdict: Verdict, lang: Lang): string {
+  const base = levelText(verdict.level, lang)
+  if (verdict.level !== 'caution') return base
+  const reason = cautionReason(verdict, lang)
+  if (!reason) return base
+  return lang === 'zh' ? `${base}：${reason}` : `${base}: ${reason}`
+}
+
 /** How hot a verdict is on the five-step heat scale (the page's signature detail). */
 const HEAT: Record<Verdict['level'], number> = { danger: 5, caution: 3, clear: 1 }
 
@@ -40,10 +145,9 @@ export function area(code: string): readonly [string, string] {
 export function subjectLabel(v: Verdict, lang: Lang): string {
   const t = pick(lang)
   const s = v.subject
-  const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
-  if (s.kind === 'circuit') return `${short(s.processor)} · ${t('circuit', '电路')} #${s.id}`
-  if (s.kind === 'processor') return `${t('Processor', '处理器')} ${short(s.address)}`
-  return `${t('Netlist', '网表')} ${short(s.netlistId)}`
+  if (s.kind === 'circuit') return `${shortAddr(s.processor)} · ${t('circuit', '电路')} #${s.id}`
+  if (s.kind === 'processor') return `${t('Processor', '处理器')} ${shortAddr(s.address)}`
+  return `${t('Netlist', '网表')} ${shortAddr(s.netlistId)}`
 }
 
 /** A finding's title or detail in the page's language; English when there is no translation. */
@@ -67,7 +171,7 @@ export function VerdictView({ verdict, lang, title }: VerdictViewProps) {
         </div>
         <span className="vd__level" data-level={verdict.level}>
           <Heat level={verdict.level} />
-          {levelText(verdict.level, lang)}
+          {verdictHeadline(verdict, lang)}
         </span>
       </header>
       <ul className="vd__list">

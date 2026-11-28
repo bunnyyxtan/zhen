@@ -2,13 +2,30 @@ import 'server-only'
 import { COMMON_TEMPLATE_MIN_WALLETS, getMeta, KNOWN_PROCESSORS } from '@zhen/indexer'
 import { indexDb } from './index-db'
 
-/** Circuits whose provenance verdict is `code`, from the count stored with the Merkle tree; undefined on older snapshots. */
-function verdictCount(db: ReturnType<typeof indexDb>, code: string): number | undefined {
+export interface ProvenanceCounts {
+  readonly origin: number
+  readonly referenceDesign: number
+  readonly commonTemplate: number
+  readonly ownRemint: number
+  readonly trivialDesign: number
+  readonly duplicate: number
+}
+
+/** Reads the six provenance verdict counts stored with the Merkle tree; undefined on older snapshots without merkle_provenance. */
+function readMerkleProvenance(db: ReturnType<typeof indexDb>): ProvenanceCounts | undefined {
   try {
     const raw = getMeta(db, 'merkle_provenance')
     if (!raw) return undefined
-    const n = (JSON.parse(raw) as Record<string, number>)[code]
-    return typeof n === 'number' ? n : 0
+    const p = JSON.parse(raw) as Record<string, unknown>
+    const n = (k: string): number => (typeof p[k] === 'number' && Number.isFinite(p[k]) ? (p[k] as number) : 0)
+    return {
+      origin: n('ORIGIN'),
+      referenceDesign: n('REFERENCE_DESIGN'),
+      commonTemplate: n('COMMON_TEMPLATE'),
+      ownRemint: n('OWN_REMINT'),
+      trivialDesign: n('TRIVIAL_DESIGN'),
+      duplicate: n('DUPLICATE'),
+    }
   } catch {
     return undefined
   }
@@ -29,6 +46,8 @@ export interface IndexStats {
   templateCircuits: number
   templateRepeats: number
   duplicates: number
+  /** Six mutually exclusive provenance readings covering every indexed circuit. */
+  provenance: ProvenanceCounts
   twinGroups: number
   podDesigns: number
   podFailing: number
@@ -44,6 +63,8 @@ export function indexStats(): IndexStats {
   const db = indexDb()
   const one = (sql: string, ...args: (string | number)[]): number => Number(Object.values(db.prepare(sql).get(...args) as object)[0] ?? 0)
   const pod = Object.keys(KNOWN_PROCESSORS)[0]!
+  const circuits = one('SELECT COUNT(*) FROM circuits WHERE missing IS NULL')
+  const uniqueNetlists = one('SELECT COUNT(*) FROM netlists')
   const copies = one('SELECT COALESCE(SUM(n - 1), 0) FROM (SELECT COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL AND missing IS NULL GROUP BY netlist_id)')
   const ref = db
     .prepare(
@@ -80,11 +101,21 @@ export function indexStats(): IndexStats {
     .get(COMMON_TEMPLATE_MIN_WALLETS) as { netlists: number; circuits: number; repeats: number }
   const referenceRepeats = Number(ref.repeats)
   const templateRepeats = Number(tpl.repeats)
+  const fallbackDuplicates = Math.max(0, copies - referenceRepeats - templateRepeats)
+  const metaProv = readMerkleProvenance(db)
+  const provenance: ProvenanceCounts = metaProv ?? {
+    origin: uniqueNetlists,
+    referenceDesign: referenceRepeats,
+    commonTemplate: templateRepeats,
+    ownRemint: 0,
+    trivialDesign: 0,
+    duplicate: fallbackDuplicates,
+  }
   cached = {
     block: Number(getMeta(db, 'last_sync_block') ?? 0),
     processors: one('SELECT COUNT(*) FROM processors'),
-    circuits: one('SELECT COUNT(*) FROM circuits WHERE missing IS NULL'),
-    uniqueNetlists: one('SELECT COUNT(*) FROM netlists'),
+    circuits,
+    uniqueNetlists,
     copies,
     referenceNetlists: Number(ref.netlists),
     referenceCircuits: Number(ref.circuits),
@@ -93,7 +124,8 @@ export function indexStats(): IndexStats {
     templateCircuits: Number(tpl.circuits),
     templateRepeats,
     // Counted from the public verdicts when the snapshot has them, so the landing page matches what each page says.
-    duplicates: verdictCount(db, 'DUPLICATE') ?? Math.max(0, copies - referenceRepeats - templateRepeats),
+    duplicates: provenance.duplicate,
+    provenance,
     copiedCircuits: one('SELECT COALESCE(SUM(n), 0) FROM (SELECT COUNT(*) AS n FROM circuits WHERE netlist_id IS NOT NULL GROUP BY netlist_id HAVING n > 1)'),
     twinGroups: one('SELECT COUNT(*) FROM (SELECT fp_hash FROM netlists WHERE fp_hash IS NOT NULL GROUP BY fp_hash HAVING COUNT(*) > 1)'),
     podDesigns: one('SELECT COUNT(*) FROM pod_designs'),

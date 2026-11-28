@@ -8,8 +8,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta(
     t('Privacy policy', '隐私说明'),
     t(
-      'Zero accounts or cookies, client-side netlist hashing in @zhen/core, and minimal operational telemetry on usezhen.xyz.',
-      '零账号零 Cookie、浏览器本地哈希计算以及 usezhen.xyz 极简运行日志说明。',
+      'Zero accounts or cookies for checks, client-side netlist hashing in @zhen/core, and what Telegram and webhook alerts store in Vercel Redis.',
+      '检查无需账号或 Cookie、浏览器本地哈希计算，以及 Telegram 与 Webhook 提醒在 Vercel Redis 中保存的字段说明。',
     ),
     '/privacy',
     lang,
@@ -28,7 +28,7 @@ export default async function PrivacyPage() {
         'Zhen 在不收集个人资料、不设置跟踪 Cookie、不上传未流片原始字节的前提下完成链上比对。',
       )}
       meta={[
-        { label: t('Effective', '生效日期'), value: '2026-11-18' },
+        { label: t('Effective', '生效日期'), value: '2026-11-27' },
         { label: t('Accounts / Cookies', '账号 / Cookie'), value: t('None', '无') },
         { label: t('Raw netlists', '原始网表'), value: t('Browser-only', '仅留存浏览器本地') },
       ]}
@@ -60,19 +60,51 @@ export default async function PrivacyPage() {
       <DocSection id="s3" num="03" title={t('Public blockchain data', '公开链上数据')}>
         <p>
           {t(
-            'Everything Zhen indexes (processor addresses, deployers, taped-out circuit bytes, holders and ZhenRegistry Attested events) comes from public X Layer blockchain state and FabX’s public API. Transactions you send to ZhenRegistry are permanently public on X Layer.',
-            'Zhen 索引的所有数据（处理器地址、部署者、已流片电路字节、持有者以及 ZhenRegistry 的 Attested 事件）均来自 X Layer 公开链上状态与 FabX 公开接口。你向 ZhenRegistry 发送的交易将永久公开记录在 X Layer 上。',
+            'Everything Zhen indexes (processor addresses, deployers, taped-out circuit bytes, holders, ZhenRegistry Attested events and ZhenAnchor roots) comes from public X Layer blockchain state and FabX’s public API. Transactions you send to ZhenRegistry are permanently public on X Layer.',
+            'Zhen 索引的所有数据（处理器地址、部署者、已流片电路字节、持有者、ZhenRegistry 的 Attested 事件与 ZhenAnchor 根）均来自 X Layer 公开链上状态与 FabX 公开接口。你向 ZhenRegistry 发送的交易将永久公开记录在 X Layer 上。',
           )}
         </p>
       </DocSection>
 
-      <DocSection id="s4" num="04" title={t('Operational logs & RPCs', '运行日志与外部 RPC')}>
+      <DocSection id="s4" num="04" title={t('Watchlists, Telegram bot & webhook alerts', '关注列表、Telegram 机器人与 Webhook 提醒')}>
+        <p>
+          {t(
+            'On the web, items you add on /watch are kept in your own browser storage (localStorage). If you opt into push alerts via the Telegram bot or register a signed webhook, those subscription records are stored in Vercel Redis:',
+            '网页端在 /watch 添加的关注项保存在你自己的浏览器本地存储（localStorage）中。如果你启用 Telegram 机器人提醒或注册签名 Webhook，相关订阅记录保存在 Vercel Redis 中：',
+          )}
+        </p>
         <ul>
           <li>
-            <strong>{t('Signing rate limit:', '签名限流：')}</strong>{' '}
+            <strong>{t('Telegram bot subscriptions:', 'Telegram 机器人订阅：')}</strong>{' '}
             {t(
-              'POST /api/v1/badge/sign temporarily keeps recent request timestamps per client IP (x-forwarded-for) in volatile server memory to enforce the 10 req/min limit.',
-              'POST /api/v1/badge/sign 会在服务端易失性内存中短暂保留近期请求时间戳，用于执行每分钟 10 次的限流保护。',
+              'Stores your Telegram chat ID, Telegram username (when present on incoming messages), chosen language (en or zh), watched targets (target identifier, label, kind and timestamp added), quiet-hours window (UTC start and end hours, if enabled), delivery mode (instant or daily summary, last summary date and any alerts queued during quiet hours or for the daily summary), short-lived /start link codes, and alert deduplication keys so the same event is not sent twice.',
+              '保存你的 Telegram chat ID、消息附带的 Telegram 用户名（如有）、所选语言（en 或 zh）、关注对象列表（目标标识、名称、类型与添加时间）、免打扰时段（开启时的 UTC 起止小时）、发送模式（即时或每日摘要、上次摘要日期及免打扰或摘要待发队列）、短期有效的 /start 绑定码，以及防止重复推送的去重键。',
+            )}
+          </li>
+          <li>
+            <strong>{t('Signed webhook subscriptions:', '签名 Webhook 订阅：')}</strong>{' '}
+            {t(
+              'Stores the owner wallet address, webhook destination URL, watched targets, optional label, SHA-256 hash of the management token (never the raw token), creation timestamp, active flag, recent delivery status entries (up to 50), and pending retry items.',
+              '保存所有者钱包地址、Webhook 接收 URL、关注对象列表、可选备注名、管理令牌的 SHA-256 哈希（不保存明文令牌）、创建时间、启用标记、最近 50 条投递状态记录及待重试队列项。',
+            )}
+          </li>
+          <li>
+            <strong>{t('How to stop alerts:', '如何停止提醒：')}</strong>{' '}
+            {t(
+              'In Telegram, send /unwatch <target> to stop watching one item, or /clear to clear every watch in that chat and stop alert deliveries. For webhooks, call DELETE /api/v1/webhooks?id=wh_... with Authorization: Bearer <manageToken>. On /watch in the browser, click Remove next to any item.',
+              '在 Telegram 中发送 /unwatch <目标> 可取消单个关注，发送 /clear 可清空当前聊天的全部关注并停止提醒推送。对于 Webhook，携带 Authorization: Bearer <manageToken> 调用 DELETE /api/v1/webhooks?id=wh_... 即可停用删除。浏览器端在 /watch 点击对应条目旁的“移除”即可。',
+            )}
+          </li>
+        </ul>
+      </DocSection>
+
+      <DocSection id="s5" num="05" title={t('Operational logs & RPCs', '运行日志与外部 RPC')}>
+        <ul>
+          <li>
+            <strong>{t('Rate limits:', '请求限流：')}</strong>{' '}
+            {t(
+              'POST /api/v1/badge/sign keeps short-lived request timestamps per client IP in volatile server memory, and Telegram/webhook endpoints keep short-lived hashed counters in Vercel Redis to enforce per-minute command and registration limits.',
+              'POST /api/v1/badge/sign 在服务端易失性内存中短暂保留客户端 IP 时间戳，Telegram 与 Webhook 接口在 Vercel Redis 中保存短期哈希计数，用于执行每分钟频率限制。',
             )}
           </li>
           <li>
@@ -85,8 +117,8 @@ export default async function PrivacyPage() {
           <li>
             <strong>{t('Wallet & RPC connections:', '钱包与链上 RPC 连接：')}</strong>{' '}
             {t(
-              'When you click Record a badge, your browser connects directly to your chosen wallet (including OKX Connect when selected) and X Layer public RPCs.',
-              '当你点击记录徽章时，浏览器会直接与你选择的钱包（含 OKX Connect）及 X Layer 公共 RPC 通信。',
+              'When you click Record a badge or Verify in your browser, your browser connects directly to your chosen wallet and X Layer public RPCs.',
+              '当你点击记录徽章或在浏览器中验证时，浏览器会直接与你选择的钱包及 X Layer 公共 RPC 通信。',
             )}
           </li>
         </ul>

@@ -6,11 +6,13 @@ import { cachedQuery, indexDb } from './index-db'
 export interface PodTaskRow {
   readonly id: number
   readonly code: string
+  /** Chinese task title from FabX ("单比特反相器"); FabX provides no English title, so English pages describe metrics instead. */
   readonly title: string
   readonly kind: string
   readonly nIn: number
   readonly nOut: number
   readonly cycles: number
+  readonly refGates: number | null
   readonly designs: number
   readonly passing: number
   readonly bestCost: number | null
@@ -30,24 +32,52 @@ export interface BoardRow {
   readonly failedVector: number | null
 }
 
-/** FabX names read "GC-048 <title>": the code, then the title. */
+/** FabX names read "GC-048 <title>": the code, then the Chinese title. */
 function split(name: string | null, id: number): { code: string; title: string } {
   const [code, ...rest] = (name ?? `Task ${id}`).split(' ')
   return { code: code ?? `Task ${id}`, title: rest.join(' ') }
 }
 
+function parseRefGates(raw: string | null): number | null {
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as { refGates?: unknown; area?: unknown }
+    if (typeof parsed.refGates === 'number' && Number.isFinite(parsed.refGates)) return parsed.refGates
+    if (typeof parsed.area === 'number' && Number.isFinite(parsed.area)) return parsed.area
+  } catch {
+    // Ignore malformed raw task JSON.
+  }
+  return null
+}
+
+/** Plain data-driven description for English pages since FabX task names have no English titles. */
+export function podTaskEnSummary(task: Pick<PodTaskRow, 'kind' | 'refGates' | 'nIn' | 'nOut' | 'cycles'>, includeKind = true): string {
+  const parts: string[] = []
+  if (includeKind) {
+    parts.push(task.kind === 'comb' ? 'Combinational' : task.kind === 'seq' ? 'Sequential' : task.kind)
+  }
+  if (task.refGates != null) {
+    parts.push(`${task.refGates.toLocaleString('en-US')} ref ${task.refGates === 1 ? 'gate' : 'gates'}`)
+  }
+  parts.push(`${task.nIn} in, ${task.nOut} out`)
+  if (task.cycles > 1) {
+    parts.push(`${task.cycles} cycles`)
+  }
+  return parts.join(' · ')
+}
+
 export const podTasks = cachedQuery((): PodTaskRow[] => {
   const rows = indexDb()
     .prepare(
-      `SELECT t.id, t.name, t.kind, t.n_in AS nIn, t.n_out AS nOut, t.cycles,
+      `SELECT t.id, t.name, t.kind, t.n_in AS nIn, t.n_out AS nOut, t.cycles, t.raw,
               (SELECT COUNT(*) FROM pod_designs d WHERE d.task_id = t.id) AS designs,
               (SELECT COUNT(*) FROM pod_designs d WHERE d.task_id = t.id AND d.passes = 1 AND d.cost IS NOT NULL) AS passing,
               (SELECT MIN(d.cost) FROM pod_designs d WHERE d.task_id = t.id AND d.passes = 1) AS bestCost,
               (SELECT COUNT(*) FROM pod_circuits pc WHERE pc.task_id = t.id) AS circuits
        FROM pod_tasks t WHERE t.degenerate = 0 ORDER BY t.id`,
     )
-    .all() as unknown as (Omit<PodTaskRow, 'code' | 'title'> & { name: string | null })[]
-  return rows.map(({ name, ...r }) => ({ ...r, ...split(name, r.id) }))
+    .all() as unknown as (Omit<PodTaskRow, 'code' | 'title' | 'refGates'> & { name: string | null; raw: string | null })[]
+  return rows.map(({ name, raw, ...r }) => ({ ...r, ...split(name, r.id), refGates: parseRefGates(raw) }))
 })
 
 /** Costs of the designs that pass each task's vectors, cheapest first, keyed by task id. */

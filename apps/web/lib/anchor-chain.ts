@@ -14,6 +14,7 @@ const CACHE_MS = 60_000
 const RPC_TIMEOUT_MS = 3000
 const ZERO_ROOT = `0x${'00'.repeat(32)}`
 const EXPLORER_ADDRESS = 'https://web3.okx.com/explorer/x-layer/address/'
+const EXPLORER_TX = 'https://web3.okx.com/explorer/x-layer/tx/'
 
 export interface AnchorConfig {
   readonly address: string
@@ -39,6 +40,10 @@ export function anchorConfig(): AnchorConfig | undefined {
 
 export function anchorExplorerUrl(address: string): string {
   return `${EXPLORER_ADDRESS}${address}`
+}
+
+export function anchorTxExplorerUrl(txHash: string): string {
+  return `${EXPLORER_TX}${txHash}`
 }
 
 async function ethCall(cfg: AnchorConfig, data: string): Promise<string> {
@@ -179,11 +184,68 @@ export interface AnchorInfo {
   /** Latest snapshot block anchored on-chain, when readable. */
   readonly latestAnchoredBlock: number | null
   readonly explorer: string
+  /** Transaction hash of the Anchored event when resolved on-chain. */
+  readonly txHash?: string | null
+  readonly txExplorer?: string | null
 }
 
 export interface VerdictAnchor {
   readonly proof: InclusionProof
   readonly anchor: AnchorInfo
+}
+
+const txHits = new Map<number, { at: number; txHash: string | null }>()
+
+/**
+ * Finds the Anchored(root, snapshotBlock, by) transaction hash near snapshotBlock using a single JSON-RPC batch
+ * within X Layer public RPC's 100-block eth_getLogs window. Once found, a snapshot's anchor tx never changes.
+ */
+async function anchorTxForSnapshot(cfg: AnchorConfig, snapshotBlock: number, root: string): Promise<string | null> {
+  const hit = txHits.get(snapshotBlock)
+  if (hit && (hit.txHash !== null || Date.now() - hit.at < CACHE_MS)) return hit.txHash
+  if (txHits.size > 50) txHits.clear()
+  const snapTopic = `0x${word(snapshotBlock)}`
+  const rootTopic = root.toLowerCase()
+  const batch = Array.from({ length: 15 }, (_, i) => {
+    const from = snapshotBlock + i * 100
+    const to = from + 99
+    return {
+      jsonrpc: '2.0',
+      id: i + 1,
+      method: 'eth_getLogs',
+      params: [
+        {
+          address: cfg.address,
+          topics: [TOPIC_ANCHORED, rootTopic, snapTopic],
+          fromBlock: `0x${from.toString(16)}`,
+          toBlock: `0x${to.toString(16)}`,
+        },
+      ],
+    }
+  })
+  let txHash: string | null = null
+  try {
+    const res = await fetch(cfg.rpcUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(batch),
+      signal: AbortSignal.timeout(2000),
+    })
+    const items = (await res.json()) as { result?: { transactionHash?: string }[] }[]
+    if (Array.isArray(items)) {
+      for (const item of items) {
+        const found = item.result?.[0]?.transactionHash
+        if (found) {
+          txHash = found.toLowerCase()
+          break
+        }
+      }
+    }
+  } catch {
+    txHash = null
+  }
+  txHits.set(snapshotBlock, { at: Date.now(), txHash })
+  return txHash
 }
 
 /**
@@ -195,16 +257,23 @@ export async function anchorForVerdict(verdict: Verdict): Promise<VerdictAnchor 
   if (!cfg) return undefined
   const proof = inclusionProof(verdict)
   if (!proof) return undefined
-  const [root, state] = await Promise.all([onChainRoot(proof.snapshotBlock), anchorState()])
+  const [root, state, txHash] = await Promise.all([
+    onChainRoot(proof.snapshotBlock),
+    anchorState(),
+    anchorTxForSnapshot(cfg, proof.snapshotBlock, proof.root),
+  ])
+  const anchored = root !== undefined && root === proof.root.toLowerCase()
   return {
     proof,
     anchor: {
       address: cfg.address,
       chainId: cfg.chainId,
-      anchored: root !== undefined && root === proof.root.toLowerCase(),
+      anchored,
       snapshotBlock: proof.snapshotBlock,
       latestAnchoredBlock: state?.latestBlock ?? null,
       explorer: anchorExplorerUrl(cfg.address),
+      txHash: anchored ? txHash : null,
+      txExplorer: anchored && txHash ? anchorTxExplorerUrl(txHash) : null,
     },
   }
 }

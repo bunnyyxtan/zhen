@@ -62,7 +62,7 @@ export function SideNav({ lang }: { lang: Lang }) {
                     {t(...i.label)}
                   </a>
                 ) : (
-                  <Link href={localize(lang, i.href)} onClick={closeDrawer} {...(on(i) ? { 'aria-current': 'page' as const } : {})}>
+                  <Link href={localize(lang, i.href)} prefetch={false} onClick={closeDrawer} {...(on(i) ? { 'aria-current': 'page' as const } : {})}>
                     {t(...i.label)}
                   </Link>
                 )}
@@ -137,7 +137,7 @@ export function MobileTabBar({ lang }: { lang: Lang }) {
   return (
     <nav className="as__tabs" aria-label={t('Mobile navigation', '底部导航')}>
       {TABS.map((item) => (
-        <Link key={item.href} className="as__tab" href={localize(lang, item.href)} onClick={closeDrawer} {...(on(item) ? { 'aria-current': 'page' as const } : {})}>
+        <Link key={item.href} className="as__tab" href={localize(lang, item.href)} prefetch={false} onClick={closeDrawer} {...(on(item) ? { 'aria-current': 'page' as const } : {})}>
           <TabIcon kind={item.icon} />
           <span>{t(...item.label)}</span>
         </Link>

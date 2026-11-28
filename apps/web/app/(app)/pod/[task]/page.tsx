@@ -6,7 +6,7 @@ import { CostLadder } from '@/components/Viz'
 import { WatchButton } from '@/components/WatchButton'
 import { GetAlertsButton } from '@/components/GetAlertsButton'
 import { i18n } from '@/lib/i18n'
-import { podBoard } from '@/lib/pod'
+import { podBoard, podTaskEnSummary } from '@/lib/pod'
 import type { DesignStatus } from '@/lib/pod'
 import { pathFor } from '@/lib/public-verdict'
 import { pageMeta } from '@/lib/share'
@@ -64,7 +64,8 @@ export default async function PodTaskPage({ params }: { params: Params }) {
       <header className="pg-head pg-head--row">
         <div>
           <h1>
-            {task.code} {task.title ? <span className="pg-head__sub">{task.title}</span> : null}
+            {task.code}{' '}
+            <span className="pg-head__sub">{lang === 'zh' ? task.title : podTaskEnSummary(task)}</span>
           </h1>
           <p>
             {t(

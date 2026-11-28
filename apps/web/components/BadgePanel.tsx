@@ -42,7 +42,7 @@ function errorText(e: unknown, status: number | undefined, t: T): string {
   const code = err.code ?? err.cause?.code
   const msg = `${err.shortMessage ?? ''} ${err.message ?? ''}`
   if (code === 4001 || /rejected|denied/i.test(msg)) return t('You cancelled in the wallet.', '你在钱包中取消了。')
-  if (/StaleVerdict/.test(msg)) return t('You already recorded a badge for this snapshot. Try again after the next daily refresh.', '这个快照你已经记录过徽章了。下次每日刷新后再试。')
+  if (/StaleVerdict/.test(msg)) return t('You already recorded a badge for this snapshot. Try again after the next snapshot refresh.', '这个快照你已经记录过徽章了。下次快照刷新后再试。')
   if (/NotHolder/.test(msg)) return t('This wallet no longer holds the circuit.', '这个钱包已经不再持有这个电路。')
   if (/BadSignature|SubjectMismatch|NotSeller|NonceUsed|FutureBlock|DangerNotBadged/.test(msg)) return t('X Layer would reject this badge, so nothing was sent. Try again later.', 'X Layer 会拒绝这个徽章，所以没有发送任何交易。请稍后再试。')
   if (/SubjectRevoked/.test(msg)) return t('Zhen revoked the badge for this subject, so it cannot be recorded again.', 'Zhen 已撤销这个对象的徽章，不能再次记录。')

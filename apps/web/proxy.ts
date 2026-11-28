@@ -22,8 +22,7 @@ export function proxy(request: NextRequest): NextResponse {
   headers.set('x-zhen-lang', zh ? 'zh' : 'en')
   headers.set('x-zhen-path', `${path}${search}`)
   if (!zh && path === pathname) return NextResponse.next({ request: { headers } })
-  const url = request.nextUrl.clone()
-  url.pathname = path
+  const url = new URL(`${path}${search}`, request.url)
   return NextResponse.rewrite(url, { request: { headers } })
 }
 

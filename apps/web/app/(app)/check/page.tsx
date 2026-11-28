@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import type { Verdict } from '@zhen/indexer'
+import { MainCheckForm, VerdictLink } from '@/components/CheckSearch'
 import { LocalNetlistCheck } from '@/components/LocalNetlistCheck'
 import { WalletAuditButton } from '@/components/WalletAuditButton'
 import { Heat, levelText } from '@/components/VerdictView'
@@ -69,15 +70,15 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
   const s = indexStats()
   const netlist = topNetlists(1)[0]?.netlistId
 
-  const accepts: readonly { kind: string; shown: string; query: string }[] = [
-    { kind: t('Circuit name', '电路名称'), shown: '1056.2.323', query: '1056.2.323' },
-    { kind: t('Circuit by address', '地址加电路编号'), shown: `${short(POD)} #1056`, query: `${POD} #1056` },
+  const accepts: readonly { kind: string; shown: string; href: string }[] = [
+    { kind: t('Circuit name', '电路名称'), shown: '1056.2.323', href: `/c/${POD}/1056` },
+    { kind: t('Circuit by address', '地址加电路编号'), shown: `${short(POD)} #1961`, href: `/c/${POD}/1961` },
     {
       kind: t('Processor or wallet', '处理器或钱包'),
       shown: short('0x00586a4c37039acbfc6ac135cadd49367abf390a'),
-      query: '0x00586a4c37039acbfc6ac135cadd49367abf390a',
+      href: '/processors/0x00586a4c37039acbfc6ac135cadd49367abf390a',
     },
-    ...(netlist ? [{ kind: t('Netlist hash', '网表哈希'), shown: short(netlist, 8, 6), query: netlist }] : []),
+    ...(netlist ? [{ kind: t('Netlist hash', '网表哈希'), shown: short(netlist, 8, 6), href: `/n/${netlist.toLowerCase()}` }] : []),
   ]
   const levels: readonly Verdict['level'][] = ['danger', 'caution', 'clear']
   const all = cases()
@@ -95,42 +96,16 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
       </header>
 
       <section className="panel-app ck3" aria-label={t('Check a subject', '检查电路或处理器')}>
-        <form action={l('/check')} method="get" role="search" className="ck3__form">
-          <label htmlFor="ck3-q" className="ck3__label">
-            {t('What the seller gave you', '卖家给你的信息')}
-          </label>
-          <div className="ck3__row">
-            <input
-              id="ck3-q"
-              name="q"
-              defaultValue={q}
-              placeholder={t('Circuit name, address, address #id or netlist hash', '电路名称、地址、地址 #编号或网表哈希')}
-              autoComplete="off"
-              spellCheck={false}
-              required
-              autoFocus={!q}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'ck3-error' : 'ck3-accepts'}
-            />
-            <button type="submit" className="btn btn--primary">
-              {t('Check', '检查')}
-            </button>
-          </div>
-          {error ? (
-            <p id="ck3-error" role="alert" className="ck3__error">
-              {error}
-            </p>
-          ) : null}
-        </form>
+        <MainCheckForm lang={lang} initialQuery={q} initialError={error} />
         <div id="ck3-accepts" className="ck3__accepts">
           <p className="eyebrow">{t('Accepts, try one', '支持以下格式，点一个试试')}</p>
           <ul>
             {accepts.map((a) => (
               <li key={a.kind}>
-                <a href={l(`/check?q=${encodeURIComponent(a.query)}`)}>
+                <VerdictLink href={l(a.href)}>
                   <span>{a.kind}</span>
                   <code>{a.shown}</code>
-                </a>
+                </VerdictLink>
               </li>
             ))}
           </ul>
@@ -175,11 +150,11 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
                 <ul className="level__list">
                   {rows.map((c) => (
                     <li key={c.query}>
-                      <a href={l(c.href)}>
+                      <VerdictLink href={l(c.href)}>
                         <span className="level__name">{c.name.replace(/ · 0x.*$/, '')}</span>
                         <code>{c.query.startsWith('0x') ? short(c.query) : c.query}</code>
                         <span className="level__kind">{c.kind === 'Processor' ? t('Processor', '处理器') : t('Circuit', '电路')}</span>
-                      </a>
+                      </VerdictLink>
                     </li>
                   ))}
                 </ul>

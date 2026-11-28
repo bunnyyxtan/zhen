@@ -136,7 +136,7 @@ node verify.mjs 1056.2.323 --anchor 0xb29e3974d4819aa0907205077475449363a8c006
 
 `scripts/verify.mjs` re-implements the hashing independently of `@zhen/core`, folds the proof from `/api/v1/check`, and compares the result with `rootAt(snapshotBlock)` on X Layer. Exit code 0 means the verdict is in the anchored root. Always pass `--anchor` with the address above. Every verdict page also has a "Verify this yourself" panel that does the same check in your browser.
 
-A snapshot can be checked once its root has been posted. `refresh.yml` posts it right after each daily refresh from a dedicated anchorer wallet (not the owner key); `/status` warns when the latest snapshot has gone a few hours without an anchor. Roots already posted stay on-chain, so a proof saved from an anchored snapshot keeps verifying. Format and operation: [docs/anchoring.md](docs/anchoring.md).
+A snapshot can be checked once its root has been posted. `refresh.yml` posts it right after each refresh (every 2 days) from a dedicated anchorer wallet (not the owner key); `/status` warns when the latest snapshot has gone a few hours without an anchor. Roots already posted stay on-chain, so a proof saved from an anchored snapshot keeps verifying. Format and operation: [docs/anchoring.md](docs/anchoring.md).
 
 ## Agent & Machine Discovery
 

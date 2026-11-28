@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { i18n } from '@/lib/i18n'
 import { fmt, indexStats } from '@/lib/stats'
+import { CheckTransitionBoundary, MainSlot, SidebarSearchForm } from './CheckSearch'
 import { LangSwitch } from './LangSwitch'
 import { MobileTabBar, SideNav } from './SideNav'
 
@@ -16,7 +17,7 @@ function SearchIcon() {
 
 function Brand({ href }: { href: string }) {
   return (
-    <Link className="as__brand" href={href}>
+    <Link className="as__brand" href={href} prefetch={false}>
       <span className="mark" data-mark="arc" aria-hidden="true" />
       Zhen
     </Link>
@@ -32,61 +33,57 @@ export async function AppShell({ children }: { children: ReactNode }) {
   const { lang, t, l, here } = await i18n()
   const s = indexStats()
   return (
-    <div className="as">
-      <a className="skip-link" href="#main">
-        {t('Skip to content', '跳到正文')}
-      </a>
-      <input type="checkbox" id="as-menu" className="as__toggle sr-only" aria-hidden="true" tabIndex={-1} />
-      <header className="as__top">
-        <Brand href={l('/app')} />
-        <div className="as__top-actions">
-          <Link className="as__top-search" href={l('/check')} aria-label={t('Check a circuit', '检查电路')}>
-            <SearchIcon />
-            <span>{t('Check', '检查')}</span>
-          </Link>
-          <LangSwitch lang={lang} here={here} className="as__top-lang" />
-          <label htmlFor="as-menu" className="as__burger">
-            <span className="sr-only">{t('Menu', '菜单')}</span>
-            <svg viewBox="0 0 18 18" aria-hidden="true">
-              <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </label>
-        </div>
-      </header>
-      <aside className="as__side" aria-label={t('App', '应用')}>
-        <div className="as__head">
+    <CheckTransitionBoundary>
+      <div className="as">
+        <a className="skip-link" href="#main">
+          {t('Skip to content', '跳到正文')}
+        </a>
+        <input type="checkbox" id="as-menu" className="as__toggle sr-only" aria-hidden="true" tabIndex={-1} />
+        <header className="as__top">
           <Brand href={l('/app')} />
-        </div>
-        <form className="as__search" action={l('/check')} method="get" role="search">
-          <label htmlFor="as-q" className="sr-only">
-            {t('Check a circuit, processor or netlist', '检查电路、处理器或网表')}
-          </label>
-          <SearchIcon />
-          <input id="as-q" name="q" placeholder={t('Name, address or 0x…#id', '名称、地址或 0x…#编号')} autoComplete="off" spellCheck={false} required />
-        </form>
-        <SideNav lang={lang} />
-        <div className="as__status">
-          <p>
-            {t('Snapshot at block', '快照区块')} <span className="mono">{fmt(s.block)}</span>
-          </p>
-          <p>{t(`${fmt(s.processors)} processors, ${fmt(s.circuits)} circuits`, `${fmt(s.processors)} 个处理器，${fmt(s.circuits)} 个电路`)}</p>
-          <p className="as__links">
-            <a href={l('/')}>{t('About Zhen', '关于 Zhen')}</a>
-            <LangSwitch lang={lang} here={here} />
-          </p>
-        </div>
-      </aside>
-      <label htmlFor="as-menu" className="as__scrim" aria-hidden="true" />
-      <main id="main" className="as__main vp">
-        {children}
-        <footer className="as__foot">
-          {t(
-            `Read from the TapeOut factory and FabX PoD data on X Layer at block ${fmt(s.block)}. Not affiliated with TapeOut or FabX.`,
-            `数据读取自 X Layer 上的 TapeOut 工厂合约和 FabX PoD 数据，区块 ${fmt(s.block)}。与 TapeOut 和 FabX 无关联。`,
-          )}
-        </footer>
-      </main>
-      <MobileTabBar lang={lang} />
-    </div>
+          <div className="as__top-actions">
+            <Link className="as__top-search" href={l('/check')} prefetch={false} aria-label={t('Check a circuit', '检查电路')}>
+              <SearchIcon />
+              <span>{t('Check', '检查')}</span>
+            </Link>
+            <LangSwitch lang={lang} here={here} className="as__top-lang" />
+            <label htmlFor="as-menu" className="as__burger">
+              <span className="sr-only">{t('Menu', '菜单')}</span>
+              <svg viewBox="0 0 18 18" aria-hidden="true">
+                <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </label>
+          </div>
+        </header>
+        <aside className="as__side" aria-label={t('App', '应用')}>
+          <div className="as__head">
+            <Brand href={l('/app')} />
+          </div>
+          <SidebarSearchForm lang={lang} />
+          <SideNav lang={lang} />
+          <div className="as__status">
+            <p>
+              {t('Snapshot at block', '快照区块')} <span className="mono">{fmt(s.block)}</span>
+            </p>
+            <p>{t(`${fmt(s.processors)} processors, ${fmt(s.circuits)} circuits`, `${fmt(s.processors)} 个处理器，${fmt(s.circuits)} 个电路`)}</p>
+            <p className="as__links">
+              <a href={l('/')}>{t('About Zhen', '关于 Zhen')}</a>
+              <LangSwitch lang={lang} here={here} />
+            </p>
+          </div>
+        </aside>
+        <label htmlFor="as-menu" className="as__scrim" aria-hidden="true" />
+        <main id="main" className="as__main vp">
+          <MainSlot>{children}</MainSlot>
+          <footer className="as__foot">
+            {t(
+              `Read from the TapeOut factory and FabX PoD data on X Layer at block ${fmt(s.block)}. Not affiliated with TapeOut or FabX.`,
+              `数据读取自 X Layer 上的 TapeOut 工厂合约和 FabX PoD 数据，区块 ${fmt(s.block)}。与 TapeOut 和 FabX 无关联。`,
+            )}
+          </footer>
+        </main>
+        <MobileTabBar lang={lang} />
+      </div>
+    </CheckTransitionBoundary>
   )
 }

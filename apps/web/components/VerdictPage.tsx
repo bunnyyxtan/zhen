@@ -1,9 +1,13 @@
+import Link from 'next/link'
+import { Suspense } from 'react'
 import type { ReactNode } from 'react'
 import type { Finding, Verdict } from '@zhen/indexer'
 import { pick, localize } from '@/lib/lang'
 import type { Lang, T } from '@/lib/lang'
 import { fmt, indexStats } from '@/lib/stats'
-import { SEVERITY, area, findingText, levelText } from './VerdictView'
+import { SidePanelSkeleton } from './VerdictSkeleton'
+import { SEVERITY, area, findingText, verdictHeadline } from './VerdictView'
+import { VerifyBanner, VerifyScope } from './VerifyPanel'
 import { VerifySection } from './VerifySection'
 
 export interface Crumb {
@@ -83,8 +87,9 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
         <Gauge step={STEP[verdict.level]} />
         <div className="vx-reading__said">
           <p className="vx-reading__eyebrow">{t('Zhen’s reading', 'Zhen 的读数')}</p>
-          <p className="vx-reading__level">{levelText(verdict.level, lang)}</p>
+          <p className="vx-reading__level">{verdictHeadline(verdict, lang)}</p>
           <p className="vx-reading__tally">{tally(verdict.findings, t)}</p>
+          <VerifyBanner lang={lang} />
         </div>
       </header>
       <ol className="vx-findings">
@@ -144,31 +149,35 @@ export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, ap
             <a className="link" href={apiHref}>
               {t('Verdict as JSON', '结果 JSON')}
             </a>
-            <a className="btn btn--secondary" href={localize(lang, '/check')}>
+            <Link className="btn btn--secondary" href={localize(lang, '/check')} prefetch={false}>
               {t('Check another', '检查另一个')}
-            </a>
+            </Link>
           </div>
         </header>
-        <div className="vx-sheet">
-          <Reading verdict={verdict} lang={lang} />
-          <aside className="vx-sheet__side" aria-label={t('Details', '详情')}>
-            <section className="vx-panel" aria-labelledby="vx-facts-h">
-              <h2 id="vx-facts-h" className="vx-panel__h">
-                {factsTitle ?? t('On X Layer', '链上信息')}
-              </h2>
-              <dl className="vx-facts">
-                {facts.map((f) => (
-                  <div key={f.label}>
-                    <dt>{f.label}</dt>
-                    <dd>{f.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-            {badge}
-            <VerifySection verdict={verdict} lang={lang} />
-          </aside>
-        </div>
+        <VerifyScope>
+          <div className="vx-sheet">
+            <Reading verdict={verdict} lang={lang} />
+            <aside className="vx-sheet__side" aria-label={t('Details', '详情')}>
+              <section className="vx-panel" aria-labelledby="vx-facts-h">
+                <h2 id="vx-facts-h" className="vx-panel__h">
+                  {factsTitle ?? t('On X Layer', '链上信息')}
+                </h2>
+                <dl className="vx-facts">
+                  {facts.map((f) => (
+                    <div key={f.label}>
+                      <dt>{f.label}</dt>
+                      <dd>{f.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+              {badge}
+              <Suspense fallback={<SidePanelSkeleton />}>
+                <VerifySection verdict={verdict} lang={lang} />
+              </Suspense>
+            </aside>
+          </div>
+        </VerifyScope>
       </section>
       {children}
     </>

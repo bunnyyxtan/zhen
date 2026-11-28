@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { VerdictLink } from '@/components/CheckSearch'
 import { Heat, levelText } from '@/components/VerdictView'
 import { WalletAuditButton } from '@/components/WalletAuditButton'
 import { countOnChainBadges, listBadges } from '@/lib/badges-list'
@@ -80,8 +81,8 @@ export default async function BadgesPage() {
         {rows.length === 0 ? (
           <p className="empty">
             {t(
-              'No badges read yet in this snapshot. Connect your wallet above or open any non-danger circuit to record the first.',
-              '当前快照中暂无徽章记录。连接上方钱包或打开任意非高危电路即可记录。',
+              'No badges read yet in this snapshot. Connect your wallet above or open an eligible origin circuit to record one.',
+              '当前快照中暂无徽章记录。连接上方钱包或打开符合条件的起源电路即可记录。',
             )}
           </p>
         ) : (
@@ -105,7 +106,7 @@ export default async function BadgesPage() {
               {rows.map((r) => (
                 <tr key={r.subject}>
                   <td className="td-head">
-                    {r.href ? <a href={l(r.href)}>{r.label}</a> : <span className="mono">{r.label}</span>}
+                    {r.href ? <VerdictLink href={l(r.href)}>{r.label}</VerdictLink> : <span className="mono">{r.label}</span>}
                     <span className="tbl__sub mono">{r.sub}</span>
                   </td>
                   <td data-label={t('Kind', '类型')}>{r.kind === 'processor' ? t('Processor', '处理器') : t('Circuit', '电路')}</td>
@@ -146,6 +147,54 @@ export default async function BadgesPage() {
             </tbody>
           </table>
         )}
+      </section>
+
+      <section className="panel-app bdg-guide" aria-labelledby="bdg-how-h">
+        <header className="panel-app__head">
+          <h2 id="bdg-how-h">{t('How seller badges work', '卖家徽章如何运作')}</h2>
+          <p>
+            {t(
+              'A badge lets a circuit holder or processor deployer anchor Zhen’s provenance reading on X Layer before listing.',
+              '徽章让电路持有者或处理器部署者在挂单前将 Zhen 的溯源检查结果记录到 X Layer 链上。',
+            )}
+          </p>
+        </header>
+        <div className="bdg-guide__cols">
+          <div className="bdg-guide__item">
+            <h3>{t('1. Who can record one', '1. 谁可以记录')}</h3>
+            <p>
+              {t(
+                'Only the current ERC-721 holder of an origin circuit or the deployer of a non-conflicting processor. Duplicates, reference baselines, shared templates, own re-mints, and look-alike processor names are excluded.',
+                '仅限起源电路的当前 ERC-721 持有者或无名称冲突处理器的部署者。重复设计、参考基线、共用模板、同钱包再次铸造及同名混淆处理器均不可记录。',
+              )}
+            </p>
+          </div>
+          <div className="bdg-guide__item">
+            <h3>{t('2. What it proves on-chain', '2. 链上证明什么')}</h3>
+            <p>
+              {t(
+                'ZhenRegistry stores the signed verdictHash, checkedAtBlock, and recorder wallet. Calling isVerified(subject) checks live ownerOf() on X Layer, so a circuit badge lapses automatically the moment the token transfers.',
+                'ZhenRegistry 在链上保存签名的 verdictHash、checkedAtBlock 与记录者钱包。调用 isVerified(subject) 会实时核对 ownerOf()，电路一旦转手，旧徽章自动失效。',
+              )}
+            </p>
+          </div>
+          <div className="bdg-guide__item">
+            <h3>{t('3. Try it on a verdict page', '3. 在结果页查看')}</h3>
+            <p>
+              {t(
+                'Open any eligible verdict page to inspect the Seller badge panel in the sidebar, or connect a wallet above to audit everything you hold.',
+                '打开任意符合条件的结果页即可在右侧栏查看“卖家徽章”面板，或点击上方按钮只读检查你钱包持有的全部电路。',
+              )}
+            </p>
+            <p className="bdg-guide__links">
+              <VerdictLink href={l('/c/0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6/80')}>
+                {t('Open FAB-Genisis #80 (eligible origin)', '查看 FAB-Genisis #80（可记录起源电路）')}
+              </VerdictLink>
+              {' · '}
+              <a href={l('/docs/badges')}>{t('Badge contract docs', '徽章合约文档')}</a>
+            </p>
+          </div>
+        </div>
       </section>
 
       <p className="note-app">

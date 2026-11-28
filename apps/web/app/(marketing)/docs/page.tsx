@@ -40,7 +40,7 @@ export default async function DocsOverviewPage() {
       )}
       meta={[
         { label: t('Network', '网络'), value: 'X Layer (196)' },
-        { label: t('Index refresh', '索引刷新'), value: t('Daily 03:17 UTC + live RPC fallback', '每日 03:17 UTC + 实时链上回退') },
+        { label: t('Index refresh', '索引刷新'), value: t('Every 2 days at 03:17 UTC + live RPC check', '每 2 天 03:17 UTC + 实时链上检查') },
         { label: t('Buyer cost', '买家费用'), value: t('Free', '永久免费') },
         { label: t('License', '开源协议'), value: 'MIT' },
       ]}

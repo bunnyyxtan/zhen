@@ -214,8 +214,8 @@ export default async function Home() {
                   <h3>{t('Look-alike processors by deployer', '按部署者识别同名处理器')}</h3>
                   <p>
                     {t(
-                      `${p.lookalikes.rows.length - 1} processors from other wallets copy the name FAB-Genisis. Zhen checks who deployed each one.`,
-                      `另有 ${p.lookalikes.rows.length - 1} 个来自其他钱包的处理器也叫 FAB-Genisis。Zhen 会核对每一个的部署者。`,
+                      `${p.lookalikes.rows.length - 1} processors from other wallets share the name FAB-Genisis. Zhen checks who deployed each one.`,
+                      `另有 ${p.lookalikes.rows.length - 1} 个来自其他钱包的处理器共用名称 FAB-Genisis。Zhen 会核对每一个的部署者。`,
                     )}
                   </p>
                   <div className="panel" role="img" aria-label={t('Processors named FAB-Genisis and their deployers', '名为 FAB-Genisis 的处理器及其部署者')}>
@@ -248,37 +248,57 @@ export default async function Home() {
               </h2>
               <p>
                 {t(
-                  `Every design on X Layer has an origin. Zhen separates ${fmt(s.uniqueNetlists)} origin tape-outs, ${fmt(s.referenceRepeats)} PoD reference-cost reuses (${fmt(s.referenceNetlists)} baselines), ${fmt(s.templateRepeats)} common template reuses (${fmt(s.templateNetlists)} starters), and ${fmt(s.duplicates)} later duplicates.`,
-                  `X Layer 上的每种设计都有起点。Zhen 将 ${fmt(s.uniqueNetlists)} 个首次流片起点、${fmt(s.referenceNetlists)} 个 PoD 参考基线的 ${fmt(s.referenceRepeats)} 次复用、${fmt(s.templateNetlists)} 种常见模板的 ${fmt(s.templateRepeats)} 次复用与 ${fmt(s.duplicates)} 个后续重复区分开。`,
+                  `Every indexed circuit on X Layer falls into one of six provenance readings: ${fmt(s.provenance.origin)} origin tape-outs, ${fmt(s.provenance.referenceDesign)} PoD reference-cost designs, ${fmt(s.provenance.commonTemplate)} common templates, ${fmt(s.provenance.ownRemint)} own-wallet re-mints, ${fmt(s.provenance.trivialDesign)} tiny designs (4 gates or fewer), and ${fmt(s.provenance.duplicate)} later duplicates.`,
+                  `X Layer 上每个已索引电路都归入六类溯源结果之一：${fmt(s.provenance.origin)} 个首次流片起点、${fmt(s.provenance.referenceDesign)} 个 PoD 参考成本设计、${fmt(s.provenance.commonTemplate)} 个常见模板、${fmt(s.provenance.ownRemint)} 个同钱包再次铸造、${fmt(s.provenance.trivialDesign)} 个极简设计（不超过 4 个门），以及 ${fmt(s.provenance.duplicate)} 个后续重复设计。`,
                 )}
               </p>
             </div>
-            <div
-              className="share"
-              role="img"
-              aria-label={t(
-                `${fmt(s.uniqueNetlists)} origin circuits, ${fmt(s.referenceRepeats)} reference reuses, ${fmt(s.templateRepeats)} template reuses, and ${fmt(s.duplicates)} later duplicates`,
-                `${fmt(s.uniqueNetlists)} 个起源电路、${fmt(s.referenceRepeats)} 次参考基线复用、${fmt(s.templateRepeats)} 次模板复用与 ${fmt(s.duplicates)} 个后续重复`,
-              )}
-            >
-              <div className="share__bar" aria-hidden="true">
-                <i style={{ width: `${(s.duplicates / Math.max(1, s.circuits)) * 100}%` }} />
-              </div>
-              <div className="share__legend" aria-hidden="true">
-                <span>
-                  <b>{fmt(s.uniqueNetlists)}</b> {t('origin tape-outs', '个首次流片起点')}
-                </span>
-                <span>
-                  <b>{fmt(s.referenceRepeats)}</b> {t('reference baselines', '次参考基线复用')}
-                </span>
-                <span>
-                  <b>{fmt(s.templateRepeats)}</b> {t('common templates', '次常见模板复用')}
-                </span>
-                <span>
-                  <b>{fmt(s.duplicates)}</b> {t('later duplicates', '个后续重复设计')}
-                </span>
-              </div>
-            </div>
+            {(() => {
+              const cats = [
+                { key: 'origin', count: s.provenance.origin, label: t('origin tape-outs', '首次流片起点') },
+                { key: 'ref', count: s.provenance.referenceDesign, label: t('reference designs', 'PoD 参考设计') },
+                { key: 'tpl', count: s.provenance.commonTemplate, label: t('common templates', '常见共用模板') },
+                { key: 'remint', count: s.provenance.ownRemint, label: t('own re-mints', '同钱包再次铸造') },
+                { key: 'trivial', count: s.provenance.trivialDesign, label: t('tiny designs (<=4 gates)', '极简设计（<=4 门）') },
+                { key: 'dup', count: s.provenance.duplicate, label: t('later duplicates', '后续重复设计') },
+              ] as const
+              const total = Math.max(1, cats.reduce((acc, c) => acc + c.count, 0))
+              return (
+                <div
+                  className="share"
+                  role="img"
+                  aria-label={t(
+                    `All ${fmt(s.circuits)} circuits broken down into ${fmt(s.provenance.origin)} origin tape-outs, ${fmt(s.provenance.referenceDesign)} reference designs, ${fmt(s.provenance.commonTemplate)} common templates, ${fmt(s.provenance.ownRemint)} own re-mints, ${fmt(s.provenance.trivialDesign)} tiny designs, and ${fmt(s.provenance.duplicate)} later duplicates (100%).`,
+                    `全部 ${fmt(s.circuits)} 个电路分为：${fmt(s.provenance.origin)} 个首次流片起点、${fmt(s.provenance.referenceDesign)} 个参考设计、${fmt(s.provenance.commonTemplate)} 个常见模板、${fmt(s.provenance.ownRemint)} 个同钱包再次铸造、${fmt(s.provenance.trivialDesign)} 个极简设计与 ${fmt(s.provenance.duplicate)} 个后续重复设计（合计 100%）。`,
+                  )}
+                >
+                  <div className="share__bar" aria-hidden="true">
+                    {cats.map((c) =>
+                      c.count > 0 ? (
+                        <i
+                          key={c.key}
+                          className="share__seg"
+                          data-cat={c.key}
+                          style={{ flex: `${c.count} 0 0%` }}
+                          title={`${fmt(c.count)} ${c.label} (${((c.count / total) * 100).toFixed(1)}%)`}
+                        />
+                      ) : null,
+                    )}
+                  </div>
+                  <div className="share__legend" aria-hidden="true">
+                    {cats.map((c) => (
+                      <span key={c.key} className="share__item">
+                        <i className="share__dot" data-cat={c.key} />
+                        <span>
+                          <b>{fmt(c.count)}</b> {c.label}{' '}
+                          <span className="share__pct">({((c.count / total) * 100).toFixed(1)}%)</span>
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )
+            })()}
           </div>
         </section>
 
@@ -318,7 +338,7 @@ export default async function Home() {
                   </div>
                   <pre aria-hidden="true">
                     <code>
-                      <span className="c-dim">$ </span>curl <span className="c-str">&quot;/api/v1/check?name={first.query}&quot;</span>
+                      <span className="c-dim">$ </span>curl <span className="c-str">&quot;https://usezhen.xyz/api/v1/check?name={first.query}&quot;</span>
                       {'\n\n{\n  "ok": true,\n  "verdict": {\n    "level": '}
                       <span className="c-key">&quot;{first.verdict.level}&quot;</span>
                       {',\n    "findings": [\n'}

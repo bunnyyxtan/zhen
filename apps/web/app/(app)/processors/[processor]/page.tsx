@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
-import { cache } from 'react'
+import { cache, Suspense } from 'react'
 import { BadgePanel } from '@/components/BadgePanel'
 import { Addr, Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
-import { findingText, levelText } from '@/components/VerdictView'
+import { SidePanelSkeleton } from '@/components/VerdictSkeleton'
+import { findingText, verdictHeadline } from '@/components/VerdictView'
 import { WatchButton } from '@/components/WatchButton'
 import { GetAlertsButton } from '@/components/GetAlertsButton'
 import { i18n } from '@/lib/i18n'
+import type { Lang } from '@/lib/lang'
+import type { Verdict } from '@zhen/indexer'
 import type { Address } from 'viem'
 import { badgeConfig } from '@/lib/badge-signer'
 import { processorSubject } from '@/lib/badge-typed'
@@ -37,7 +40,33 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!d) return {}
   const title = (d.p ?? d.liveProc)?.name || t('Processor', '处理器')
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
-  return pageMeta(`${title}${t(' processor', ' 处理器')}${t(': ', '：')}${levelText(d.verdict.level, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
+  return pageMeta(`${title}${t(' processor', ' 处理器')}${t(': ', '：')}${verdictHeadline(d.verdict, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
+}
+
+async function ProcessorBadgeSlot({
+  address,
+  lang,
+  canRecord,
+  currentLevel,
+}: {
+  address: string
+  lang: Lang
+  canRecord: boolean
+  currentLevel: Verdict['level'] | undefined
+}) {
+  const [badge, fee] = await Promise.all([readBadge(processorSubject(address as Address)), readFee()])
+  return (
+    <BadgePanel
+      lang={lang}
+      badge={badge}
+      canRecord={canRecord}
+      request={{ processor: address }}
+      kind="processor"
+      explorer={XLAYER_EXPLORER}
+      fee={fee}
+      currentLevel={currentLevel}
+    />
+  )
 }
 
 export default async function ProcessorPage({ params, searchParams }: { params: Params; searchParams: Search }) {
@@ -54,8 +83,6 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
   const page = pageParam((await searchParams).page)
   const rows = d.p ? processorCircuits(subject.address, page) : []
   const canRecordLive = typeof d.verdict !== 'string' && isVerdictBadgeable(d.verdict)
-  // Both read X Layer; neither waits for the other.
-  const [badge, fee] = await Promise.all([readBadge(processorSubject(subject.address as Address)), readFee()])
 
   return (
     <VerdictPage
@@ -78,16 +105,14 @@ export default async function ProcessorPage({ params, searchParams }: { params: 
         </>
       }
       badge={
-        <BadgePanel
-          lang={lang}
-          badge={badge}
-          canRecord={badgeConfig() !== null && (badgeable(subject) || canRecordLive)}
-          request={{ processor: subject.address }}
-          kind="processor"
-          explorer={XLAYER_EXPLORER}
-          fee={fee}
-          currentLevel={typeof d.verdict === 'string' ? undefined : d.verdict.level}
-        />
+        <Suspense fallback={<SidePanelSkeleton />}>
+          <ProcessorBadgeSlot
+            address={subject.address}
+            lang={lang}
+            canRecord={badgeConfig() !== null && (badgeable(subject) || canRecordLive)}
+            currentLevel={typeof d.verdict === 'string' ? undefined : d.verdict.level}
+          />
+        </Suspense>
       }
       facts={[
         { label: t('Address', '地址'), value: <Addr value={subject.address} lang={lang} /> },

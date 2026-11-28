@@ -29,6 +29,7 @@ export default async function UsagePage() {
   const { t, l } = await i18n()
   const [usage, sw] = await Promise.all([getUsageSummary(), getLaunchSwitch()])
   const asset = activeTokenAsset()
+  const allTestPayments = usage.recentPayments.length > 0 && usage.recentPayments.every((r) => isTestWallet(r.payer))
 
   return (
     <>
@@ -41,15 +42,15 @@ export default async function UsagePage() {
                 `付费 API 调用在 ${asset.name}（${asset.network}）以 ${PRICING.tokenSymbol} 直接结算至收款钱包，每笔记录均可核对链上交易。`,
               )
             : t(
-                'Free during launch: all API checks are currently free while the launch switch is off. Counters below show real settled transactions (0 until live paid runs begin).',
-                '上线期免费：当前支付开关处于关闭状态，全部检查免费开放。下方计数器仅展示真实链上结算记录（开启前为 0）。',
+                'Free during launch: all API checks are currently free while the launch switch is off. Counters below show real on-chain settlements, with project test transactions labelled.',
+                '上线期免费：当前支付开关处于关闭状态，全部检查免费开放。下方计数器仅展示真实链上结算记录，项目自测交易已标注。',
               )}
         </p>
       </header>
 
       <section className="kpis kpis--4" aria-label={t('Usage summary', '用量概览')}>
         <div className="kpi">
-          <p className="kpi__label">{t('Paid standard checks', '已付费标准检查')}</p>
+          <p className="kpi__label">{allTestPayments ? t('Settled standard checks (test)', '已结算标准检查（测试）') : t('Paid standard checks', '已付费标准检查')}</p>
           <p className="kpi__value">{fmt(usage.paidChecks)}</p>
           <p className="kpi__note">{t(`$${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} after ${PRICING.freeDailyChecks}/day`, `每日 ${PRICING.freeDailyChecks} 次后 $${PRICING.standardCheckUsd}`)}</p>
         </div>
@@ -59,9 +60,19 @@ export default async function UsagePage() {
           <p className="kpi__note">{t(`$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} signed receipt`, `$${PRICING.deepCheckUsd} 附带 EIP-712 签名`)}</p>
         </div>
         <div className="kpi">
-          <p className="kpi__label">{t(`Total ${PRICING.tokenSymbol} earned`, `累计 ${PRICING.tokenSymbol} 收入`)}</p>
+          <p className="kpi__label">
+            {allTestPayments
+              ? t('Settled so far (test payments)', '已结算金额（测试交易）')
+              : t(`Total ${PRICING.tokenSymbol} earned`, `累计 ${PRICING.tokenSymbol} 收入`)}
+          </p>
           <p className="kpi__value">${usage.totalUsdt0}</p>
-          <p className="kpi__note">{sw.paymentsEnabled ? asset.network : t('Free during launch', '上线期免费')}</p>
+          <p className="kpi__note">
+            {sw.paymentsEnabled
+              ? asset.network
+              : allTestPayments
+                ? t('Checks are free during launch; from test wallet', '上线期免费；来自项目测试钱包')
+                : t('Free during launch', '上线期免费')}
+          </p>
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Badges recorded', '已记录徽章')}</p>

@@ -65,6 +65,7 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 - \`OWN_REMINT\` (\`info\`, \`level: clear\`): The wallet holding the first public tape-out re-minted its own design; not a copy.
 - \`TRIVIAL_DESIGN\` (\`info\`, \`level: clear\`): 4 gates or fewer; too simple for a match to show copying.
 - \`DUPLICATE\` (\`caution\`): A different wallet taped out the same bytes first. Matches an earlier origin circuit (\`data.originProcessor\`, \`data.originId\`, \`data.top2WalletSharePct\`).
+- \`SAME_FUNCTION\` (\`info (first design) / caution (later)\`): Different wiring with identical truth table or 16,384-vector behaviour; the earliest design gets \`info\` and later ones get \`caution\`.
 - \`POD_TIE_LOST\` / \`POD_NOT_BEST\` / \`POD_FAILS_VECTORS\` (\`caution\`): FabX PoD economic warnings (equal-cost earlier tie, higher cost, or failing vectors).
 - \`IMPERSONATES_KNOWN\` (\`danger\`): Reserved strictly for processors reusing a known name (\`FAB-Genisis\`) from a different deployer wallet.
 

@@ -72,7 +72,7 @@ export default async function StatusPage() {
         { label: t('Snapshot block', '快照区块'), value: fmt(s.block) },
         { label: t('Live chain head', '链上最新区块'), value: delta.headBlock ? fmt(delta.headBlock) : t('RPC timeout', 'RPC 超时') },
         { label: t('Badge fee', '当前徽章费用'), value: fee === undefined ? t('RPC timeout', 'RPC 超时') : fee === '0' ? t('0 OKB (free launch)', '0 OKB（上线期免费）') : `${fee} OKB` },
-        { label: t('Sync cadence', '同步机制'), value: t('Daily snapshot + 60s live delta', '每日快照 + 60 秒实时增量') },
+        { label: t('Sync cadence', '同步机制'), value: t('Every 2 days (03:17 UTC) + live RPC check', '每 2 天（03:17 UTC）+ 实时链上检查') },
       ]}
     >
       <div className="sp-banner">
@@ -230,14 +230,14 @@ export default async function StatusPage() {
                           ? t(` at block ${fmt(alertSummary.stats.lastCheckedBlock)}`, `（区块 ${fmt(alertSummary.stats.lastCheckedBlock)}）`)
                           : null}
                         {t(
-                          ` · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks · ${alertSummary.pendingRetries} retries queued.`,
-                          ` · ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook · ${alertSummary.pendingRetries} 个待重试。`,
+                          ` (every 5 minutes, plus a daily 04:17 UTC backup) · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks · ${alertSummary.pendingRetries} retries queued.`,
+                          `（每 5 分钟一次，另有每日 04:17 UTC 备份）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook · ${alertSummary.pendingRetries} 个待重试。`,
                         )}
                       </>
                     ) : (
                       t(
-                        `Waiting for first scheduled sweep (5-min cron + daily backup) · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks.`,
-                        `等待首次定时轮询（每 5 分钟定时 + 每日备份任务）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook。`,
+                        `Every 5 minutes, plus a daily 04:17 UTC backup · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks.`,
+                        `每 5 分钟一次，另有每日 04:17 UTC 备份 · ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook。`,
                       )
                     )}
                   </td>

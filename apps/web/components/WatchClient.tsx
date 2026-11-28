@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { VerdictLink } from '@/components/CheckSearch'
 import { GetAlertsButton } from '@/components/GetAlertsButton'
+import { WatchRowsSkeleton } from '@/components/VerdictSkeleton'
 import { Heat, levelText } from '@/components/VerdictView'
 import { readWatchlist, writeWatchlist } from '@/components/WatchButton'
 import type { WatchEntry } from '@/components/WatchButton'
@@ -9,16 +11,16 @@ import { localize, pick } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
 import type { WatchReport } from '@/lib/watchlist'
 
-const DEFAULT_SAMPLE: readonly WatchEntry[] = [
-  { target: '80.2.323', label: 'FAB-Genisis #80 (GC-013 leader)' },
-  { target: '1056.2.323', label: 'FAB-Genisis #1056 (GC-100 duplicate)' },
-  { target: 'task:100', label: 'GC-100 PoD task' },
-]
+const EXAMPLE_ENTRY: WatchEntry = {
+  target: '80.2.323',
+  label: 'FAB-Genisis #80',
+}
 
 export function WatchClient({ lang }: { lang: Lang }) {
   const t = pick(lang)
   const l = (href: string) => localize(lang, href)
   const [entries, setEntries] = useState<WatchEntry[]>([])
+  const [hydrated, setHydrated] = useState(false)
   const [input, setInput] = useState('')
   const [report, setReport] = useState<WatchReport>()
   const [loading, setLoading] = useState(false)
@@ -42,26 +44,26 @@ export function WatchClient({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     const saved = readWatchlist()
-    const initial = saved.length > 0 ? saved : [...DEFAULT_SAMPLE]
-    if (saved.length === 0) writeWatchlist(initial)
-    setEntries(initial)
-    void refresh(initial)
+    setEntries(saved)
+    setHydrated(true)
+    if (saved.length > 0) void refresh(saved)
   }, [refresh])
+
+  function pushEntry(entry: WatchEntry): void {
+    const key = entry.target.toLowerCase()
+    if (entries.some((x) => x.target.toLowerCase() === key)) return
+    const next = [entry, ...entries].slice(0, 20)
+    writeWatchlist(next)
+    setEntries(next)
+    void refresh(next)
+  }
 
   function addTarget(e: React.FormEvent): void {
     e.preventDefault()
     const raw = input.trim()
     if (!raw) return
-    const key = raw.toLowerCase()
-    if (entries.some((x) => x.target.toLowerCase() === key)) {
-      setInput('')
-      return
-    }
-    const next = [{ target: raw, label: raw }, ...entries].slice(0, 20)
-    writeWatchlist(next)
-    setEntries(next)
     setInput('')
-    void refresh(next)
+    pushEntry({ target: raw, label: raw })
   }
 
   function removeTarget(target: string): void {
@@ -109,8 +111,8 @@ export function WatchClient({ lang }: { lang: Lang }) {
               <p className="ck3__wallet-h">{t('Subscribe in Slack, Discord, Telegram, or any RSS reader', '在 Slack、Discord、Telegram 或 RSS 阅读器中订阅')}</p>
               <p className="ck3__wallet-note">
                 {t(
-                  'Your watchlist stays in this browser, and the live feed URL checks both the snapshot and the 60-second X Layer RPC delta.',
-                  '关注列表保存在本地浏览器；订阅链接会同时检查快照与 60 秒 X Layer 链上增量。',
+                  'Your watchlist stays in this browser. Feed requests check the snapshot (refreshed every 2 days at 03:17 UTC) plus live X Layer RPC state; Telegram and webhook alerts go out within about 5 minutes.',
+                  '关注列表保存在本地浏览器。订阅链接会结合每 2 天刷新一次的快照（03:17 UTC）与实时 X Layer RPC 状态检查；Telegram 与 Webhook 提醒约 5 分钟内送达。',
                 )}
               </p>
             </div>
@@ -151,14 +153,14 @@ export function WatchClient({ lang }: { lang: Lang }) {
                 <span className="vd__sev">{a.severity === 'danger' ? t('Issue', '问题') : a.severity === 'caution' ? t('Check', '注意') : t('Note', '说明')}</span>
                 <div>
                   <p className="vd__title">
-                    <a href={l(a.href)}>{a.title}</a>
+                    <VerdictLink href={l(a.href)}>{a.title}</VerdictLink>
                   </p>
                   <p className="vd__detail">{a.why ?? a.detail}</p>
                   {a.left && a.right ? (
                     <p className="vd__detail mono" style={{ marginTop: 'var(--s-1)', fontSize: '0.85em' }}>
-                      {t('Watched', '关注')}: <a href={l(a.left.href)}>{a.left.label}</a> ({a.left.ref} · {a.left.metric})
+                      {t('Watched', '关注')}: <VerdictLink href={l(a.left.href)}>{a.left.label}</VerdictLink> ({a.left.ref} · {a.left.metric})
                       {' | '}
-                      {t('Flagged', '触发')}: <a href={l(a.right.href)}>{a.right.label}</a> ({a.right.ref} · {a.right.metric})
+                      {t('Flagged', '触发')}: <VerdictLink href={l(a.right.href)}>{a.right.label}</VerdictLink> ({a.right.ref} · {a.right.metric})
                     </p>
                   ) : null}
                 </div>
@@ -172,14 +174,35 @@ export function WatchClient({ lang }: { lang: Lang }) {
         <header className="panel-app__head" style={{ padding: 'var(--s-4) var(--s-5) 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h2 id="watched-h">{t('Watched items', '关注列表')}</h2>
-            <p>{loading ? t('Refreshing live state…', '正在刷新链上状态…') : t(`${entries.length} targets tracked`, `共关注 ${entries.length} 个对象`)}</p>
+            <p>
+              {!hydrated
+                ? t('Reading browser watchlist…', '正在读取本地关注列表…')
+                : loading
+                  ? t('Refreshing live state…', '正在刷新链上状态…')
+                  : t(`${entries.length} ${entries.length === 1 ? 'target' : 'targets'} tracked`, `共关注 ${entries.length} 个对象`)}
+            </p>
           </div>
           <button type="button" className="btn btn--secondary" onClick={() => void refresh(entries)} disabled={loading || entries.length === 0}>
             {t('Refresh now', '立即刷新')}
           </button>
         </header>
-        {entries.length === 0 ? (
-          <p className="empty">{t('No items in your watchlist yet.', '关注列表还是空的。')}</p>
+        {!hydrated ? (
+          <WatchRowsSkeleton rows={2} />
+        ) : entries.length === 0 ? (
+          <div className="watch-empty">
+            <p className="watch-empty__title">{t('Your watchlist is empty.', '你的关注列表还是空的。')}</p>
+            <p className="watch-empty__note">
+              {t(
+                'Add a circuit name, processor address, wallet, or PoD task above, or tap + Watch on any verdict page. Try one real circuit to see live checks:',
+                '在上方输入电路名称、处理器地址、钱包或 PoD 任务，或在任意结果页点击“+ 关注”。也可以添加一个真实电路体验实时检查：',
+              )}
+            </p>
+            <button type="button" className="btn btn--secondary" onClick={() => pushEntry(EXAMPLE_ENTRY)}>
+              {t('+ Watch example: FAB-Genisis #80 (80.2.323)', '+ 添加示例：FAB-Genisis #80 (80.2.323)')}
+            </button>
+          </div>
+        ) : loading && !report ? (
+          <WatchRowsSkeleton rows={Math.max(1, entries.length)} />
         ) : (
           <table className="tbl tbl--dir">
             <thead>
@@ -191,11 +214,11 @@ export function WatchClient({ lang }: { lang: Lang }) {
               </tr>
             </thead>
             <tbody>
-              {(report?.items ?? entries.map((e) => ({ target: e.target, label: e.label, href: `/check?q=${encodeURIComponent(e.target)}`, level: 'clear' as const, summary: t('Loading…', '加载中…') }))).map(
+              {(report?.items ?? entries.map((e) => ({ target: e.target, label: e.label, href: `/check?q=${encodeURIComponent(e.target)}`, level: 'clear' as const, summary: '—' }))).map(
                 (item) => (
                   <tr key={item.target}>
                     <td className="td-head">
-                      <a href={l(item.href)}>{item.label}</a>
+                      <VerdictLink href={l(item.href)}>{item.label}</VerdictLink>
                       <span className="tbl__sub mono">{item.target}</span>
                     </td>
                     <td data-label={t('Status', '状态')}>
@@ -224,8 +247,8 @@ export function WatchClient({ lang }: { lang: Lang }) {
           <h2 id="wh-h">{t('Telegram, Signed Webhooks & Fair Limits', 'Telegram、签名 Webhook 与免费额度')}</h2>
           <p>
             {t(
-              'Free tier: 10 watches per Telegram chat (supports /watch 1056.2.323, /watch 0x..., /watch "name", /quiet, /digest, /test) and 3 signed webhooks per address. Pro alerts coming soon.',
-              '免费额度：每个 Telegram 会话最多 10 个关注对象（支持 /watch 1056.2.323、/watch 0x...、/watch "名称"、/quiet、/digest、/test），每个地址最多 3 个签名 Webhook。Pro alerts coming soon（高级提醒即将推出）。',
+              'Free tier: 10 watches per Telegram chat (supports /watch 1056.2.323, /watch 0x..., /watch "name", /unwatch, /clear, /quiet, /digest, /lang, /test) and 3 signed webhooks per address, checked about every 5 minutes. Pro alerts coming soon.',
+              '免费额度：每个 Telegram 会话最多 10 个关注对象（支持 /watch 1056.2.323、/watch 0x...、/watch "名称"、/unwatch、/clear、/quiet、/digest、/lang、/test），每个地址最多 3 个签名 Webhook，约每 5 分钟检查一次。Pro alerts coming soon（高级提醒即将推出）。',
             )}
           </p>
         </header>

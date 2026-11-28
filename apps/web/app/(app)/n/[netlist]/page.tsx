@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import { Pager, RecordList, VerdictPage } from '@/components/VerdictPage'
-import { findingText, levelText } from '@/components/VerdictView'
+import { findingText, verdictHeadline } from '@/components/VerdictView'
 import { i18n } from '@/lib/i18n'
 import { pathFor, verdictOrReason } from '@/lib/public-verdict'
 import { netlistCircuits, netlistInfo, netlistMetrics, PAGE_SIZE, pageParam, twinCircuits } from '@/lib/records'
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!d) return {}
   const title = `${t('Netlist', '网表')} ${short(d.subject.netlistId)}`
   if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
-  return pageMeta(`${title}${t(': ', '：')}${levelText(d.verdict.level, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
+  return pageMeta(`${title}${t(': ', '：')}${verdictHeadline(d.verdict, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
 }
 
 export default async function NetlistPage({ params, searchParams }: { params: Params; searchParams: Search }) {

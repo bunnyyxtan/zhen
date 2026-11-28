@@ -33,7 +33,15 @@ export default async function DocsChecksPage() {
     ['DUPLICATE', 'caution', t('Provenance', '溯源'), t('Same netlist bytes as an earlier origin circuit, with neutral holder concentration.', '与更早的起源电路网表字节完全相同，并附带中性钱包集中度统计。')],
     ['ALREADY_TAPED_OUT', 'caution', t('Provenance', '溯源'), t('Bare netlist bytes already exist in the X Layer index.', '未流片网表的字节已经存在于 X Layer 索引中。')],
     ['NO_MATCH', 'info', t('Index', '索引'), t('No public exact or functional match found at the snapshot block.', '截至快照区块，未发现公开的完全相同或同行为电路。')],
-    ['SAME_FUNCTION', 'caution', t('Logic', '逻辑'), t('Different wiring, identical truth table or 16,384-vector behaviour.', '接线不同，但完整真值表或 16,384 组测试向量行为一致。')],
+    [
+      'SAME_FUNCTION',
+      t('info (first design) / caution (later)', 'info（最早设计）/ caution（后续）'),
+      t('Logic', '逻辑'),
+      t(
+        'Different wiring, identical truth table or 16,384-vector behaviour. Earliest design gets info; later ones get caution.',
+        '接线不同，但完整真值表或 16,384 组测试向量行为一致。最早设计记为 info，后续出现的记为 caution。',
+      ),
+    ],
     ['OFFICIAL_PROCESSOR', 'info', t('Processor', '处理器'), t('Matches the known FabX PoD processor (FAB-Genisis).', '匹配已知的 FabX PoD 处理器（FAB-Genisis）。')],
     ['IMPERSONATES_KNOWN', 'danger', t('Processor', '处理器'), t('Same name as a known processor, different deployer. The evidence is the deployer, not intent.', '与已知处理器同名，但部署者不同。依据是部署者，而不是意图。')],
     ['NAME_CONTAINS_KNOWN', 'caution', t('Processor', '处理器'), t('Its name contains a known processor name, from a different deployer.', '名称包含已知处理器的名称，但部署者不同。')],
@@ -133,7 +141,7 @@ export default async function DocsChecksPage() {
                 <tr key={code}>
                   <td className="mono">{code}</td>
                   <td>
-                    <span className="doc-pill" data-tone={sev === 'danger' ? 'danger' : sev === 'caution' ? 'caution' : undefined}>
+                    <span className="doc-pill" data-tone={sev === 'danger' ? 'danger' : sev.includes('caution') ? 'caution' : undefined}>
                       {sev}
                     </span>
                   </td>

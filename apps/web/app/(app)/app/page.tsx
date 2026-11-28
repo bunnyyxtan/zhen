@@ -97,7 +97,10 @@ export default async function OverviewPage() {
                 <Bar value={n.circuits} max={netlists[0]?.circuits ?? 1} hot={i === 0} />
                 <span className="rank__v">{fmt(n.circuits)}</span>
                 <span className="rank__meta">
-                  {t(`${fmt(n.processors)} ${n.processors === 1 ? 'processor' : 'processors'} · ${fmt(n.holders)} holders`, `${fmt(n.processors)} 个处理器 · ${fmt(n.holders)} 个持有者`)}
+                  {t(
+                    `${fmt(n.processors)} ${n.processors === 1 ? 'processor' : 'processors'} · ${fmt(n.holders)} ${n.holders === 1 ? 'holder' : 'holders'}`,
+                    `${fmt(n.processors)} 个处理器 · ${fmt(n.holders)} 个持有者`,
+                  )}
                 </span>
               </li>
             ))}
@@ -113,7 +116,14 @@ export default async function OverviewPage() {
             {names.map((n) => (
               <li key={n.name}>
                 <a href={l(`/processors?q=${encodeURIComponent(n.name)}`)}>{n.name}</a>
-                <span className="names__dots" role="img" aria-label={t(`${n.processors} processors from ${n.deployers} deployers`, `${n.processors} 个处理器，来自 ${n.deployers} 个部署者`)}>
+                <span
+                  className="names__dots"
+                  role="img"
+                  aria-label={t(
+                    `${n.processors} ${n.processors === 1 ? 'processor' : 'processors'} from ${n.deployers} ${n.deployers === 1 ? 'deployer' : 'deployers'}`,
+                    `${n.processors} 个处理器，来自 ${n.deployers} 个部署者`,
+                  )}
+                >
                   {Array.from({ length: n.processors }, (_, i) => (
                     <i key={i} />
                   ))}
