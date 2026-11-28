@@ -324,6 +324,33 @@ describe('names, deployers and same-function order', () => {
     expect(v.level).toBe('caution')
   })
 
+  it('reports both NAME_CONTAINS_KNOWN and NAME_DEPLOYER_LOOKALIKES when one deployer has a suffixed known name and an exact known name', async () => {
+    const EXACT_IMPOSTOR = '0x00000000000000000000000000000000000000a4'
+    const SUFFIX_IMPOSTOR = '0x00000000000000000000000000000000000000a5'
+    const chain = new MockChain(100, [
+      { address: POD_PROCESSOR, name: 'FAB-Genisis', createdAt: 5, circuits: [], creator: owner(1) },
+      { address: EXACT_IMPOSTOR, name: 'FAB-Genisis', createdAt: 20, circuits: [], creator: owner(91) },
+      { address: SUFFIX_IMPOSTOR, name: 'FAB-Genisis 矿机', createdAt: 25, circuits: [], creator: owner(91) },
+    ])
+    chain.fabx = { taskbank: { tasks: [] }, vectors: {}, miners: { block: 99, owners: {} } }
+    const rpc = new JsonRpc({ url: 'mock://rpc', fetch: chain.fetch, minIntervalMs: 0, sleep: async () => undefined })
+    const db = openDb(':memory:')
+    await sync({ db, reader: new TapeOutReader(rpc, chain.head), fetch: chain.fetch })
+    const setCreator = db.prepare('UPDATE processors SET creator = ? WHERE address = ?')
+    for (const [address, who] of [[POD_PROCESSOR, 1], [EXACT_IMPOSTOR, 91], [SUFFIX_IMPOSTOR, 91]] as const) {
+      setCreator.run(owner(who), address)
+    }
+
+    const suffixed = check(db, { kind: 'processor', address: SUFFIX_IMPOSTOR })
+    expect(codes(suffixed)).toEqual(['NAME_CONTAINS_KNOWN', 'NAME_DEPLOYER_LOOKALIKES', 'NO_CIRCUITS'])
+    expect(suffixed.level).toBe('caution')
+
+    // Exact-match path stays unchanged.
+    const exact = check(db, { kind: 'processor', address: EXACT_IMPOSTOR })
+    expect(codes(exact)).toEqual(['IMPERSONATES_KNOWN', 'NO_CIRCUITS'])
+    expect(exact.level).toBe('danger')
+  })
+
   it('a processor with no name concern says why it reads clear', async () => {
     const v = proc(await names(), PLAIN)
     expect(codes(v)).toEqual(['NAME_CLEAR'])

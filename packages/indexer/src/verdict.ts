@@ -195,33 +195,33 @@ function lookalikeFindings(db: DatabaseSync, p: ProcessorInfo): Finding[] {
   if (!p.name_norm || KNOWN_PROCESSORS[p.address]) return []
   const known = knownNames(db)
   const hit = known.find((k) => p.name_norm!.includes(k.norm) && otherDeployer(p.creator, k.creator))
-  if (hit && p.name_norm !== hit.norm) {
-    return [
-      {
-        code: 'NAME_CONTAINS_KNOWN',
-        severity: 'caution',
-        title: `Its name contains ${hit.name}, from a different deployer`,
-        detail: `The processor named ${hit.name} is ${hit.address}; this one has extra characters in its name and a ${p.creator === null ? 'deployer that is not confirmed yet' : `different deployer (${short(p.creator)})`}.`,
-        data: { name: p.name, deployer: p.creator, known: hit.address },
-      },
-    ]
+  if (hit && p.name_norm === hit.norm) return [] // an exact name match is reported by nameFindings
+  const out: Finding[] = []
+  if (hit) {
+    out.push({
+      code: 'NAME_CONTAINS_KNOWN',
+      severity: 'caution',
+      title: `Its name contains ${hit.name}, from a different deployer`,
+      detail: `The processor named ${hit.name} is ${hit.address}; this one has extra characters in its name and a ${p.creator === null ? 'deployer that is not confirmed yet' : `different deployer (${short(p.creator)})`}.`,
+      data: { name: p.name, deployer: p.creator, known: hit.address },
+    })
   }
-  if (hit || p.creator === null) return [] // an exact name match is reported by nameFindings
+  if (p.creator === null) return out
   const siblings = (
     db
       .prepare('SELECT address, idx, name, name_norm FROM processors WHERE creator = ? AND address <> ? ORDER BY idx')
       .all(p.creator, p.address) as { address: string; idx: number; name: string | null; name_norm: string | null }[]
   ).filter((r) => r.name_norm !== null && known.some((k) => r.name_norm!.includes(k.norm) && otherDeployer(p.creator, k.creator)))
-  if (siblings.length === 0) return []
-  return [
-    {
+  if (siblings.length > 0) {
+    out.push({
       code: 'NAME_DEPLOYER_LOOKALIKES',
       severity: 'caution',
-      title: `This deployer also deployed ${plural(siblings.length, 'processor')} that reuse a known name`,
+      title: `This deployer also deployed ${plural(siblings.length, 'processor')} that ${siblings.length === 1 ? 'reuses' : 'reuse'} a known name`,
       detail: `Others: ${siblings.slice(0, 5).map((x) => `${short(x.address)} (${x.name ?? 'unnamed'})`).join(', ')}. Check the deployer before trusting a name.`,
       data: { deployer: p.creator, others: siblings.map((x) => ({ address: x.address, index: x.idx, name: x.name })) },
-    },
-  ]
+    })
+  }
+  return out
 }
 
 const NAME_CODES: ReadonlySet<string> = new Set([
