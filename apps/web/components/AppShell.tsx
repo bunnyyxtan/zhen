@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { mainLink } from '@/lib/hosts'
 import { i18n } from '@/lib/i18n'
 import { fmt, indexStats } from '@/lib/stats'
 import { CheckTransitionBoundary, MainSlot, SidebarSearchForm } from './CheckSearch'
@@ -67,7 +68,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
             </p>
             <p>{t(`${fmt(s.processors)} processors, ${fmt(s.circuits)} circuits`, `${fmt(s.processors)} 个处理器，${fmt(s.circuits)} 个电路`)}</p>
             <p className="as__links">
-              <a href={l('/')}>{t('About Zhen', '关于 Zhen')}</a>
+              <a href={mainLink(lang, '/')}>{t('About Zhen', '关于 Zhen')}</a>
               <LangSwitch lang={lang} here={here} />
             </p>
           </div>

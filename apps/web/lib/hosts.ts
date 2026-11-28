@@ -11,9 +11,20 @@ const APP_PATHS: ReadonlySet<string> = new Set(['check', 'usage', 'c', 'n', 'a',
  * A link from the landing page or marketing chrome into the docs, status or app subdomain, in the page's language.
  * Other paths (security, terms, ...) stay on the main domain.
  */
+export const ROOT_HOST = ROOT
+
+/** A main-domain page (landing, security, terms...) as an absolute link, for pages served on a subdomain. */
+export const mainLink = (lang: Lang, href: string): string => `https://${ROOT}${localize(lang, href)}`
+
+/** The subdomain a site path (no /zh prefix) lives on, or undefined for the main domain. */
+export function sectionOf(href: string): string | undefined {
+  const first = href.split(/[/?#]/)[1] ?? ''
+  return SECTION_HOSTS[first] ?? (APP_PATHS.has(first) ? 'app' : undefined)
+}
+
 export function siteLink(lang: Lang, href: string): string {
   const first = href.split(/[/?#]/)[1] ?? ''
-  const sub = SECTION_HOSTS[first] ?? (APP_PATHS.has(first) ? 'app' : undefined)
+  const sub = sectionOf(href)
   if (!sub) return localize(lang, href)
   const rest = href === `/${first}` && SECTION_HOSTS[first] ? '/' : href
   return `https://${sub}.${ROOT}${localize(lang, rest)}`

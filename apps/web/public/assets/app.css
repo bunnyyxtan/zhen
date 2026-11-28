@@ -773,3 +773,5 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .watch-on__x { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .watch-on__x:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .watch-on__x:hover { background: rgb(255 255 255 / .2); } }
+.watch-short { display: none; }
+@media (max-width: 639px) { .watch-long { display: none; } .watch-short { display: inline; } }

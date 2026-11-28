@@ -68,8 +68,16 @@ export function WatchButton({ lang, target, label, addedAtBlock, baselineReuses,
   // Watching is a browser-only list; Telegram only gets involved through Get alerts, so nothing here looks like it.
   if (!watched) {
     return (
-      <button type="button" className="btn btn--secondary" onClick={toggle}>
-        {t('Watch in this browser', '在此浏览器关注')}
+      <button
+        type="button"
+        className="btn btn--secondary"
+        onClick={toggle}
+        aria-label={t('Watch in this browser', '在此浏览器关注')}
+        title={t('Saves it in this browser only. Use Get alerts to be notified on Telegram.', '仅保存在此浏览器中。如需 Telegram 通知，请使用“接收提醒”。')}
+      >
+        {/* Full label where there is room; on a phone just "Watch", the title explains the rest. */}
+        <span className="watch-long">{t('Watch in this browser', '在此浏览器关注')}</span>
+        <span className="watch-short">{t('Watch', '关注')}</span>
       </button>
     )
   }

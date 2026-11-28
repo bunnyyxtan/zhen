@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { sectionOf, siteLink } from '@/lib/hosts'
 import { localize, pick, unprefix } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
 
@@ -59,6 +60,11 @@ export function SideNav({ lang }: { lang: Lang }) {
               <li key={i.href}>
                 {i.external ? (
                   <a href={i.href} target="_blank" rel="noopener noreferrer" onClick={closeDrawer}>
+                    {t(...i.label)}
+                  </a>
+                ) : sectionOf(i.href) !== 'app' ? (
+                  // Docs live on their own subdomain: a full page load there, not an in-app navigation.
+                  <a href={siteLink(lang, i.href)} onClick={closeDrawer}>
                     {t(...i.label)}
                   </a>
                 ) : (

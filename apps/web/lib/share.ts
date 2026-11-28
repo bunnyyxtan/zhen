@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { localize } from './lang'
+import { siteLink } from './hosts'
 import type { Lang } from './lang'
 
 /** The site's origin: ZHEN_SITE_URL, else Vercel's production domain, else local dev. */
@@ -24,11 +24,12 @@ export const SHARE = {
 
 /** Title, description, link preview and the other language's address for one page; `path` has no /zh prefix. */
 export function pageMeta(title: string, description: string, path: string, lang: Lang): Metadata {
-  const canonical = localize(lang, path)
+  // The page's one address: its subdomain for app, docs and status pages (proxy.ts 301s the others there).
+  const canonical = siteLink(lang, path)
   return {
     title: `${title} · Zhen`,
     description,
-    alternates: { canonical, languages: { en: path, 'zh-CN': localize('zh', path) } },
+    alternates: { canonical, languages: { en: siteLink('en', path), 'zh-CN': siteLink('zh', path) } },
     openGraph: { ...SHARE, title, description, url: canonical, locale: lang === 'zh' ? 'zh_CN' : 'en_US' },
   }
 }
