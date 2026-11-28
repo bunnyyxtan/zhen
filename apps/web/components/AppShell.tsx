@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { siteLink } from '@/lib/hosts'
 import { i18n } from '@/lib/i18n'
 import { fmt, indexStats } from '@/lib/stats'
-import { CheckTransitionBoundary, MainSlot, SidebarSearchForm } from './CheckSearch'
+import { CheckTransitionBoundary, MainSlot } from './CheckSearch'
 import { LangSwitch } from './LangSwitch'
 import { MobileTabBar, SideNav } from './SideNav'
 
@@ -60,7 +60,6 @@ export async function AppShell({ children }: { children: ReactNode }) {
           <div className="as__head">
             <Brand href={l('/app')} />
           </div>
-          <SidebarSearchForm lang={lang} />
           <SideNav lang={lang} />
           <div className="as__status">
             <p>
