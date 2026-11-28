@@ -28,8 +28,8 @@ export const USDT0_ASSETS: Readonly<Record<X402Network, TokenAssetConfig>> = {
 export const PRICING = {
   humanWeb: 'Free',
   freeDailyChecks: 100,
-  standardCheckUsd: '0.005',
-  standardCheckAmount: '5000',
+  standardCheckUsd: '0.001',
+  standardCheckAmount: '1000',
   deepCheckUsd: '0.002',
   deepCheckAmount: '2000',
   freeBadgesCap: 25,

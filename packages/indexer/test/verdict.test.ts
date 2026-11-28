@@ -96,10 +96,11 @@ describe('circuit verdicts on the PoD processor', () => {
     ])
   })
 
-  it('equal cost started later loses the tie (caution tie-loss risk)', async () => {
+  it('equal cost started later loses the tie, shown as mining risk without moving the provenance level', async () => {
     const v = check(await indexed(), { kind: 'circuit', processor: POD_PROCESSOR, id: 4 })
-    expect(codes(v)).toContain('POD_TIE_LOST')
-    expect(v.level).toBe('caution')
+    const tie = v.findings.find((f) => f.code === 'POD_TIE_LOST')!
+    expect(tie.severity).toBe('info')
+    expect(v.level).toBe('clear')
   })
 })
 

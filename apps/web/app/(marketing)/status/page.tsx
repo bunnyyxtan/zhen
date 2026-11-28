@@ -230,13 +230,13 @@ export default async function StatusPage() {
                           ? t(` at block ${fmt(alertSummary.stats.lastCheckedBlock)}`, `（区块 ${fmt(alertSummary.stats.lastCheckedBlock)}）`)
                           : null}
                         {t(
-                          ` (every 5 minutes, plus a daily 04:17 UTC backup) · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks · ${alertSummary.pendingRetries} retries queued.`,
+                          ` (every 5 minutes, plus a daily 04:17 UTC backup) · ${alertSummary.telegramWatches} TG ${alertSummary.telegramWatches === 1 ? 'watch' : 'watches'} · ${alertSummary.webhooks} ${alertSummary.webhooks === 1 ? 'webhook' : 'webhooks'} · ${alertSummary.pendingRetries} ${alertSummary.pendingRetries === 1 ? 'retry' : 'retries'} queued.`,
                           `（每 5 分钟一次，另有每日 04:17 UTC 备份）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook · ${alertSummary.pendingRetries} 个待重试。`,
                         )}
                       </>
                     ) : (
                       t(
-                        `Every 5 minutes, plus a daily 04:17 UTC backup · ${alertSummary.telegramWatches} TG watches · ${alertSummary.webhooks} webhooks.`,
+                        `Every 5 minutes, plus a daily 04:17 UTC backup · ${alertSummary.telegramWatches} TG ${alertSummary.telegramWatches === 1 ? 'watch' : 'watches'} · ${alertSummary.webhooks} ${alertSummary.webhooks === 1 ? 'webhook' : 'webhooks'}.`,
                         `每 5 分钟一次，另有每日 04:17 UTC 备份 · ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook。`,
                       )
                     )}

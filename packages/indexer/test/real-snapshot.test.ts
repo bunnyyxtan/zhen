@@ -19,13 +19,13 @@ describe.skipIf(!existsSync(SNAPSHOT))('real X Layer snapshot provenance proofs'
     db.close()
   })
 
-  it('classifies reference-cost circuit 1961.2.323 (C = Cref = 2,500) as clear REFERENCE_DESIGN with 85% top-2 concentration', () => {
+  it('classifies reference-cost circuit 1961.2.323 (C = Cref = 2,500) as clear REFERENCE_DESIGN with 84% top-2 concentration', () => {
     const db = new DatabaseSync(SNAPSHOT, { readOnly: true })
     const v = check(db, { kind: 'circuit', processor: POD_PROCESSOR, id: 1961 })
     const ref = v.findings.find((f) => f.code === 'REFERENCE_DESIGN')
     expect(ref).toBeDefined()
     expect(ref!.data.originId).toBe(1648)
-    expect(ref!.data.top2WalletSharePct).toBe(85)
+    expect(ref!.data.top2WalletSharePct).toBe(84)
     expect(v.findings.some((f) => f.code === 'POD_REFERENCE_COST')).toBe(true)
     expect(v.level).toBe('clear')
     db.close()

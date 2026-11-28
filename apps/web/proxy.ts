@@ -9,6 +9,17 @@ const SECTION_HOSTS: Readonly<Record<string, string>> = {
   'app.usezhen.xyz': '/app',
 }
 
+/** docs.usezhen.xyz/api is the short form of the API reference. */
+const DOC_ALIASES: Readonly<Record<string, string>> = { '/api': '/docs/api', '/checks': '/docs/checks', '/badges': '/docs/badges' }
+
+/** A verdict URL whose address, id or netlist id is malformed can never resolve: answer a real 404, not a 200 shell. */
+function malformedVerdictPath(path: string): boolean {
+  if (/^\/c\/[^/]+\/[^/]+$/.test(path)) return !/^\/c\/0x[0-9a-fA-F]{40}\/\d+$/.test(path)
+  if (/^\/n\/[^/]+$/.test(path)) return !/^\/n\/0x[0-9a-fA-F]{64}$/.test(path)
+  if (/^\/processors\/[^/]+$/.test(path)) return !/^\/processors\/0x[0-9a-fA-F]{40}$/.test(path)
+  return false
+}
+
 /**
  * Chinese pages live under /zh. They are rewritten to the same routes as English, with the language in a request
  * header that lib/i18n.ts reads. Both headers are always overwritten, so a client cannot set them.
@@ -18,7 +29,7 @@ export function proxy(request: NextRequest): NextResponse {
   const zh = pathname === '/zh' || pathname.startsWith('/zh/')
   const stripped = zh ? pathname.slice(3) || '/' : pathname
   const host = (request.headers.get('host') ?? '').toLowerCase().replace(/:\d+$/, '')
-  const path = stripped === '/' ? (SECTION_HOSTS[host] ?? '/') : stripped
+  const path = stripped === '/' ? (SECTION_HOSTS[host] ?? '/') : ((host === 'docs.usezhen.xyz' ? DOC_ALIASES[stripped] : undefined) ?? stripped)
   // Each section has one address: on the production domains, a path that belongs to another host gets a permanent
   // redirect there, keeping the path, query and language (lib/hosts.ts maps paths to subdomains).
   if (host === ROOT_HOST || host.endsWith(`.${ROOT_HOST}`)) {
@@ -26,6 +37,7 @@ export function proxy(request: NextRequest): NextResponse {
     const here = host === ROOT_HOST ? undefined : host.slice(0, -(ROOT_HOST.length + 1))
     if (want && want !== here) return NextResponse.redirect(siteLink(zh ? 'zh' : 'en', `${path}${search}`), 301)
   }
+  if (malformedVerdictPath(path)) return NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
   const headers = new Headers(request.headers)
   headers.set('x-zhen-lang', zh ? 'zh' : 'en')
   headers.set('x-zhen-path', `${path}${search}`)

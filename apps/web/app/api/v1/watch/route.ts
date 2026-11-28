@@ -37,6 +37,12 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   const report = await evaluateWatchlist(targets)
+  if (rawTargets.trim() && !address && report.items.length === 0) {
+    return NextResponse.json(
+      { ok: false, error: `No recognised target in "${rawTargets.slice(0, 80)}". Use 80.2.323, task:100 or a 0x address.` },
+      { status: 400, headers: MACHINE_CORS_HEADERS },
+    )
+  }
   if (format === 'rss') {
     const xml = renderWatchRss(report, targets.join(','))
     return new Response(xml, {

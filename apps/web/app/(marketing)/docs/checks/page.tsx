@@ -53,8 +53,8 @@ export default async function DocsChecksPage() {
     ['NO_CIRCUITS', 'info', t('Processor', '处理器'), t('Zero circuits minted on the processor at snapshot block.', '截至快照区块，该处理器还没有电路。')],
     ['POD_LEADER', 'info', t('Mining', '挖矿'), t('Lowest-cost revealed design passing FabX test vectors for its task.', '通过 FabX 测试向量且已公开设计中成本最低。')],
     ['POD_REFERENCE_COST', 'info', t('Mining', '挖矿'), t('Runs at the task published reference cost (C = Cref); neutral baseline.', '以任务公布的参考成本（C = Cref）运行，属于中性参考基线。')],
-    ['POD_NOT_BEST', 'caution', t('Mining', '挖矿'), t('Passes vectors, but a lower-cost design already leads the task.', '通过测试向量，但已有成本更低的设计领先。')],
-    ['POD_TIE_LOST', 'caution', t('Mining', '挖矿'), t('Tie-loss risk: equal cost to the leader, but started at a later block.', '同分落后风险：成本与领先者相同，但开始区块更晚。')],
+    ['POD_NOT_BEST', 'info', t('Mining', '挖矿'), t('Passes vectors, but a lower-cost design already leads the task.', '通过测试向量，但已有成本更低的设计领先。')],
+    ['POD_TIE_LOST', 'info', t('Mining', '挖矿'), t('Tie-loss risk: equal cost to the leader, but started at a later block.', '同分落后风险：成本与领先者相同，但开始区块更晚。')],
     ['POD_FAILS_VECTORS', 'caution', t('Mining', '挖矿'), t('Fails one or more FabX test vectors; earns no task bonus.', '未通过 FabX 测试向量，无法获得任务奖励。')],
     ['POD_INELIGIBLE_REF', 'caution', t('Mining', '挖矿'), t('Contains REF opcodes, which FabX excludes from PoD mining.', '包含 REF 指令，不符合 FabX PoD 挖矿条件。')],
   ]

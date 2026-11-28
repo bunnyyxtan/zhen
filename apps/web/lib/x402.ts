@@ -85,6 +85,28 @@ function getHttpServer(kind: UsageKind, override?: FacilitatorClient): CachedSer
   return entry
 }
 
+/** What a client needs to pay, in the body of every 402 (the full challenge is also in the PAYMENT-REQUIRED header). */
+function paymentRequiredBody(kind: UsageKind): Record<string, unknown> {
+  const asset = activeTokenAsset()
+  const deep = kind === 'deep-check'
+  return {
+    ok: false,
+    error: 'Payment required',
+    price: {
+      usd: deep ? PRICING.deepCheckUsd : PRICING.standardCheckUsd,
+      amount: deep ? PRICING.deepCheckAmount : PRICING.standardCheckAmount,
+      decimals: asset.decimals,
+      symbol: asset.symbol,
+      asset: asset.address,
+      network: asset.network,
+    },
+    payTo: payToAddress(),
+    scheme: 'exact',
+    how: 'Sign an EIP-3009 transferWithAuthorization for the amount to payTo, then repeat this request with the signed payload (base64) in the PAYMENT-SIGNATURE header.',
+    docs: 'https://docs.usezhen.xyz/docs/api#x402',
+  }
+}
+
 export function hasPaymentCredential(req: Request): boolean {
   return Boolean(req.headers.get('payment-signature') || req.headers.get('x-payment'))
 }
@@ -125,9 +147,11 @@ export async function runWithX402Gate(
 
   const result = await entry.httpServer.processHTTPRequest(context)
   if (result.type === 'payment-error') {
+    const raw = result.response.body
+    const emptyBody = !raw || (typeof raw === 'object' && Object.keys(raw as object).length === 0)
     const body = result.response.isHtml
-      ? String(result.response.body ?? '')
-      : JSON.stringify(result.response.body ?? { ok: false, error: 'Payment required' })
+      ? String(raw ?? '')
+      : JSON.stringify(result.response.status === 402 && emptyBody ? paymentRequiredBody(opts.kind) : (raw ?? { ok: false, error: 'Payment required' }))
     return new NextResponse(body, {
       status: result.response.status,
       headers: {
@@ -194,7 +218,33 @@ export async function runWithX402Gate(
       timestamp: new Date().toISOString(),
     })
 
-    return handlerResponse
+    // The facilitator's own receipt says "pending" with no amount; say what was paid in the body too.
+    try {
+      const json = JSON.parse(responseBody.toString('utf8')) as Record<string, unknown>
+      const asset = activeTokenAsset()
+      const deep = opts.kind === 'deep-check'
+      const headers = new Headers(handlerResponse.headers)
+      headers.delete('content-length')
+      return NextResponse.json(
+        {
+          ...json,
+          payment: {
+            status: 'submitted',
+            amountUsd: deep ? PRICING.deepCheckUsd : PRICING.standardCheckUsd,
+            amount: deep ? PRICING.deepCheckAmount : PRICING.standardCheckAmount,
+            symbol: asset.symbol,
+            asset: asset.address,
+            network: asset.network,
+            payer: payer || null,
+            txHash: txHash || null,
+            explorer: txHash ? `${asset.explorerTxBase}${txHash}` : null,
+          },
+        },
+        { status: handlerResponse.status, headers },
+      )
+    } catch {
+      return handlerResponse
+    }
   } catch {
     return NextResponse.json(
       { ok: false, error: 'Payment settlement failed' },

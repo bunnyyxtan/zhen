@@ -163,6 +163,21 @@ export function subjectLabel(v: Verdict, lang: Lang): string {
 /** A finding's title or detail in the page's language; English when there is no translation. */
 export const findingText = (text: string, lang: Lang): string => (lang === 'zh' ? (findingZh(text) ?? text) : text)
 
+/** The mining side of a PoD circuit (cost rank, tie-loss), kept apart from the provenance level. Null when it has none. */
+export function miningNote(verdict: Verdict, lang: Lang): string | null {
+  const t = pick(lang)
+  const f = verdict.findings.find((x) => x.code === 'POD_NOT_BEST' || x.code === 'POD_TIE_LOST' || x.code === 'POD_LEADER' || x.code === 'POD_REFERENCE_COST')
+  if (!f) return null
+  const d = (f.data ?? {}) as Record<string, unknown>
+  const task = typeof d.task === 'string' ? d.task : null
+  if (f.code === 'POD_NOT_BEST' && typeof d.rank === 'number' && typeof d.designs === 'number') {
+    return t(`rank ${d.rank} of ${d.designs} on ${task ?? 'its task'} cost`, `${task ?? '该任务'} 成本排名第 ${d.rank} / ${d.designs}`)
+  }
+  if (f.code === 'POD_TIE_LOST') return t(`equal cost on ${task ?? 'its task'}, started later`, `${task ?? '该任务'} 成本相同但开始较晚`)
+  if (f.code === 'POD_LEADER') return t(`leads ${task ?? 'its task'} among revealed designs`, `在已公开设计中领先 ${task ?? '该任务'}`)
+  return t(`at ${task ?? 'its task'} reference cost`, `处于 ${task ?? '该任务'} 参考成本`)
+}
+
 interface VerdictViewProps {
   verdict: Verdict
   lang: Lang

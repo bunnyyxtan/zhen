@@ -6,7 +6,7 @@ import { pick, localize } from '@/lib/lang'
 import type { Lang, T } from '@/lib/lang'
 import { fmt, indexStats } from '@/lib/stats'
 import { SidePanelSkeleton } from './VerdictSkeleton'
-import { SEVERITY, area, findingText, verdictHeadline } from './VerdictView'
+import { SEVERITY, area, findingText, miningNote, verdictHeadline } from './VerdictView'
 import { VerifyBanner, VerifyScope } from './VerifyPanel'
 import { VerifySection } from './VerifySection'
 
@@ -89,6 +89,11 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
           <p className="vx-reading__eyebrow">{t('Zhen’s reading', 'Zhen 的读数')}</p>
           <p className="vx-reading__level">{verdictHeadline(verdict, lang)}</p>
           <p className="vx-reading__tally">{tally(verdict.findings, t)}</p>
+          {miningNote(verdict, lang) ? (
+            <p className="vx-reading__mining">
+              <span className="badge-tag">{t('Mining', '挖矿')}</span> {miningNote(verdict, lang)}
+            </p>
+          ) : null}
           <VerifyBanner lang={lang} />
         </div>
       </header>

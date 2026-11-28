@@ -47,7 +47,7 @@ Finding codes:
 |---|---|
 | Provenance | `ORIGIN`, `COMMON_TEMPLATE`, `OWN_REMINT`, `TRIVIAL_DESIGN`, `DUPLICATE` (caution), `ALREADY_TAPED_OUT` (netlist, caution) |
 | Twins | `SAME_FUNCTION` (truth-table or sampled proof; info (first design) / caution (later)) |
-| PoD | `POD_LEADER`, `POD_NOT_BEST`, `POD_TIE_LOST` (caution), `POD_FAILS_VECTORS` (caution), `POD_WEAK_VECTORS`, `POD_INELIGIBLE_REF` (caution) |
+| PoD | `POD_LEADER`, `POD_NOT_BEST`, `POD_TIE_LOST` (info: mining notes), `POD_FAILS_VECTORS` (caution), `POD_WEAK_VECTORS`, `POD_INELIGIBLE_REF` (caution) |
 | Processor | `OFFICIAL_PROCESSOR`, `IMPERSONATES_KNOWN` (danger), `NAME_SHARED_EARLIER`, `NAME_SHARED_LATER`, `NAME_CONTAINS_KNOWN`, `NAME_DEPLOYER_LOOKALIKES`, `NAME_CLEAR`, `SAME_DEPLOYER`, `NO_CIRCUITS` |
 
 Level is the worst severity (`clear` / `caution` / `danger`). `verdictHash` = keccak256 of the canonical JSON of {v, subject, level, checkedAtBlock, findings(code, severity, data)}.

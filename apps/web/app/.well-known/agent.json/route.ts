@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { anchorConfig } from '@/lib/anchor-chain'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { getLaunchSwitch, pricingHeadline, pricingMode } from '@/lib/launch-switch'
+import { siteLink } from '@/lib/hosts'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
 import { REGISTRY_ADDRESS } from '@/lib/registry-abi'
 import { siteBaseUrl } from '@/lib/share'
@@ -33,8 +34,8 @@ export async function GET(): Promise<NextResponse> {
         watch: `${origin}/api/v1/watch`,
         webhooks: `${origin}/api/v1/webhooks`,
         badgeSvg: `${origin}/api/v1/badge/svg`,
-        status: `${origin}/status`,
-        usage: `${origin}/usage`,
+        status: siteLink('en', '/status'),
+        usage: siteLink('en', '/usage'),
       },
       ...(anchor
         ? {
@@ -45,7 +46,7 @@ export async function GET(): Promise<NextResponse> {
               read: 'rootAt(uint64 snapshotBlock) returns (bytes32)',
               proofField: 'proof',
               statusField: 'anchor',
-              docs: `${origin}/docs/api#s5`,
+              docs: `${siteLink('en', '/docs/api')}#s5`,
             },
           }
         : {}),

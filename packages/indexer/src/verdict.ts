@@ -109,7 +109,8 @@ function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
   const others = same.filter((s) => !mine(s))
   const ours = same.filter(mine)
   const unsure = p.creator === null || others.some((s) => s.creator === null)
-  const from = unsure ? 'other or unconfirmed deployers' : 'other deployers'
+  const many = others.length !== 1
+  const from = unsure ? (many ? 'other or unconfirmed deployers' : 'another or unconfirmed deployer') : many ? 'other deployers' : 'another deployer'
   const data = {
     name: p.name,
     deployer: p.creator,
@@ -509,7 +510,7 @@ function twinFinding(
       code: 'SAME_FUNCTION',
       severity: 'info',
       title: `Same function as ${plural(twins.length, 'other circuit')} from this wallet: its own earlier design, rewired`,
-      detail: exhaustive ? 'Proved on the full truth table. The same wallet taped out the other circuit(s), so this is its own rewiring and not a copy.' : 'Matched on a fixed set of 16,384 test vectors. The same wallet taped out the other circuit(s), so this is its own rewiring and not a copy.',
+      detail: exhaustive ? 'Proved on the full truth table. The same wallet taped out the other circuit(s), so this is its own rewiring and not a copy.' : 'Matched on 16,384 sampled simulation steps. The same wallet taped out the other circuit(s), so this is its own rewiring and not a copy.',
       data: { ...summary(twins), proof: exhaustive ? 'truth-table' : 'sampled', ownRewire: true },
     }
   }
@@ -520,10 +521,10 @@ function twinFinding(
     detail: earliest
       ? exhaustive
         ? 'Proved on the full truth table. This circuit was taped out first, so the others may be rewired copies or independent designs.'
-        : 'Matched on a fixed set of 16,384 test vectors. This circuit was taped out first, so the others may be rewired copies or independent designs.'
+        : 'Matched on 16,384 sampled simulation steps. This circuit was taped out first, so the others may be rewired copies or independent designs.'
       : exhaustive
         ? 'Proved on the full truth table: a rewired copy, or an independent design of the same logic.'
-        : 'Matched on a fixed set of 16,384 test vectors: strong evidence, not proof.',
+        : 'Matched on 16,384 sampled simulation steps: strong evidence, not proof.',
     data: { ...summary(twins), proof: exhaustive ? 'truth-table' : 'sampled', ...(earliest ? { earliest: true } : {}) },
   }
 }
@@ -636,7 +637,7 @@ function podFinding(db: DatabaseSync, taskId: number, netlistId: string | undefi
   if (c > best) {
     return {
       code: 'POD_NOT_BEST',
-      severity: 'caution',
+      severity: 'info', // mining rank, not provenance: shown as the Mining chip, never moves the provenance level
       title: `Not the best design for ${data.task}: rank ${rank} of ${designs.length}`,
       detail: `Its cost C = ${c.toLocaleString('en-US')}; the best known is ${best.toLocaleString('en-US')}. Only the lowest-cost design earns the task bonus.`,
       data,
@@ -644,7 +645,7 @@ function podFinding(db: DatabaseSync, taskId: number, netlistId: string | undefi
   }
   return {
     code: 'POD_TIE_LOST',
-    severity: 'caution',
+    severity: 'info', // mining risk, not provenance: shown as the Mining chip
     title: `Tie-loss risk for ${data.task}: equal-cost design started first`,
     detail: `Circuit #${bestFirst.firstId} by ${short(bestFirst.firstMiner)} reached C = ${best.toLocaleString('en-US')} at block ${bestFirst.firstStart.toLocaleString('en-US')}. Tied designs cannot win the task lead.`,
     data,

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { DocPage, DocSection } from '@/components/DocPage'
 import { anchorConfig, anchorExplorerUrl } from '@/lib/anchor-chain'
 import { i18n } from '@/lib/i18n'
+import { PRICING, activeTokenAsset, payToAddress } from '@/lib/pricing'
 import { pageMeta } from '@/lib/share'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,6 +26,7 @@ export default async function DocsApiPage() {
     { id: 's2', label: t('GET /api/v1/badge/svg', 'GET /api/v1/badge/svg 徽章图') },
     { id: 's3', label: t('POST /api/v1/badge/sign', 'POST /api/v1/badge/sign 签名') },
     { id: 's4', label: t('Agent discovery & CORS', 'AI 代理发现与跨域') },
+    { id: 'x402', label: t('Paying with x402', '用 x402 付费') },
     ...(anchor ? [{ id: 's5', label: t('Verify a verdict yourself', '自行验证检查结果') }] : []),
   ]
 
@@ -215,6 +217,39 @@ const ok = await verifyTypedData({
 })`}</code>
         </pre>
       </DocSection>
+      <DocSection id="x402" num="4b" title={t('Paying with x402', '用 x402 付费')}>
+        <p>
+          {t(
+            `Only /api/v1/deep-check is paid: ${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} per call. /api/v1/check and the website are free.`,
+            `只有 /api/v1/deep-check 收费：每次 ${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}。/api/v1/check 与网站免费。`,
+          )}
+        </p>
+        <ul>
+          <li>{t('Token', '代币')}: <code>{activeTokenAsset().symbol}</code> <code>{activeTokenAsset().address}</code> ({activeTokenAsset().decimals} {t('decimals', '位小数')}, {activeTokenAsset().network})</li>
+          <li>{t('Amount', '金额')}: <code>{PRICING.deepCheckAmount}</code> {t('base units', '最小单位')} = {PRICING.deepCheckUsd} {PRICING.tokenSymbol}</li>
+          <li>{t('Pay to', '收款地址')}: <code>{payToAddress() ?? '—'}</code></li>
+          <li>{t('Gas', 'Gas')}: {t('the OKX facilitator submits the transfer and pays gas, so the payer needs only the token', 'OKX Facilitator 提交转账并支付 gas，付款方只需持有该代币')}</li>
+        </ul>
+        <ol>
+          <li>{t('Call the endpoint with no payment. It answers 402; the body shows the price, token and pay-to address, and the full challenge is base64 JSON in the PAYMENT-REQUIRED response header.', '不带支付直接调用，返回 402；响应体给出价格、代币与收款地址，完整挑战为 PAYMENT-REQUIRED 响应头中的 base64 JSON。')}</li>
+          <li>{t('Sign an EIP-3009 transferWithAuthorization (from you, to the pay-to address, the amount above). Token domain: name USD₮0, version 1, chainId 196, verifyingContract = the token. validBefore must fall within the challenge’s 60 seconds.', '签名 EIP-3009 transferWithAuthorization（付款方为你，收款方为上述地址，金额如上）。代币域：name 为 USD₮0，version 为 1，chainId 为 196，verifyingContract 为该代币。validBefore 须在挑战给出的 60 秒内。')}</li>
+          <li>{t('Repeat the same request with the signed payload, base64-encoded, in the PAYMENT-SIGNATURE request header (older clients send X-PAYMENT).', '在同一请求中把签名载荷（base64）放入 PAYMENT-SIGNATURE 请求头再次发送（旧客户端使用 X-PAYMENT）。')}</li>
+          <li>{t('On success you get 200 with the verdict and signed receipt, a PAYMENT-RESPONSE header, and a payment object in the body (status submitted, amount, payer, txHash).', '成功后返回 200，包含检查结果与签名回执、PAYMENT-RESPONSE 响应头，以及响应体中的 payment 对象（status 为 submitted，含金额、付款方与 txHash）。')}</li>
+        </ol>
+        <pre className="doc-code">
+          <code>{`# 1. see the price (HTTP 402)
+curl -si "https://usezhen.xyz/api/v1/deep-check?name=1056.2.323"
+
+# 2-3. let the x402 client sign and retry
+import { wrapFetchWithPayment, x402Client } from '@okxweb3/x402-fetch'
+import { ExactEvmScheme } from '@okxweb3/x402-evm/exact/client'
+
+const client = new x402Client().register('eip155:196', new ExactEvmScheme(evmSigner))
+const res = await wrapFetchWithPayment(fetch, client)('https://usezhen.xyz/api/v1/deep-check?name=1056.2.323')
+const { verdict, attestation, payment } = await res.json()`}</code>
+        </pre>
+      </DocSection>
+
       {anchor ? (
         <DocSection id="s5" num="05" title={t('Verify a verdict yourself (Merkle anchoring)', '自行验证检查结果（Merkle 锚定）')}>
           <p>

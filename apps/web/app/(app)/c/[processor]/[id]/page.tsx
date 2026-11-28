@@ -155,7 +155,9 @@ export default async function CircuitPage({ params }: { params: Params }) {
             <>
               {gateCount != null ? gateCount.toLocaleString('en-US') : (m.nand + m.latch).toLocaleString('en-US')}
               <span className="vp__note">
-                {m.nand.toLocaleString('en-US')} NAND · {m.latch.toLocaleString('en-US')} LATCH{m.refs > 0 ? ` · ${m.refs} REF` : ''}
+                {m.refs > 0 && gateCount != null
+                  ? t(`built from ${m.refs} referenced circuit${m.refs === 1 ? '' : 's'}; gates counted through the reference`, `由 ${m.refs} 个被引用的电路构成；门数按引用展开计算`)
+                  : `${m.nand.toLocaleString('en-US')} NAND · ${m.latch.toLocaleString('en-US')} LATCH${m.refs > 0 ? ` · ${m.refs} REF` : ''}`}
               </span>
             </>
           ) : gateCount != null ? (

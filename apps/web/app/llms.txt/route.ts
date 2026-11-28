@@ -25,7 +25,7 @@ export async function GET(): Promise<Response> {
 - \`GET ${origin}/api/v1/check\` adds \`proof\` (\`subjectId\`, \`verdictHash\`, \`leaf\`, sibling hashes, \`root\`, \`snapshotBlock\`) and \`anchor\` (\`anchored\`, \`snapshotBlock\`, \`latestAnchoredBlock\`) when the verdict is in the snapshot's tree.
 - Leaf: \`keccak256(0x00 || subjectId || verdictHash)\`. Node: \`keccak256(0x01 || min(a,b) || max(a,b))\`. \`proof.verdictHash\` hashes the public verdict (scheme \`zhen-merkle-v2\`: each finding's code, severity, title, detail and data), so you can recompute it from the response.
 - \`anchor.anchored\` is false for a snapshot whose root has not been posted yet; compare \`latestAnchoredBlock\`. A proof saved from an anchored snapshot keeps verifying against \`rootAt(snapshotBlock)\`.
-- Format and a copy-paste check: ${origin}/docs/api#s5
+- Format and a copy-paste check: ${siteLink('en', '/docs/api')}#s5
 `
     : ''
   const body = `# Zhen
@@ -69,7 +69,7 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 - \`DUPLICATE\` (\`caution\`): A different wallet taped out the same bytes first. Matches an earlier origin circuit (\`data.originProcessor\`, \`data.originId\`, \`data.top2WalletSharePct\`).
 - \`SAME_FUNCTION\` (\`info (first design) / caution (later)\`): Different wiring with identical truth table or 16,384-vector behaviour; the earliest design gets \`info\` and later ones get \`caution\`.
 - \`POD_LEADER\` (\`info\`): Lowest-cost revealed design passing FabX test vectors for its task.
-- \`POD_TIE_LOST\` / \`POD_NOT_BEST\` / \`POD_FAILS_VECTORS\` (\`caution\`): FabX PoD economic warnings (equal-cost earlier tie, higher cost, or failing vectors).
+- \`POD_FAILS_VECTORS\` (\`caution\`): fails FabX's task test vectors. \`POD_TIE_LOST\` / \`POD_NOT_BEST\` (\`info\`): mining notes (equal-cost earlier tie, or a higher cost than the leader); they show as a separate Mining line and never change the provenance level.
 - \`IMPERSONATES_KNOWN\` (\`danger\`): A processor or a circuit on it reuses a known processor name (\`FAB-Genisis\`) from a different deployer wallet. The evidence is the deployer, not intent.
 - \`NAME_CONTAINS_KNOWN\` (\`caution\`): The processor name contains a known processor name, from a different deployer.
 - \`NAME_DEPLOYER_LOOKALIKES\` (\`caution\`): The same deployer also deployed processors that reuse a known name.

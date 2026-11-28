@@ -141,8 +141,8 @@ describe('claims', () => {
     for (const src of [openapi, agent, llms, docs, home]) {
       expect(src).toContain('PRICING')
     }
-    expect(PRICING.standardCheckUsd).toBe('0.005')
-    expect(PRICING.standardCheckAmount).toBe('5000')
+    expect(PRICING.standardCheckUsd).toBe('0.001')
+    expect(PRICING.standardCheckAmount).toBe('1000')
     expect(PRICING.deepCheckUsd).toBe('0.002')
     expect(PRICING.deepCheckAmount).toBe('2000')
     expect(PRICING.freeDailyChecks).toBe(100)

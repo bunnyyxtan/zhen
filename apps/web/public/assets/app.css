@@ -513,6 +513,7 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .vx-reading__eyebrow { margin: 0; font: 500 12px/1.4 var(--font-text); color: var(--muted); }
 .vx-reading__level { margin: 0; max-width: 26ch; font: 500 clamp(24px, 1vw + 16px, 32px)/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
 .vx-reading[data-level="danger"] .vx-reading__level { color: var(--h6); }
+.vx-reading__mining { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 400 13px/1.4 var(--font-text); color: var(--muted); }
 .vx-reading__tally { margin: 0; max-width: 64ch; font: 400 13px/1.55 var(--font-mono); color: var(--muted); }
 .vx-reading[data-level="none"] .vx-reading__tally { font-family: var(--font-text); font-size: 14px; }
 

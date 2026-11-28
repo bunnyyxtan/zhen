@@ -318,6 +318,15 @@ main.vp > .vp__more { padding: 0 0 var(--s-9); }
 .doc-sec a:hover { text-decoration-color: var(--p-ink); }
 .doc-sec :not(pre) > code { font: 400 13.5px/1.4 var(--font-mono); background: #f4f4f5; padding: 2px 6px; border-radius: 5px; color: var(--p-ink); }
 
+@media (max-width: 767px) {
+  .doc-tbl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .doc-tbl, .doc-tbl tbody, .doc-tbl tr, .doc-tbl td { display: block; width: 100%; }
+  .doc-tbl tbody tr { padding: 12px 14px; border-bottom: 1px solid rgb(0 0 0 / .08); }
+  .doc-tbl tbody tr:last-child { border-bottom: 0; }
+  .doc-tbl td { padding: 2px 0; border: 0; text-align: left; }
+  .doc-tbl td:first-child { font-weight: 500; }
+  .doc-tbl .mono, .doc-tbl .num { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+}
 .doc-tbl-wrap { overflow-x: auto; border: 1px solid rgb(0 0 0 / .09); border-radius: 10px; }
 .doc-tbl { width: 100%; border-collapse: collapse; font: 400 13.5px/1.45 var(--font-text); }
 .doc-tbl th, .doc-tbl td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid rgb(0 0 0 / .08); }

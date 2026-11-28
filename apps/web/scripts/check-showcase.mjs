@@ -14,7 +14,7 @@ const codes = (subject) => check(db, subject).findings.map((f) => f.code)
 
 const pinned = [
   ['1056.2.323 (hero, true optimized PoD duplicate of #363)', { kind: 'circuit', processor: POD, id: 1056 }, ['DUPLICATE', 'POD_NOT_BEST', 'OFFICIAL_PROCESSOR'], 'caution'],
-  ['363.2.323 (origin of #1056 group)', { kind: 'circuit', processor: POD, id: 363 }, ['ORIGIN', 'POD_NOT_BEST', 'OFFICIAL_PROCESSOR'], 'caution'],
+  ['363.2.323 (origin of #1056 group)', { kind: 'circuit', processor: POD, id: 363 }, ['ORIGIN', 'POD_NOT_BEST', 'OFFICIAL_PROCESSOR'], 'clear'],
   ['1961.2.323 (GC-048 reference-cost baseline)', { kind: 'circuit', processor: POD, id: 1961 }, ['REFERENCE_DESIGN', 'POD_REFERENCE_COST', 'OFFICIAL_PROCESSOR'], 'clear'],
   ['80.2.323 (origin + PoD task 13 leader)', { kind: 'circuit', processor: POD, id: 80 }, ['ORIGIN', 'POD_LEADER', 'OFFICIAL_PROCESSOR'], 'clear'],
   ['48.2.265 (common template)', { kind: 'circuit', processor: byIdx(265), id: 48 }, ['COMMON_TEMPLATE'], 'clear'],

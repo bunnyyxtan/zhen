@@ -18,8 +18,8 @@ const LIST = '(.+)'
 /** Names the engine prints for known processors. */
 const NAMES: Readonly<Record<string, string>> = { 'FabX PoD processor (FAB-Genisis)': 'FabX PoD 处理器 (FAB-Genisis)' }
 const name = (s: string): string => NAMES[s] ?? s
-const from = (s: string): string => (s === 'other or unconfirmed deployers' ? '其他或未确认的部署者' : '其他部署者')
-const FROM = '(other deployers|other or unconfirmed deployers)'
+const from = (s: string): string => (s.includes('unconfirmed') ? '其他或未确认的部署者' : '其他部署者')
+const FROM = '(other deployers|other or unconfirmed deployers|another deployer|another or unconfirmed deployer)'
 const KNOWN = '(.+?)'
 const ORG = '(circuit #[\\d,]+ on this processor|0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4} #[\\d,]+)'
 const orgZh = (s: string): string => s.replace(/^circuit #([\d,]+) on this processor$/, '本处理器上的 #$1')
@@ -36,7 +36,7 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [new RegExp(`^This deployer also deployed ${N} processors? that reuses? a known name$`), (m) => `同一部署者还部署了 ${m[1]} 个沿用已知名称的处理器`],
   [/^Others: (.+)\. Check the deployer before trusting a name\.$/, (m) => `其他：${m[1]}。信任名称前，请先核对部署者。`],
   [/^Proved on the full truth table\. This circuit was taped out first, so the others may be rewired copies or independent designs\.$/, () => '已在完整真值表上证明。这个电路最先流片，其他的可能是重新接线的副本，也可能是独立设计。'],
-  [/^Matched on a fixed set of 16,384 test vectors\. This circuit was taped out first, so the others may be rewired copies or independent designs\.$/, () => '在固定的 16,384 个测试向量上结果一致。这个电路最先流片，其他的可能是重新接线的副本，也可能是独立设计。'],
+  [/^Matched on 16,384 sampled simulation steps\. This circuit was taped out first, so the others may be rewired copies or independent designs\.$/, () => '在 16,384 个抽样模拟步骤上结果一致。这个电路最先流片，其他的可能是重新接线的副本，也可能是独立设计。'],
   // processor names
   [new RegExp(`^This is the ${KNOWN}$`), (m) => `这是 ${name(m[1]!)}`],
   [new RegExp(`^${N} processors? from ${FROM} shares? its name: ${LIST}\\.$`), (m) => `另有 ${m[1]} 个处理器使用同一名称，来自${from(m[2]!)}：${m[3]}。`],
@@ -142,9 +142,9 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [new RegExp(`^(Same function|Same behaviour) as ${N} other circuits? with different wiring$`), (m) => `与 ${m[2]} 个接线不同的电路${m[1] === 'Same function' ? '功能相同' : '行为相同'}`],
   [new RegExp(`^(Same function|Same behaviour) as ${N} other circuits? from this wallet: its own earlier design, rewired$`), (m) => `与本钱包的 ${m[2]} 个电路${m[1] === 'Same function' ? '功能相同' : '行为相同'}：这是它自己早先设计的重新接线版本`],
   [/^Proved on the full truth table\. The same wallet taped out the other circuit\(s\), so this is its own rewiring and not a copy\.$/, () => '已在完整真值表上证明。其他电路由同一钱包流片，所以这是它自己的重新接线，不是副本。'],
-  [/^Matched on a fixed set of 16,384 test vectors\. The same wallet taped out the other circuit\(s\), so this is its own rewiring and not a copy\.$/, () => '在固定的 16,384 个测试向量上结果一致。其他电路由同一钱包流片，所以这是它自己的重新接线，不是副本。'],
+  [/^Matched on 16,384 sampled simulation steps\. The same wallet taped out the other circuit\(s\), so this is its own rewiring and not a copy\.$/, () => '在 16,384 个抽样模拟步骤上结果一致。其他电路由同一钱包流片，所以这是它自己的重新接线，不是副本。'],
   [/^Proved on the full truth table: a rewired copy, or an independent design of the same logic\.$/, () => '已在完整真值表上证明：可能是重新接线的副本，也可能是同一逻辑的独立设计。'],
-  [/^Matched on a fixed set of 16,384 test vectors: strong evidence, not proof\.$/, () => '在固定的 16,384 个测试向量上结果一致：证据很强，但不是证明。'],
+  [/^Matched on 16,384 sampled simulation steps: strong evidence, not proof\.$/, () => '在 16,384 个抽样模拟步骤上结果一致：证据很强，但不是证明。'],
   // PoD
   [/^Fails FabX's test vectors for (.+)$/, (m) => `没有通过 FabX 对 ${m[1]} 的测试向量`],
   [new RegExp(`^First failing vector: #${N}\\. It earns no task bonus\\.$`), (m) => `第一个失败的向量：#${m[1]}。它拿不到任务奖励。`],

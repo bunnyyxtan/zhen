@@ -19,7 +19,7 @@ Live app: **[usezhen.xyz](https://usezhen.xyz)** · Discovery: **[OpenAPI 3.1](h
 
 ## Why
 
-Out of **12,332** taped-out circuits across **458** processors on X Layer (as of block **77,096,560**), **2,299** are distinct designs. Some repeats are PoD reference baselines or starter templates; others are duplicates of earlier Proof-of-Design (PoD) submissions or circuits with tie-loss risk:
+Out of **12,333** taped-out circuits across **458** processors on X Layer (as of block **77,114,561**), **2,299** are distinct designs. Some repeats are PoD reference baselines or starter templates; others are duplicates of earlier Proof-of-Design (PoD) submissions or circuits with tie-loss risk:
 
 - **Every design has an origin:** Listings do not show which circuit taped out a netlist first, or whether a circuit is a common starter template vs. a duplicate of an earlier design.
 - **Tie-loss risk costs miners money:** FabX PoD pays only the lowest-cost valid design per task, breaking ties by earliest `start` block. Buying or mining an equal-cost later design can never win.
@@ -37,7 +37,7 @@ Zhen reads all of it from public X Layer and FabX state and returns a determinis
 | **Own re-mint** | `OWN_REMINT` | `info` (`clear`) | The wallet that minted the first public tape-out minted the design again; not a copy. Decided by the minting wallet, which never changes. |
 | **Tiny design** | `TRIVIAL_DESIGN` | `info` (`clear`) | 4 gates or fewer: too simple for a match to show copying. |
 | **Duplicate** | `DUPLICATE` | `caution` | A different wallet taped out the same bytes first. Factual pointer to the earlier origin circuit (`#X`), with neutral wallet concentration. |
-| **Tie-loss / Mining risk** | `POD_TIE_LOST`, `POD_NOT_BEST`, `POD_FAILS_VECTORS` | `caution` | Warns when an earlier block holds the same cost, a cheaper design leads, or task vectors fail. |
+| **Tie-loss / Mining risk** | `POD_TIE_LOST`, `POD_NOT_BEST` (`info`), `POD_FAILS_VECTORS` (`caution`) | see left | Mining notes: an earlier block holds the same cost or a cheaper design leads (shown as a separate Mining line, never moves the provenance level); a failing task vector is a caution. |
 | **Same name, different deployer** | `IMPERSONATES_KNOWN` | `danger` | Reserved strictly for processors using a known name (`FAB-Genisis`) from a different deployer wallet. |
 
 **What Zhen cannot see:** FabX PoD miners submit sealed `commitDesign` hashes before revealing. Every origin and leader verdict carries `checkedAtBlock` and states that unrevealed commitments cannot be checked until revealed. Enforced by [`docs/claims.md`](docs/claims.md) and [`claims.test.ts`](packages/indexer/test/claims.test.ts).
