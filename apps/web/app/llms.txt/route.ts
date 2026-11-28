@@ -86,7 +86,6 @@ ${anchorSection}
 - \`ZhenRegistry\`: \`0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819\`
 ${anchor ? `- \`ZhenAnchor\`: \`${anchor.address}\`\n` : ''}- \`ProcessorFactory\`: \`0x1f09daefa827f02cbb40967cc91b259763760761\`
 - \`FAB-Genisis\`: \`0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6\`
-- Source & MIT library (\`@zhen/core\`): https://github.com/bunnyyxtan/zhen
 `
   return new Response(body, {
     headers: { ...MACHINE_CORS_HEADERS, 'content-type': 'text/plain; charset=utf-8' },

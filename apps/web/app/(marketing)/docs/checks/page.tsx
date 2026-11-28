@@ -114,6 +114,12 @@ export default async function DocsChecksPage() {
             '每份检查结果根据最高严重度给出级别（clear、caution、danger），并对排序后的规范 JSON 计算 32 字节 keccak256 verdictHash。',
           )}
         </p>
+        <p>
+          {t(
+            'Two hashes, on purpose. The engine hash (verdictHash in the JSON, signed into badges and receipts) is the v1 hash (code, severity, data) over every finding Zhen computed, including any it hides from the public view. The Merkle proof uses a second hash, the public proof hash (proof.verdictHash, scheme zhen-merkle-v2), over the public verdict only. To verify a proof, recompute the public proof hash from the verdict you see. When no finding is hidden, the engine hash equals the v1 hash of the visible findings, so the two differ only by v1 versus v2 (v2 also covers titles and details).',
+            '有意保留两个哈希。引擎哈希（JSON 中的 verdictHash，写入徽章与回执签名）是对 Zhen 计算出的全部发现（含不对公众显示的）做 v1 哈希（code、severity、data）。Merkle 证明使用第二个哈希，即公开证明哈希（proof.verdictHash，方案 zhen-merkle-v2），只覆盖公开结果。验证证明时，请根据你看到的结果重新计算公开证明哈希。没有隐藏发现时，引擎哈希等于可见发现的 v1 哈希，两者的区别只是 v1 与 v2（v2 还覆盖标题与说明）。',
+          )}
+        </p>
         <pre className="doc-code">
           <code>{`verdictHash = keccak256(utf8(canonicalJson({
   v: 2,

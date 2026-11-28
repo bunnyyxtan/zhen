@@ -24,7 +24,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const paidAttempt = hasPaymentCredential(req)
   const quota = sw.paymentsEnabled && !paidAttempt ? await consumeFreeQuota(req) : await peekFreeQuota(req)
   const extraHeaders: Record<string, string> = {
-    ...quotaHeaders(quota),
+    ...(sw.paymentsEnabled ? quotaHeaders(quota) : {}),
     'x-zhen-launch-mode': sw.paymentsEnabled ? 'paid' : 'free',
   }
 

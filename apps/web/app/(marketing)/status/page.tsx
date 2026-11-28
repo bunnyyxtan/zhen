@@ -6,6 +6,7 @@ import type { AnchorEvent } from '@/lib/anchor-chain'
 import { i18n } from '@/lib/i18n'
 import { getLiveDelta } from '@/lib/live-delta'
 import { snapshotRoot } from '@/lib/merkle'
+import { PRICING } from '@/lib/pricing'
 import { holdersAsOf } from '@/lib/records'
 import { readFee } from '@/lib/registry'
 import { BUILDER_CODE, REGISTRY_ADDRESS, XLAYER_EXPLORER } from '@/lib/registry-abi'
@@ -71,7 +72,7 @@ export default async function StatusPage() {
       meta={[
         { label: t('Snapshot block', '快照区块'), value: fmt(s.block) },
         { label: t('Live chain head', '链上最新区块'), value: delta.headBlock ? fmt(delta.headBlock) : t('RPC timeout', 'RPC 超时') },
-        { label: t('Badge fee', '当前徽章费用'), value: fee === undefined ? t('RPC timeout', 'RPC 超时') : fee === '0' ? t('0 OKB (free launch)', '0 OKB（上线期免费）') : `${fee} OKB` },
+        { label: t('Badge fee', '当前徽章费用'), value: fee === undefined ? t('RPC timeout', 'RPC 超时') : fee === '0' ? t(`First ${PRICING.freeBadgesCap} badges free, then ${PRICING.badgeFeeAfterCapOkb} OKB`, `前 ${PRICING.freeBadgesCap} 枚徽章免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB`) : `${fee} OKB` },
         { label: t('Sync cadence', '同步机制'), value: t('Refreshed and anchored manually during the hackathon + live RPC check', '黑客松期间手动刷新并锚定 + 实时链上检查') },
       ]}
     >
@@ -230,14 +231,14 @@ export default async function StatusPage() {
                           ? t(` at block ${fmt(alertSummary.stats.lastCheckedBlock)}`, `（区块 ${fmt(alertSummary.stats.lastCheckedBlock)}）`)
                           : null}
                         {t(
-                          ` (every 5 minutes, plus a daily 04:17 UTC backup) · ${alertSummary.telegramWatches} TG ${alertSummary.telegramWatches === 1 ? 'watch' : 'watches'} · ${alertSummary.webhooks} ${alertSummary.webhooks === 1 ? 'webhook' : 'webhooks'} · ${alertSummary.pendingRetries} ${alertSummary.pendingRetries === 1 ? 'retry' : 'retries'} queued.`,
-                          `（每 5 分钟一次，另有每日 04:17 UTC 备份）· ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook · ${alertSummary.pendingRetries} 个待重试。`,
+                          ` · ${alertSummary.telegramWatches} TG ${alertSummary.telegramWatches === 1 ? 'watch' : 'watches'} · ${alertSummary.webhooks} ${alertSummary.webhooks === 1 ? 'webhook' : 'webhooks'} · ${alertSummary.pendingRetries} ${alertSummary.pendingRetries === 1 ? 'retry' : 'retries'} queued.`,
+                          ` · ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook · ${alertSummary.pendingRetries} 个待重试。`,
                         )}
                       </>
                     ) : (
                       t(
-                        `Every 5 minutes, plus a daily 04:17 UTC backup · ${alertSummary.telegramWatches} TG ${alertSummary.telegramWatches === 1 ? 'watch' : 'watches'} · ${alertSummary.webhooks} ${alertSummary.webhooks === 1 ? 'webhook' : 'webhooks'}.`,
-                        `每 5 分钟一次，另有每日 04:17 UTC 备份 · ${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook。`,
+                        `${alertSummary.telegramWatches} TG ${alertSummary.telegramWatches === 1 ? 'watch' : 'watches'} · ${alertSummary.webhooks} ${alertSummary.webhooks === 1 ? 'webhook' : 'webhooks'}.`,
+                        `${alertSummary.telegramWatches} 个 TG 关注 · ${alertSummary.webhooks} 个 Webhook。`,
                       )
                     )}
                   </td>

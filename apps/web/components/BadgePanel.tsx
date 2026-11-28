@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { EIP1193Provider, Hash } from 'viem'
 import { pick } from '@/lib/lang'
+import { PRICING } from '@/lib/pricing'
 import type { Lang, T } from '@/lib/lang'
 import type { BadgeView, SignResponse } from '@/lib/registry-abi'
 import { WalletPicker } from './WalletPicker'
@@ -275,7 +276,7 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
                   ? t('Hold this circuit? Record Zhen’s check on X Layer so buyers can see it.', '你持有这个电路吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。')
                   : t('Deployed this processor? Record Zhen’s check on X Layer so buyers can see it.', '这个处理器是你部署的吗？把 Zhen 的检查记录到 X Layer 上，买家就能看到。')}{' '}
                 {fee === '0'
-                  ? t('Free during launch: you pay only the gas.', '上线期间免费：只需支付 gas。')
+                  ? t(`First ${PRICING.freeBadgesCap} badges are free (you pay only the gas), then ${PRICING.badgeFeeAfterCapOkb} OKB.`, `前 ${PRICING.freeBadgesCap} 枚徽章免费（只需支付 gas），之后 ${PRICING.badgeFeeAfterCapOkb} OKB。`)
                   : fee
                     ? t(`Fee ${fee} OKB plus gas; your wallet shows the exact amount.`, `费用 ${fee} OKB 加 gas，以钱包显示的金额为准。`)
                     : t('Your wallet shows the fee and gas before you confirm.', '确认前，钱包会显示费用和 gas。')}

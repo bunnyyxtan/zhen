@@ -362,7 +362,7 @@ export default async function Home() {
                     `Free for humans on the web and ${PRICING.freeDailyChecks} free API checks/day. Beyond quota: $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} per standard check and $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} per signed deep check via OKX x402 on X Layer. First ${PRICING.freeBadgesCap} badges free, then ${PRICING.badgeFeeAfterCapOkb} OKB. Alerts: ${PRICING.alertsStatus.toLowerCase()}.`,
                     `网页端对人类永久免费，API 每日免费 ${PRICING.freeDailyChecks} 次。超出后通过 OKX x402 在 X Layer 按次结算：标准检查 $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}，签名深度检查 $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}。前 ${PRICING.freeBadgesCap} 枚徽章免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB。推送提醒：即将推出。`,
                   )}{' '}
-                  <strong>{pricingHeadline(pricingMode(sw), t)}</strong>
+                  <strong>{pricingMode(sw) === 'free' ? pricingHeadline('free', t) : null}</strong>
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--secondary" href="/openapi.json">

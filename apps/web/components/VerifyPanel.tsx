@@ -320,8 +320,8 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
       </dl>
       <p className="bdg__step">
         {t(
-          'The engine hash covers Zhen’s full internal verdict, including findings not shown publicly; the public proof hash covers only the public verdict (with titles and details), so you can recompute it from this page.',
-          '引擎哈希覆盖 Zhen 完整的内部结果（含未公开的检出项）；公开证明哈希只覆盖公开结果（含标题与说明），因此你可以直接从本页重新计算。',
+          'To verify, recompute the public proof hash: the v2 hash of the verdict on this page, titles and details included. The engine hash is the older v1 hash over every finding Zhen computed; it equals the v1 hash of the findings shown here unless some are hidden from the public view, and it is what badges and receipts sign.',
+          '验证时请重新计算公开证明哈希：即本页结果的 v2 哈希（含标题与说明）。引擎哈希是 Zhen 计算出的全部发现的旧版 v1 哈希；除非有发现不对公众显示，否则它等于本页所示发现的 v1 哈希，徽章与回执签名使用的就是它。',
         )}
       </p>
       <div className="bdg__act">

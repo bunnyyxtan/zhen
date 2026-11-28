@@ -23,7 +23,7 @@ export async function GET(): Promise<NextResponse> {
       version: '1.0.0',
       description:
         'Deterministic provenance, reference-cost, template, PoD tie-loss risk, and processor deployer checks for TapeOut circuits on X Layer (chain 196).',
-      license: { name: 'MIT', url: 'https://github.com/bunnyyxtan/zhen/blob/main/LICENSE' },
+      license: { name: 'MIT' },
     },
     servers: [{ url: origin, description: 'Zhen API (X Layer 196)' }],
     'x-zhen-x402': {
@@ -37,9 +37,7 @@ export async function GET(): Promise<NextResponse> {
       network: asset.network,
       asset: asset.address,
       symbol: asset.symbol,
-      freeDailyChecks: PRICING.freeDailyChecks,
-      standardCheckUsd: PRICING.standardCheckUsd,
-      standardCheckAmount: PRICING.standardCheckAmount,
+      ...(sw.paymentsEnabled ? { freeDailyChecks: PRICING.freeDailyChecks, standardCheckUsd: PRICING.standardCheckUsd, standardCheckAmount: PRICING.standardCheckAmount } : {}),
       deepCheckUsd: PRICING.deepCheckUsd,
       deepCheckAmount: PRICING.deepCheckAmount,
     },
@@ -47,7 +45,7 @@ export async function GET(): Promise<NextResponse> {
       '/api/v1/check': {
         get: {
           operationId: 'checkProvenance',
-          summary: `Check provenance and risk (${PRICING.freeDailyChecks} free/day, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} via x402)`,
+          summary: sw.paymentsEnabled ? `Check provenance and risk (${PRICING.freeDailyChecks} free/day, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} via x402)` : 'Check provenance and risk (free)',
           parameters: [
             { name: 'name', in: 'query', schema: { type: 'string', example: '1056.2.323' }, description: 'TapeOut dot-name (<id>.2.<processorIdx>).' },
             { name: 'processor', in: 'query', schema: { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$' }, description: 'Processor contract address.' },
@@ -72,7 +70,7 @@ export async function GET(): Promise<NextResponse> {
               },
             },
             '400': { description: 'Invalid query parameters.' },
-            '402': { description: `Payment required via OKX x402 ($${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}) after ${PRICING.freeDailyChecks} free daily checks.` },
+            '402': { description: sw.paymentsEnabled ? `Payment required via OKX x402 ($${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}) after ${PRICING.freeDailyChecks} free daily checks.` : 'Not returned while /check is free.' },
             '404': { description: 'Subject not found on X Layer or in the snapshot.' },
           },
         },

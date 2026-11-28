@@ -598,6 +598,16 @@ function init() {
     moments().catch(e => console.warn('system.js: moments', e)),
   ]).finally(() => { document.documentElement.dataset.ready = '1'; });
 }
+/** Stacked phone rows lose their header row: copy each column's heading onto its cells so a row still reads. */
+function tableLabels() {
+  document.querySelectorAll('.doc-tbl').forEach((t) => {
+    const heads = [...t.querySelectorAll('thead th')].map((h) => h.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach((r) => {
+      [...r.children].forEach((c, i) => { if (i > 0 && heads[i] && !c.hasAttribute('data-label')) c.setAttribute('data-label', heads[i]); });
+    });
+  });
+}
+try { tableLabels(); } catch (e) { console.warn('system.js: tableLabels', e); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
 

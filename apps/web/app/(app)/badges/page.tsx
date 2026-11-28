@@ -69,7 +69,7 @@ export default async function BadgesPage() {
         <div className="kpi">
           <p className="kpi__label">{t('Launch fee', '当前记录费用')}</p>
           <p className="kpi__value">{fee === undefined ? '—' : fee === '0' ? '0 OKB' : `${fee} OKB`}</p>
-          <p className="kpi__note">{fee === '0' ? t('Free during launch (gas only)', '上线期免费（仅需 gas）') : t('Read live from ZhenRegistry', '实时读取自合约')}</p>
+          <p className="kpi__note">{fee === '0' ? t(`First ${PRICING.freeBadgesCap} free (gas only), then ${PRICING.badgeFeeAfterCapOkb} OKB`, `前 ${PRICING.freeBadgesCap} 个免费（仅需 gas），之后 ${PRICING.badgeFeeAfterCapOkb} OKB`) : t('Read live from ZhenRegistry', '实时读取自合约')}</p>
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Registry contract', '注册合约')}</p>

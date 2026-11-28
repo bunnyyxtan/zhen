@@ -20,11 +20,23 @@ function malformedVerdictPath(path: string): boolean {
   return false
 }
 
+/** True when the API answers 404 for this circuit URL. Any other answer, or no answer in time, lets the page render. */
+async function circuitUnknown(request: NextRequest, path: string): Promise<boolean> {
+  const m = /^\/c\/(0x[0-9a-fA-F]{40})\/(\d+)$/.exec(path)
+  if (!m) return false
+  try {
+    const res = await fetch(`${request.nextUrl.origin}/api/v1/check?processor=${m[1]}&id=${m[2]}`, { signal: AbortSignal.timeout(2500) })
+    return res.status === 404
+  } catch {
+    return false
+  }
+}
+
 /**
  * Chinese pages live under /zh. They are rewritten to the same routes as English, with the language in a request
  * header that lib/i18n.ts reads. Both headers are always overwritten, so a client cannot set them.
  */
-export function proxy(request: NextRequest): NextResponse {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl
   const zh = pathname === '/zh' || pathname.startsWith('/zh/')
   const stripped = zh ? pathname.slice(3) || '/' : pathname
@@ -38,6 +50,9 @@ export function proxy(request: NextRequest): NextResponse {
     if (want && want !== here) return NextResponse.redirect(siteLink(zh ? 'zh' : 'en', `${path}${search}`), 301)
   }
   if (malformedVerdictPath(path)) return NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
+  if (!request.headers.has('rsc') && !request.headers.has('next-router-state-tree') && (await circuitUnknown(request, path))) {
+    return NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
+  }
   const headers = new Headers(request.headers)
   headers.set('x-zhen-lang', zh ? 'zh' : 'en')
   headers.set('x-zhen-path', `${path}${search}`)
