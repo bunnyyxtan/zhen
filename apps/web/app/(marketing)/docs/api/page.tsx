@@ -117,8 +117,8 @@ curl "https://usezhen.xyz/api/v1/check?netlistId=<32-byte-hash>&fpHash=<hash>&co
         </p>
         <p>
           {t(
-            'Beyond 100 free daily checks per IP/wallet, agents pay $0.005 USD₮0 on /api/v1/check or $0.02 USD₮0 on /api/v1/deep-check (EIP-712 signed) using OKX x402:',
-            '超出每日 100 次免费额度后，代理可通过 OKX x402 在 /api/v1/check（$0.005 USD₮0）或 /api/v1/deep-check（$0.02 USD₮0，附带签名回执）自动付费：',
+            'Agents pay $0.002 USD₮0 per call on /api/v1/deep-check (EIP-712 signed receipt) using OKX x402. /api/v1/check and the website stay free:',
+            '代理通过 OKX x402 为 /api/v1/deep-check 付费（每次 $0.002 USD₮0，附带签名回执）。/api/v1/check 与网站保持免费：',
           )}
         </p>
         <pre className="doc-code">

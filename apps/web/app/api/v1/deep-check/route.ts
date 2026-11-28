@@ -4,7 +4,7 @@ import type { Address, Hex } from 'viem'
 import { badgeConfig, currentHolder } from '@/lib/badge-signer'
 import { KIND, LEVEL, circuitSubject, processorSubject } from '@/lib/badge-typed'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
-import { getLaunchSwitch } from '@/lib/launch-switch'
+import { deepCheckPaid, getLaunchSwitch } from '@/lib/launch-switch'
 import { checkLiveRaw, parseSubjectLive } from '@/lib/live-chain'
 import { getLiveDelta } from '@/lib/live-delta'
 import { publicVerdict } from '@/lib/public-verdict'
@@ -38,7 +38,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const sw = await getLaunchSwitch()
-  const extraHeaders = { 'x-zhen-launch-mode': sw.paymentsEnabled ? 'paid' : 'free' }
+  const paid = deepCheckPaid(sw)
+  const extraHeaders = { 'x-zhen-launch-mode': paid ? 'paid' : 'free' }
 
   const executeDeepCheck = async (): Promise<NextResponse> => {
     const config = badgeConfig()
@@ -149,7 +150,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
   }
 
-  if (sw.paymentsEnabled) {
+  if (paid) {
     const label = sp.get('name') ?? sp.get('processor') ?? sp.get('netlistId') ?? 'subject'
     return runWithX402Gate(req, { kind: 'deep-check', targetLabel: label, extraHeaders }, executeDeepCheck)
   }

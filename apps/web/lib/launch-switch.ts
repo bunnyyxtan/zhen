@@ -83,6 +83,11 @@ export async function getLaunchSwitch(): Promise<LaunchSwitchState> {
   return state
 }
 
+/** Deep checks are paid when the global switch is on, or when ZHEN_DEEP_CHECK_PAID=true (deep-check only; /check and the site stay free). */
+export function deepCheckPaid(sw: LaunchSwitchState): boolean {
+  return sw.paymentsEnabled || process.env.ZHEN_DEEP_CHECK_PAID === 'true'
+}
+
 /** Updates the runtime launch switch immediately without restarting or redeploying. */
 export async function setLaunchSwitch(enabled: boolean): Promise<LaunchSwitchState> {
   const updatedAt = new Date().toISOString()

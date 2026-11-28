@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { DocPage, DocSection } from '@/components/DocPage'
 import { i18n } from '@/lib/i18n'
-import { getLaunchSwitch } from '@/lib/launch-switch'
+import { deepCheckPaid, getLaunchSwitch } from '@/lib/launch-switch'
 import { PRICING } from '@/lib/pricing'
 import { pageMeta } from '@/lib/share'
 
@@ -175,7 +175,7 @@ export default async function DocsOverviewPage() {
               <tr>
                 <td>{t('Signed Deep Check', '签名深度检查')}</td>
                 <td>{t('Agents & integrators', 'AI 代理与集成方')}</td>
-                <td className="mono">{sw.paymentsEnabled ? `$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}` : t('Free during launch', '上线期免费')}</td>
+                <td className="mono">{deepCheckPaid(sw) ? `$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}` : t('Free during launch', '上线期免费')}</td>
                 <td>{t(`$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} per call via x402: live ownerOf + badge state + EIP-712 signed receipt.`, `$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}/次 (x402)：含实时持有者、徽章状态与 EIP-712 签名回执。`)}</td>
               </tr>
               <tr>
