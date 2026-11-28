@@ -19,7 +19,7 @@ export async function VerifySection({ verdict, lang }: { verdict: Verdict | stri
         subject: verdict.subject,
         level: verdict.level,
         checkedAtBlock: verdict.checkedAtBlock,
-        findings: verdict.findings.map((f) => ({ code: f.code, severity: f.severity, data: f.data })),
+        findings: verdict.findings.map((f) => ({ code: f.code, severity: f.severity, title: f.title, detail: f.detail, data: f.data })),
       }}
       proof={anchored.proof}
       anchor={anchored.anchor}
