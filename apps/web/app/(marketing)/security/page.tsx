@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { DocSection, ProtocolStandalonePage } from '@/components/DocPage'
 import { anchorRoles } from '@/lib/anchor-chain'
+import { repoPublic } from '@/lib/hosts'
 import { i18n } from '@/lib/i18n'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
@@ -51,7 +52,7 @@ export default async function SecurityPage() {
       meta={[
         { label: t('Registry', '注册合约'), value: <a href={`${XLAYER_EXPLORER}/address/0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819`} rel="noopener noreferrer">0xba2B…9819</a> },
         { label: t('Source (Sourcify 196)', '源码校验 (Sourcify 196)'), value: <a href="https://repo.sourcify.dev/196/0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819" rel="noopener noreferrer">exact_match</a> },
-        { label: 'GitHub', value: <a href="https://github.com/bunnyyxtan/zhen" rel="noopener noreferrer">bunnyyxtan/zhen</a> },
+        ...(repoPublic() ? [{ label: 'GitHub', value: <a href="https://github.com/bunnyyxtan/zhen" rel="noopener noreferrer">bunnyyxtan/zhen</a> }] : []),
         { label: t('Holder gas cap', '持有者查询上限'), value: '50,000 gas' },
         { label: t('Ack SLA', '响应时限'), value: '72h / 7d' },
       ]}
@@ -155,13 +156,22 @@ export default async function SecurityPage() {
             </li>
             <li>
               <strong>{t('Private reporting:', '私密漏洞披露：')}</strong>{' '}
-              {t('Report issues via ', '请通过 GitHub 仓库的 ')}
-              <a href="https://github.com/bunnyyxtan/zhen/security/advisories/new" rel="noopener noreferrer">
-                {t('GitHub private security advisories', '私密漏洞报告通道')}
-              </a>
-              {t(
-                '. Expect acknowledgement within 72 hours and a status update within 7 days.',
-                ' 提交报告，请勿公开提交 Issue 或 PR。我们会在 72 小时内确认收到，并在 7 天内反馈进展。',
+              {repoPublic() ? (
+                <>
+                  {t('Report issues via ', '请通过 GitHub 仓库的 ')}
+                  <a href="https://github.com/bunnyyxtan/zhen/security/advisories/new" rel="noopener noreferrer">
+                    {t('GitHub private security advisories', '私密漏洞报告通道')}
+                  </a>
+                  {t(
+                    '. Expect acknowledgement within 72 hours and a status update within 7 days.',
+                    ' 提交报告，请勿公开提交 Issue 或 PR。我们会在 72 小时内确认收到，并在 7 天内反馈进展。',
+                  )}
+                </>
+              ) : (
+                t(
+                  'While the source repository is private, report issues to the team privately through the TapeOut Accelerate submission, and do not post them publicly. Expect acknowledgement within 72 hours and a status update within 7 days.',
+                  '源码仓库公开前，请通过 TapeOut Accelerate 的提交渠道向团队私下报告，请勿公开发布。我们会在 72 小时内确认收到，并在 7 天内反馈进展。',
+                )
               )}
             </li>
           </ul>

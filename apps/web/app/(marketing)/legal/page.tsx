@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { DocSection, LegalStandalonePage } from '@/components/DocPage'
+import { repoPublic } from '@/lib/hosts'
 import { i18n } from '@/lib/i18n'
 import { BUILDER_CODE, REGISTRY_ADDRESS, XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
@@ -65,9 +66,13 @@ export default async function LegalPage() {
             'Zhen’s smart contracts, indexer, @zhen/core bit-sliced simulator and web application are released under the MIT License. Anyone can audit the source code, recompute verdicts from X Layer state, or run their own verifier.',
             'Zhen 的智能合约、索引器、@zhen/core 并行模拟器与网页应用均采用 MIT 协议开源。任何人均可在本地审计源码、复算 X Layer 状态结论或独立运行验证节点。',
           )}{' '}
-          <a href="https://github.com/bunnyyxtan/zhen" rel="noopener noreferrer">
-            github.com/bunnyyxtan/zhen
-          </a>
+          {repoPublic() ? (
+            <a href="https://github.com/bunnyyxtan/zhen" rel="noopener noreferrer">
+              github.com/bunnyyxtan/zhen
+            </a>
+          ) : (
+            t('The source repository is private for now; the license applies to the code once it is published.', '源码仓库目前为私有；代码公开后适用该许可证。')
+          )}
         </p>
       </DocSection>
 

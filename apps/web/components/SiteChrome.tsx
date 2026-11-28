@@ -1,5 +1,5 @@
 import { i18n } from '@/lib/i18n'
-import { siteLink } from '@/lib/hosts'
+import { repoPublic, siteLink } from '@/lib/hosts'
 import { LangSwitch } from './LangSwitch'
 
 export const MAIN = ['Check a circuit', '检查电路'] as const
@@ -40,7 +40,7 @@ export async function Nav() {
         </a>
         <Logo href={l('/')} />
         <nav className="nav__links" aria-label={t('Main', '主导航')}>
-          {LINKS.map(([href, en, zh, external]) => (
+          {LINKS.filter(([href]) => repoPublic() || !href.includes('github.com')).map(([href, en, zh, external]) => (
             <div key={href} className="nav__item">
               <a className="nav__link" href={external ? href : to(href)} {...(external ? { rel: 'noopener noreferrer' } : {})}>
                 {t(en, zh)}
@@ -142,7 +142,7 @@ export async function Footer({ closing = false }: { closing?: boolean }) {
               <div key={c.title[0]} className="span-2 footer__col">
                 <h3>{t(...c.title)}</h3>
                 <ul>
-                  {c.links.map(([href, label, external]) => (
+                  {c.links.filter(([href]) => repoPublic() || !href.includes('github.com')).map(([href, label, external]) => (
                     <li key={href}>
                       <a href={external ? href : to(href)} {...(external ? { rel: 'noopener noreferrer' } : {})}>
                         {t(...label)}

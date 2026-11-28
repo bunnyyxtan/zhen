@@ -24,6 +24,18 @@ function malformedVerdictPath(path: string): boolean {
 async function circuitUnknown(request: NextRequest, path: string): Promise<boolean> {
   const m = /^\/c\/(0x[0-9a-fA-F]{40})\/(\d+)$/.exec(path)
   if (!m) return false
+  // Cheap first: the index alone settles circuits it holds and ids far beyond its processor's range.
+  try {
+    const quick = await fetch(`${request.nextUrl.origin}/api/v1/circuit-exists?processor=${m[1]}&id=${m[2]}`, { signal: AbortSignal.timeout(1500) })
+    if (quick.ok) {
+      const j = (await quick.json()) as { indexed: boolean; processorKnown: boolean; nextId: number | null }
+      if (j.indexed) return false
+      if (j.processorKnown && j.nextId !== null && Number(m[2]) > j.nextId + 10_000) return true
+    }
+  } catch {
+    // fall through to the full check
+  }
+  // Anything else may be a circuit newer than the snapshot: ask the full check, which also reads the live chain.
   try {
     const res = await fetch(`${request.nextUrl.origin}/api/v1/check?processor=${m[1]}&id=${m[2]}`, { signal: AbortSignal.timeout(2500) })
     return res.status === 404

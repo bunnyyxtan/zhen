@@ -2,6 +2,9 @@ import { localize } from './lang'
 import type { Lang } from './lang'
 
 const ROOT = 'usezhen.xyz'
+
+/** The source repository is private for now: pages show its links only when ZHEN_REPO_PUBLIC=true. */
+export const repoPublic = (): boolean => process.env.ZHEN_REPO_PUBLIC === 'true'
 /** Section roots: the subdomain's front page already shows them. */
 const SECTION_HOSTS: Readonly<Record<string, string>> = { docs: 'docs', status: 'status', app: 'app' }
 /** Product pages that live on the app subdomain. */
