@@ -38,6 +38,7 @@ export default async function DocsApiPage() {
       )}
       meta={[
         { label: t('Base URL', '基础地址'), value: 'https://usezhen.xyz/api/v1' },
+        { label: t('Hosts', '域名'), value: t('API on the root domain on purpose; pages live on app., docs. and status.', 'API 有意放在根域名；页面在 app.、docs.、status. 子域名') },
         { label: t('Auth', '鉴权'), value: t('None for reads', '只读接口免密钥') },
         { label: t('Sign limit', '签名限流'), value: '10 req/min / IP' },
       ]}
@@ -148,6 +149,37 @@ const res = await fetchWithPay('https://usezhen.xyz/api/v1/deep-check?name=1056.
             <code>&lt;script src=&quot;https://usezhen.xyz/embed.js&quot; data-zhen=&quot;1056.2.323&quot; async&gt;&lt;/script&gt;</code> — {t('Drop-in provenance card widget', '即插即用的链上溯源卡片组件')}
           </li>
         </ul>
+        <p>
+          {t(
+            'The deep-check response carries a signed EIP-712 receipt. Domain: name ZhenDeepCheck, version 1, chainId 196. kind: 1 circuit, 2 netlist, 3 processor. level: 0 clear, 1 caution, 2 danger. Verify it like this:',
+            'deep-check 响应附带 EIP-712 签名回执。域：name 为 ZhenDeepCheck，version 为 1，chainId 为 196。kind：1 电路，2 网表，3 处理器。level：0 无问题，1 值得细看，2 发现问题。验证方法：',
+          )}
+        </p>
+        <pre className="doc-code">
+          <code>{`import { verifyTypedData } from 'viem'
+
+const { attestation } = await (await fetch('https://usezhen.xyz/api/v1/deep-check?name=1056.2.323')).json()
+const m = attestation.message // checkedAtBlock, liveHeadBlock, issuedAt arrive as decimal strings
+const ok = await verifyTypedData({
+  address: attestation.signer,
+  domain: attestation.domain, // { name: 'ZhenDeepCheck', version: '1', chainId: 196 }
+  types: {
+    DeepCheckReceipt: [
+      { name: 'subject', type: 'bytes32' },
+      { name: 'kind', type: 'uint8' },
+      { name: 'verdictHash', type: 'bytes32' },
+      { name: 'level', type: 'uint8' },
+      { name: 'checkedAtBlock', type: 'uint64' },
+      { name: 'liveHeadBlock', type: 'uint64' },
+      { name: 'currentHolder', type: 'address' },
+      { name: 'issuedAt', type: 'uint64' },
+    ],
+  },
+  primaryType: 'DeepCheckReceipt',
+  message: { ...m, checkedAtBlock: BigInt(m.checkedAtBlock), liveHeadBlock: BigInt(m.liveHeadBlock), issuedAt: BigInt(m.issuedAt) },
+  signature: attestation.signature,
+})`}</code>
+        </pre>
         <pre className="doc-code">
           <code>{`// Register & verify signed Zhen alert webhooks (EIP-712 ZhenAlertWebhook/1/196)
 import { keccak256, toBytes, verifyTypedData } from 'viem'

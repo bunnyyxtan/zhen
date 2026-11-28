@@ -22,6 +22,11 @@ function cautionReason(verdict: Verdict, lang: Lang): string | undefined {
   const t = pick(lang)
   const d = f.data
 
+  // Processor findings come last, so reaching one here means the circuit's own checks found nothing.
+  if (verdict.subject.kind === 'circuit' && /^(NAME_|IMPERSONATES)/.test(f.code)) {
+    return t('the processor it was taped on has a name issue; the circuit itself has none', '所在处理器存在名称问题；电路本身没有问题')
+  }
+
   if (f.code === 'DUPLICATE') {
     const originProc = typeof d.originProcessor === 'string' ? d.originProcessor : undefined
     const originId = typeof d.originId === 'number' ? d.originId : undefined
@@ -111,6 +116,11 @@ function cautionReason(verdict: Verdict, lang: Lang): string | undefined {
 /** Verdict headline: carries the main reason when caution (amber) so two caution verdicts never read identically. */
 export function verdictHeadline(verdict: Verdict, lang: Lang): string {
   const base = levelText(verdict.level, lang)
+  if (verdict.level === 'clear') {
+    const origin = verdict.findings.some((f) => f.code === 'ORIGIN')
+    if (!origin) return base
+    return lang === 'zh' ? `${base}：这个设计最先公开流片` : `${base}: first public tape-out of this design`
+  }
   if (verdict.level !== 'caution') return base
   const reason = cautionReason(verdict, lang)
   if (!reason) return base
@@ -132,7 +142,7 @@ export function Heat({ level }: { level: Verdict['level'] }) {
   )
 }
 
-export const SEVERITY: Record<Finding['severity'], readonly [string, string]> = { danger: ['Issue', '问题'], caution: ['Check', '注意'], info: ['Note', '说明'] }
+export const SEVERITY: Record<Finding['severity'], readonly [string, string]> = { danger: ['Issue', '问题'], caution: ['Heads-up', '注意'], info: ['Note', '说明'] }
 
 export function area(code: string): readonly [string, string] {
   if (code.startsWith('POD_')) return ['Mining', '挖矿']

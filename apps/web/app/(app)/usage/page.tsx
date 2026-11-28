@@ -34,7 +34,7 @@ export default async function UsagePage() {
   return (
     <>
       <header className="pg-head">
-        <h1>{t('Usage & Proof', '用量与支付证明')}</h1>
+        <h1>{t('Live demo ledger', '实时演示账本')}</h1>
         <p>
           {sw.paymentsEnabled
             ? t(

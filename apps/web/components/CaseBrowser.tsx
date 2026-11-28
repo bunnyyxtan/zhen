@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { Verdict } from '@zhen/indexer'
+import { siteLink } from '@/lib/hosts'
 import { localize, pick } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
 import { Heat, levelText, VerdictView } from './VerdictView'
@@ -125,7 +126,7 @@ export function CaseBrowser({ rows, lang }: { rows: readonly CaseRow[]; lang: La
             ))}
           </select>
           <VerdictView key={current.query} verdict={current.verdict} title={current.name} lang={lang} />
-          <a className="link cb__more" href={localize(lang, current.href)}>
+          <a className="link cb__more" href={siteLink(lang, current.href)}>
             {t('Open this verdict', '打开这个结果')}
           </a>
         </div>

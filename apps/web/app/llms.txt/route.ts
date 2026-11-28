@@ -3,6 +3,7 @@ import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { getLaunchSwitch } from '@/lib/launch-switch'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
 import { siteBaseUrl } from '@/lib/share'
+import { siteLink } from '@/lib/hosts'
 
 export const runtime = 'nodejs'
 
@@ -52,8 +53,8 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 - \`GET ${origin}/api/v1/watch?targets=80.2.323,1056.2.323,task:100&format=json\` — Open watchlist alerts feed (\`format=json\` or \`format=rss\`)
 - \`POST ${origin}/api/v1/webhooks\` — Register up to ${PRICING.freeWebhooksPerAddress} EIP-712 signed alert webhooks per address (\`ZhenAlertWebhook/1/196\`, headers \`x-zhen-signature\`, \`x-zhen-signer\`, \`x-zhen-body-hash\`, \`x-zhen-timestamp\`, \`x-zhen-event-id\`)
 - \`GET ${origin}/api/v1/badge/svg?processor=0x...&id=80\` — Live SVG status shield from \`ZhenRegistry\`
-- \`GET ${origin}/status\` — Live index height and alert sweep heartbeat
-- \`GET ${origin}/usage\` — Public ledger of settled x402 checks and on-chain badges
+- \`GET ${siteLink('en', '/status')}\` — Live index height and alert sweep heartbeat
+- \`GET ${siteLink('en', '/usage')}\` — Public ledger of settled x402 checks and on-chain badges (a live demo ledger until there is real traffic)
 - \`GET ${origin}/openapi.json\` — OpenAPI 3.1.0 schema
 - \`GET ${origin}/.well-known/agent.json\` — Machine capability manifest (CORS enabled)
 
@@ -64,10 +65,14 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 - \`COMMON_TEMPLATE\` (\`info\`, \`level: clear\`): Starter or reference circuit shared across >= 10 wallets and >= 2 processors (or outside PoD).
 - \`OWN_REMINT\` (\`info\`, \`level: clear\`): The wallet holding the first public tape-out re-minted its own design; not a copy.
 - \`TRIVIAL_DESIGN\` (\`info\`, \`level: clear\`): 4 gates or fewer; too simple for a match to show copying.
+- \`ALREADY_TAPED_OUT\` (\`caution\`): Bare netlist bytes you are about to tape out already exist in the X Layer index.
 - \`DUPLICATE\` (\`caution\`): A different wallet taped out the same bytes first. Matches an earlier origin circuit (\`data.originProcessor\`, \`data.originId\`, \`data.top2WalletSharePct\`).
 - \`SAME_FUNCTION\` (\`info (first design) / caution (later)\`): Different wiring with identical truth table or 16,384-vector behaviour; the earliest design gets \`info\` and later ones get \`caution\`.
+- \`POD_LEADER\` (\`info\`): Lowest-cost revealed design passing FabX test vectors for its task.
 - \`POD_TIE_LOST\` / \`POD_NOT_BEST\` / \`POD_FAILS_VECTORS\` (\`caution\`): FabX PoD economic warnings (equal-cost earlier tie, higher cost, or failing vectors).
-- \`IMPERSONATES_KNOWN\` (\`danger\`): Reserved strictly for processors reusing a known name (\`FAB-Genisis\`) from a different deployer wallet.
+- \`IMPERSONATES_KNOWN\` (\`danger\`): A processor or a circuit on it reuses a known processor name (\`FAB-Genisis\`) from a different deployer wallet. The evidence is the deployer, not intent.
+- \`NAME_CONTAINS_KNOWN\` (\`caution\`): The processor name contains a known processor name, from a different deployer.
+- \`NAME_DEPLOYER_LOOKALIKES\` (\`caution\`): The same deployer also deployed processors that reuse a known name.
 
 ${anchorSection}
 ## Epistemic Limits (What Zhen Cannot See)

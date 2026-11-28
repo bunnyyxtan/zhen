@@ -34,6 +34,7 @@ export default async function Home() {
   const rows = cases()
   const p = panels()
   const first = rows[0]!
+  const caught = rows.find((r) => r.verdict.findings.some((f) => f.code === 'IMPERSONATES_KNOWN' || f.code === 'NAME_CONTAINS_KNOWN'))
 
   return (
     <>
@@ -51,6 +52,12 @@ export default async function Home() {
                   </span>
                 </a>
                 <h1 id="hero-h">{t('Provenance for TapeOut circuits on X Layer', 'X Layer 上 TapeOut 电路的链上溯源')}</h1>
+                <p className="hero__lead">
+                  {t(
+                    'Zhen tells you whether a TapeOut circuit came first, is a copy, or is a look-alike, and anchors each answer on X Layer so you can check it yourself.',
+                    'Zhen 告诉你一个 TapeOut 电路是最先出现、是副本，还是相似设计，并把每个结果锚定在 X Layer 上，你可以自己验证。',
+                  )}
+                </p>
                 <p className="hero__lead">
                   {t(
                     `Out of ${fmt(s.circuits)} circuits across ${fmt(s.processors)} processors on X Layer, ${fmt(s.uniqueNetlists)} are distinct designs. Zhen shows the origin, reference baseline, template status, PoD tie-loss risk and deployer of every one.`,
@@ -90,6 +97,43 @@ export default async function Home() {
             </div>
           </div>
         </section>
+
+        <section className="section" id="how" aria-labelledby="how-h">
+          <div className="wrap">
+            <h2 id="how-h">{t('How it works', '如何运作')}</h2>
+            <ol className="grid" style={{ listStyle: 'none', padding: 0, margin: 'var(--s-4) 0 0' }}>
+              <li className="card card--open span-4">
+                <h3>{t('1. We index every circuit', '1. 索引每个电路')}</h3>
+                <p>{t('Every TapeOut circuit and processor on X Layer is read from the chain into one snapshot.', '把 X Layer 上每个 TapeOut 电路和处理器从链上读入同一份快照。')}</p>
+              </li>
+              <li className="card card--open span-4">
+                <h3>{t('2. We compare logic and bytes', '2. 比对逻辑与字节')}</h3>
+                <p>{t('Same bytes, same behaviour with different wiring, and look-alike processor names are checked against everything earlier.', '相同字节、接线不同但行为相同的设计，以及相似的处理器名称，都会与更早的设计比对。')}</p>
+              </li>
+              <li className="card card--open span-4">
+                <h3>{t('3. We anchor the verdicts', '3. 锚定检查结果')}</h3>
+                <p>{t('A Merkle root of all verdicts is posted to X Layer, so anyone can verify one answer without trusting us.', '所有检查结果的 Merkle 根发布到 X Layer，任何人都可以在不信任我们的情况下验证单个结果。')}</p>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        {caught ? (
+          <section className="section" id="caught" aria-labelledby="caught-h">
+            <div className="wrap">
+              <h2 id="caught-h">{t('A look-alike, caught', '被识别出的相似设计')}</h2>
+              <p className="measure">
+                {t(
+                  `${caught.name} reuses the name of a known processor from a different deployer wallet. Zhen flags it on the processor and on every circuit taped out on it.`,
+                  `${caught.name} 沿用了已知处理器的名称，但部署者钱包不同。Zhen 会在该处理器及其上每个电路上标出。`,
+                )}
+              </p>
+              <a className="link" href={siteLink(lang, caught.href)}>
+                {t('Open this verdict', '打开这个结果')}
+              </a>
+            </div>
+          </section>
+        ) : null}
 
         <section className="section" id="cases" aria-labelledby="cases-h">
           <div className="wrap">

@@ -122,7 +122,7 @@ function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
       code: 'OFFICIAL_PROCESSOR',
       severity: 'info',
       title: `This is the ${KNOWN_PROCESSORS[p.address]}`,
-      detail: others.length > 0 ? `${plural(others.length, 'processor')} from ${from} share its name: ${others.map((s) => short(s.address)).join(', ')}.` : 'No other processor shares its name.',
+      detail: others.length > 0 ? `${plural(others.length, 'processor')} from ${from} ${others.length === 1 ? 'shares' : 'share'} its name: ${others.map((s) => short(s.address)).join(', ')}.` : 'No other processor shares its name.',
       data,
     })
   } else if (official) {
@@ -148,7 +148,7 @@ function nameFindings(p: ProcessorInfo, same: ProcessorInfo[]): Finding[] {
     out.push({
       code: 'NAME_SHARED_LATER',
       severity: 'info',
-      title: `First to use this name; ${plural(others.length, 'later processor')} from ${from} share it`,
+      title: `First to use this name; ${plural(others.length, 'later processor')} from ${from} ${others.length === 1 ? 'shares' : 'share'} it`,
       detail: `Others: ${others.map((s) => short(s.address)).join(', ')}.`,
       data,
     })
@@ -741,7 +741,7 @@ export function checkNetlist(db: DatabaseSync, subject: Extract<Subject, { kind:
         code: 'ALREADY_TAPED_OUT',
         severity: 'caution',
         title: `Already taped out ${plural(exact.length, 'time')}`,
-        detail: `Origin: ${short(exact[0]!.processor)} #${exact[0]!.id}. ${plural(totalWallets, 'wallet')} hold this design${conc}. A new tape-out does not inherit the origin's record.`,
+        detail: `Origin: ${short(exact[0]!.processor)} #${exact[0]!.id}. ${plural(totalWallets, 'wallet')} ${totalWallets === 1 ? 'holds' : 'hold'} this design${conc}. A new tape-out does not inherit the origin's record.`,
         data: { ...data, originProcessor: exact[0]!.processor, originId: exact[0]!.id, top1WalletSharePct, top2WalletSharePct, template: false },
       })
     }

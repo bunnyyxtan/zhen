@@ -56,7 +56,7 @@ function tally(findings: readonly Finding[], t: T): string {
   const n = { danger: 0, caution: 0, info: 0 }
   for (const f of findings) n[f.severity] += 1
   const part = (k: number, one: string, many: string, zh: string): string => (k ? t(`${k} ${k === 1 ? one : many}`, `${k} 条${zh}`) : '')
-  return [part(n.danger, 'issue', 'issues', '问题'), part(n.caution, 'check', 'checks', '注意'), part(n.info, 'note', 'notes', '说明')]
+  return [part(n.danger, 'issue', 'issues', '问题'), part(n.caution, 'heads-up', 'heads-ups', '注意'), part(n.info, 'note', 'notes', '说明')]
     .filter(Boolean)
     .join(t(' · ', ' · '))
 }

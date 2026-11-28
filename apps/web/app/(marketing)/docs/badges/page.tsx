@@ -122,7 +122,7 @@ const active = await client.readContract({
 <img src="https://usezhen.xyz/api/v1/badge/svg?processor=0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6&id=1961" alt="Zhen badge" />
 
 <!-- Direct buyer check link -->
-<a href="https://usezhen.xyz/check?q=1961.2.323">Check on Zhen</a>`}</code>
+<a href="https://app.usezhen.xyz/check?q=1961.2.323">Check on Zhen</a>`}</code>
         </pre>
         <p>
           {t('Browse recorded badges on ', '查看所有链上已记录徽章：')}

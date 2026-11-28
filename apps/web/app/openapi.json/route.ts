@@ -85,7 +85,7 @@ export async function GET(): Promise<NextResponse> {
             { name: 'netlistId', in: 'query', schema: { type: 'string', pattern: '^0x[0-9a-fA-F]{64}$' } },
           ],
           responses: {
-            '200': { description: 'Verdict plus live ownerOf/badge facts and EIP-712 DeepCheckReceipt signature.' },
+            '200': { description: 'Verdict plus live ownerOf/badge facts (liveFacts.badgeFreshness is stale when today\'s verdict is worse than the badge) and an EIP-712 DeepCheckReceipt signature. Domain: name ZhenDeepCheck, version 1, chainId 196. Struct: subject bytes32, kind uint8 (1 circuit, 2 netlist, 3 processor), verdictHash bytes32, level uint8 (0 clear, 1 caution, 2 danger), checkedAtBlock uint64, liveHeadBlock uint64, currentHolder address, issuedAt uint64.' },
             '402': { description: `Payment required via OKX x402 ($${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}).` },
           },
         },

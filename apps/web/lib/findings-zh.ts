@@ -39,7 +39,7 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [/^Matched on a fixed set of 16,384 test vectors\. This circuit was taped out first, so the others may be rewired copies or independent designs\.$/, () => '在固定的 16,384 个测试向量上结果一致。这个电路最先流片，其他的可能是重新接线的副本，也可能是独立设计。'],
   // processor names
   [new RegExp(`^This is the ${KNOWN}$`), (m) => `这是 ${name(m[1]!)}`],
-  [new RegExp(`^${N} processors? from ${FROM} share its name: ${LIST}\\.$`), (m) => `另有 ${m[1]} 个处理器使用同一名称，来自${from(m[2]!)}：${m[3]}。`],
+  [new RegExp(`^${N} processors? from ${FROM} shares? its name: ${LIST}\\.$`), (m) => `另有 ${m[1]} 个处理器使用同一名称，来自${from(m[2]!)}：${m[3]}。`],
   [/^No other processor shares its name\.$/, () => '没有其他处理器使用这个名称。'],
   [new RegExp(`^Not the ${KNOWN}: same name, different deployer$`), (m) => `不是 ${name(m[1]!)}：名称相同，部署者不同`],
   [new RegExp(`^Same name as ${KNOWN}, different deployer$`), (m) => `与 ${name(m[1]!)} 同名，但部署者不同`],
@@ -50,7 +50,7 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [new RegExp(`^The known processor is ${ADDR}\\. The deployer of this one is not confirmed yet\\.$`), (m) => `已知处理器是 ${m[1]}。这个的部署者还未确认。`],
   [new RegExp(`^Shares its name with ${N} earlier processors? from ${FROM}$`), (m) => `与 ${m[1]} 个更早的处理器同名，来自${from(m[2]!)}`],
   [new RegExp(`^The first is ${ADDR} \\(processor #${N}\\)\\. Names can repeat on TapeOut; check the address\\.$`), (m) => `第一个是 ${m[1]}（处理器 #${m[2]}）。TapeOut 上的名称可以重复，请核对地址。`],
-  [new RegExp(`^First to use this name; ${N} later processors? from ${FROM} share it$`), (m) => `最先使用这个名称；之后有 ${m[1]} 个处理器同名，来自${from(m[2]!)}`],
+  [new RegExp(`^First to use this name; ${N} later processors? from ${FROM} shares? it$`), (m) => `最先使用这个名称；之后有 ${m[1]} 个处理器同名，来自${from(m[2]!)}`],
   [new RegExp(`^Others: ${LIST}\\.$`), (m) => `其他：${m[1]}。`],
   [new RegExp(`^The same deployer runs ${N} other processors? with this name$`), (m) => `同一部署者还有 ${m[1]} 个同名处理器`],
   [new RegExp(`^Redeploys by ${SHORT}: ${LIST}\\.$`), (m) => `${m[1]} 重新部署的：${m[2]}。`],
@@ -191,7 +191,7 @@ const RULES: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
     (m) => `已经流片过 ${m[1]} 次`,
   ],
   [
-    new RegExp(`^Origin: ${SHORT} #${N}\\. ${N} wallets? hold this design${CONC}\\. A new tape-out does not inherit the origin's record\\.$`),
+    new RegExp(`^Origin: ${SHORT} #${N}\\. ${N} wallets? holds? this design${CONC}\\. A new tape-out does not inherit the origin's record\\.$`),
     (m) => `首次公开流片：${m[1]} #${m[2]}。${m[3]} 个钱包持有该设计${concZh(m[4])}。重新流片不会继承起点记录。`,
   ],
   [
