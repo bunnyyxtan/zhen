@@ -110,6 +110,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
             liveHeadBlock,
             currentHolder: subject.kind === 'circuit' ? liveHolder : null,
             badgeActive: liveBadge ? Boolean(liveBadge.active && !liveBadge.revoked) : false,
+            badgeFreshness: liveBadge ? (liveBadge.level === 'clear' && verdict.level !== 'clear') || (liveBadge.level === 'caution' && verdict.level === 'danger') ? 'stale' : 'fresh' : null,
           },
           attestation: {
             domain,

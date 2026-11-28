@@ -2,6 +2,7 @@ import 'server-only'
 import { JsonRpc, TOPIC_ATTESTED, TOPIC_REVOKED } from '@zhen/indexer'
 import type { BadgeRow } from '@zhen/indexer'
 import type { Hex } from 'viem'
+import { badgeFreshness, currentLevel } from './badge-freshness'
 import { indexDb } from './index-db'
 import { pathFor } from './public-verdict'
 import { readBadgesMap, registryAddress, seenBadges } from './registry'
@@ -15,6 +16,9 @@ export interface BadgeEntry {
   readonly href: string | null
   readonly seller: string
   readonly level: 'clear' | 'caution'
+  /** Today's verdict level, and whether it is worse than the level the badge was recorded at. */
+  readonly currentLevel: 'clear' | 'caution' | 'danger' | undefined
+  readonly stale: boolean
   readonly checkedAtBlock: number
   readonly issuedAtBlock: number
   readonly revoked: boolean
@@ -137,6 +141,13 @@ export async function listBadges(): Promise<BadgeEntry[]> {
     const revoked = live?.revoked ?? row?.revoked === 1
     const active = live ? live.active : undefined
 
+    const now =
+      kind === 'circuit' && row?.processor && row.circuit_id != null
+        ? currentLevel({ kind: 'circuit', processor: row.processor, id: row.circuit_id })
+        : kind === 'processor' && sub.startsWith('0x000000000000000000000000')
+          ? currentLevel({ kind: 'processor', address: `0x${sub.slice(-40)}` })
+          : undefined
+
     out.push({
       subject: sub,
       kind,
@@ -145,6 +156,8 @@ export async function listBadges(): Promise<BadgeEntry[]> {
       href,
       seller,
       level,
+      currentLevel: now,
+      stale: badgeFreshness(level, now) === 'stale',
       checkedAtBlock,
       issuedAtBlock,
       revoked,

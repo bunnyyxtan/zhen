@@ -115,13 +115,15 @@ export default async function BadgesPage() {
                   <td data-label={t('Kind', '类型')}>{r.kind === 'processor' ? t('Processor', '处理器') : t('Circuit', '电路')}</td>
                   <td data-label={t('Verdict', '检查结果')}>
                     <span className="heat-cell">
-                      <Heat level={r.level} />
-                      <span>{levelText(r.level, lang)}</span>
+                      <Heat level={r.stale && r.currentLevel ? r.currentLevel : r.level} />
+                      <span>{levelText(r.stale && r.currentLevel ? r.currentLevel : r.level, lang)}</span>
                     </span>
                   </td>
                   <td data-label={t('Status', '链上状态')}>
                     {r.revoked ? (
                       <span className="badge-tag badge-tag--revoked">{t('Revoked', '已撤销')}</span>
+                    ) : r.stale ? (
+                      <span className="badge-tag badge-tag--stale">{t('Stale: verdict is now worse', '已过期：现在的结果更差')}</span>
                     ) : r.active === true ? (
                       <span className="badge-tag badge-tag--on">{t('Active', '有效')}</span>
                     ) : r.active === false ? (

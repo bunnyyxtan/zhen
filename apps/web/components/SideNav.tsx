@@ -75,7 +75,7 @@ export function SideNav({ lang }: { lang: Lang }) {
 }
 
 interface TabItem extends Item {
-  readonly icon: 'overview' | 'processors' | 'check' | 'pod' | 'badges'
+  readonly icon: 'overview' | 'processors' | 'check' | 'pod' | 'watch'
 }
 
 const TABS: readonly TabItem[] = [
@@ -83,7 +83,7 @@ const TABS: readonly TabItem[] = [
   { href: '/processors', label: ['Processors', '处理器'], match: ['/processors'], icon: 'processors' },
   { href: '/check', label: ['Check', '检查'], match: ['/check', '/c/', '/n/', '/a/'], icon: 'check' },
   { href: '/pod', label: ['PoD', 'PoD 任务'], match: ['/pod'], icon: 'pod' },
-  { href: '/badges', label: ['Badges', '徽章'], match: ['/badges'], icon: 'badges' },
+  { href: '/watch', label: ['Watch', '关注'], match: ['/watch'], icon: 'watch' },
 ]
 
 function TabIcon({ kind }: { kind: TabItem['icon'] }) {
@@ -122,8 +122,8 @@ function TabIcon({ kind }: { kind: TabItem['icon'] }) {
   }
   return (
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true">
-      <path d="M10 3 16 5.5v4.2c0 3.5-2.5 6.2-6 7.3-3.5-1.1-6-3.8-6-7.3V5.5L10 3Z" strokeLinejoin="round" />
-      <path d="m7.5 10 1.75 1.75L12.75 8.25" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5.5 1.5 5.5h-13S5 12 5 8Z" strokeLinejoin="round" />
+      <path d="M8.5 16.5a1.6 1.6 0 0 0 3 0" strokeLinecap="round" />
     </svg>
   )
 }
