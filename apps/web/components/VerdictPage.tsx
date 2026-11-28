@@ -117,7 +117,7 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
           {t('Scope: public X Layer state only; unrevealed FabX commitments cannot be checked.', '范围：仅限 X Layer 公开链上状态；未公开的 FabX 密封提交无法检查。')}
         </span>
         <span title={hash}>
-          {t('Verdict hash', '结果哈希')} <b>{hash.slice(0, 10)}…{hash.slice(-6)}</b>
+          {t('Engine hash (signed into badges and receipts)', '引擎哈希（写入徽章与回执签名）')} <b>{hash.slice(0, 10)}…{hash.slice(-6)}</b>
         </span>
       </footer>
     </article>

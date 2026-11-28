@@ -23,6 +23,7 @@ export {
   pairHash,
   proofAt,
   publicVerdictHash,
+  toAnchorVerdict,
   rootOf,
   subjectId,
   verifyProof,

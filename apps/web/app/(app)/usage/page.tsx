@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { i18n } from '@/lib/i18n'
 import { isTestWallet } from '@/lib/test-wallets'
-import { getLaunchSwitch } from '@/lib/launch-switch'
+import { getLaunchSwitch, pricingMode } from '@/lib/launch-switch'
 import { PRICING, USDT0_ASSETS, activeTokenAsset } from '@/lib/pricing'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
@@ -29,6 +29,7 @@ export default async function UsagePage() {
   const { t, l } = await i18n()
   const [usage, sw] = await Promise.all([getUsageSummary(), getLaunchSwitch()])
   const asset = activeTokenAsset()
+  const mode = pricingMode(sw)
   const allTestPayments = usage.recentPayments.length > 0 && usage.recentPayments.every((r) => isTestWallet(r.payer))
 
   return (
@@ -36,15 +37,20 @@ export default async function UsagePage() {
       <header className="pg-head">
         <h1>{t('Live demo ledger', '实时演示账本')}</h1>
         <p>
-          {sw.paymentsEnabled
+          {mode === 'all-paid'
             ? t(
                 `Paid API calls settle directly to the seller wallet in ${PRICING.tokenSymbol} on ${asset.name} (${asset.network}). Every entry links to an X Layer transaction.`,
                 `付费 API 调用在 ${asset.name}（${asset.network}）以 ${PRICING.tokenSymbol} 直接结算至收款钱包，每笔记录均可核对链上交易。`,
               )
-            : t(
-                'Free during launch: all API checks are currently free while the launch switch is off. Counters below show real on-chain settlements, with project test transactions labelled.',
-                '上线期免费：当前支付开关处于关闭状态，全部检查免费开放。下方计数器仅展示真实链上结算记录，项目自测交易已标注。',
-              )}
+            : mode === 'deep-only'
+              ? t(
+                  `Deep checks are paid ($${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} via x402); basic checks stay free. Every payment below links to an X Layer transaction, and project test wallets are labelled.`,
+                  `深度检查按次付费（$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}，x402）；基础检查保持免费。下方每笔付款均可在 X Layer 上核对，项目测试钱包已标注。`,
+                )
+              : t(
+                  'Free during launch: all API checks are currently free while the launch switch is off. Counters below show real on-chain settlements, with project test transactions labelled.',
+                  '上线期免费：当前支付开关处于关闭状态，全部检查免费开放。下方计数器仅展示真实链上结算记录，项目自测交易已标注。',
+                )}
         </p>
       </header>
 
@@ -52,7 +58,11 @@ export default async function UsagePage() {
         <div className="kpi">
           <p className="kpi__label">{allTestPayments ? t('Settled standard checks (test)', '已结算标准检查（测试）') : t('Paid standard checks', '已付费标准检查')}</p>
           <p className="kpi__value">{fmt(usage.paidChecks)}</p>
-          <p className="kpi__note">{t(`$${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} after ${PRICING.freeDailyChecks}/day`, `每日 ${PRICING.freeDailyChecks} 次后 $${PRICING.standardCheckUsd}`)}</p>
+          <p className="kpi__note">
+            {mode === 'all-paid'
+              ? t(`$${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} after ${PRICING.freeDailyChecks}/day`, `每日 ${PRICING.freeDailyChecks} 次后 $${PRICING.standardCheckUsd}`)
+              : t('Basic checks are free', '基础检查免费')}
+          </p>
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Paid deep checks', '已付费深度检查')}</p>
@@ -67,11 +77,11 @@ export default async function UsagePage() {
           </p>
           <p className="kpi__value">${usage.totalUsdt0}</p>
           <p className="kpi__note">
-            {sw.paymentsEnabled
-              ? asset.network
-              : allTestPayments
-                ? t('Checks are free during launch; from test wallet', '上线期免费；来自项目测试钱包')
-                : t('Free during launch', '上线期免费')}
+            {allTestPayments
+              ? t('All from project test wallets', '全部来自项目测试钱包')
+              : mode === 'free'
+                ? t('Free during launch', '上线期免费')
+                : asset.network}
           </p>
         </div>
         <div className="kpi">

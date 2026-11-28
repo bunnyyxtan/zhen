@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { anchorConfig } from '@/lib/anchor-chain'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
-import { getLaunchSwitch } from '@/lib/launch-switch'
+import { getLaunchSwitch, pricingHeadline, pricingMode } from '@/lib/launch-switch'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
 import { REGISTRY_ADDRESS } from '@/lib/registry-abi'
 import { siteBaseUrl } from '@/lib/share'
@@ -58,8 +58,11 @@ export async function GET(): Promise<NextResponse> {
       payment: {
         protocol: 'x402',
         version: 2,
-        paymentsEnabled: sw.paymentsEnabled,
-        status: sw.paymentsEnabled ? 'active' : 'Free during launch',
+        paymentsEnabled: pricingMode(sw) !== 'free',
+        mode: pricingMode(sw),
+        checkPaid: sw.paymentsEnabled,
+        deepCheckPaid: pricingMode(sw) !== 'free',
+        status: pricingMode(sw) === 'all-paid' ? 'active' : pricingHeadline(pricingMode(sw), (en) => en).replace(/\.$/, ''),
         network: asset.network,
         asset: asset.address,
         symbol: asset.symbol,

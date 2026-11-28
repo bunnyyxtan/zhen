@@ -143,8 +143,8 @@ describe('claims', () => {
     }
     expect(PRICING.standardCheckUsd).toBe('0.005')
     expect(PRICING.standardCheckAmount).toBe('5000')
-    expect(PRICING.deepCheckUsd).toBe('0.02')
-    expect(PRICING.deepCheckAmount).toBe('20000')
+    expect(PRICING.deepCheckUsd).toBe('0.002')
+    expect(PRICING.deepCheckAmount).toBe('2000')
     expect(PRICING.freeDailyChecks).toBe(100)
     expect(PRICING.freeBadgesCap).toBe(25)
     expect(PRICING.badgeFeeAfterCapOkb).toBe('0.001')

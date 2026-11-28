@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { DocPage, DocSection } from '@/components/DocPage'
 import { i18n } from '@/lib/i18n'
-import { deepCheckPaid, getLaunchSwitch } from '@/lib/launch-switch'
+import { deepCheckPaid, getLaunchSwitch, pricingMode } from '@/lib/launch-switch'
 import { PRICING } from '@/lib/pricing'
 import { pageMeta } from '@/lib/share'
 
@@ -139,7 +139,12 @@ export default async function DocsOverviewPage() {
 
       <DocSection id="s4" num="04" title={t('Pricing & free commitment', '定价与免费承诺')}>
         <p>
-          {sw.paymentsEnabled
+          {pricingMode(sw) === 'deep-only'
+            ? t(
+                `Zhen stays free for people on the web, and /check is free for everyone. Signed deep checks cost $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} per call via OKX x402 on X Layer.`,
+                `Zhen 网页端对人类永久免费，/check 对所有人免费。签名深度检查通过 OKX x402 在 X Layer 按次收费 $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}。`,
+              )
+            : sw.paymentsEnabled
             ? t(
                 'Zhen stays free for people on the web. Automated machines get 100 free API checks/day, then pay per call in USD₮0 via OKX x402 on X Layer.',
                 'Zhen 网页端对人类永久免费。机器调用每日免费 100 次，超出后通过 OKX x402 在 X Layer 按次支付 USD₮0。',
@@ -169,13 +174,13 @@ export default async function DocsOverviewPage() {
               <tr>
                 <td>{t('Standard Check API', '标准检查接口')}</td>
                 <td>{t('Bots & marketplaces', '机器人与交易市场')}</td>
-                <td className="mono">{sw.paymentsEnabled ? `$${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}` : t('Free during launch', '上线期免费')}</td>
-                <td>{t(`${PRICING.freeDailyChecks} free checks/day per IP or wallet, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} via x402 (eip155:196).`, `每 IP 或钱包每日免费 ${PRICING.freeDailyChecks} 次，超出后 $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} (x402)。`)}</td>
+                <td className="mono">{sw.paymentsEnabled ? `$${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}` : t('Free', '免费')}</td>
+                <td>{sw.paymentsEnabled ? t(`${PRICING.freeDailyChecks} free checks/day per IP or wallet, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} via x402 (eip155:196).`, `每 IP 或钱包每日免费 ${PRICING.freeDailyChecks} 次，超出后 $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} (x402)。`) : t('No charge and no daily cap enforced right now. A quota and per-call price apply only if the global payments switch is turned on.', '当前不收费，也不执行每日上限。仅在全局支付开关开启后才有额度与单价。')}</td>
               </tr>
               <tr>
                 <td>{t('Signed Deep Check', '签名深度检查')}</td>
                 <td>{t('Agents & integrators', 'AI 代理与集成方')}</td>
-                <td className="mono">{deepCheckPaid(sw) ? `$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}` : t('Free during launch', '上线期免费')}</td>
+                <td className="mono">{deepCheckPaid(sw) ? `$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}` : t('Free', '免费')}</td>
                 <td>{t(`$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} per call via x402: live ownerOf + badge state + EIP-712 signed receipt.`, `$${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}/次 (x402)：含实时持有者、徽章状态与 EIP-712 签名回执。`)}</td>
               </tr>
               <tr>

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { PRICING } from './pricing'
 
 export type SwitchSource = 'edge-config' | 'runtime-file' | 'env'
 
@@ -86,6 +87,24 @@ export async function getLaunchSwitch(): Promise<LaunchSwitchState> {
 /** Deep checks are paid when the global switch is on, or when ZHEN_DEEP_CHECK_PAID=true (deep-check only; /check and the site stay free). */
 export function deepCheckPaid(sw: LaunchSwitchState): boolean {
   return sw.paymentsEnabled || process.env.ZHEN_DEEP_CHECK_PAID === 'true'
+}
+
+export type PricingMode = 'free' | 'deep-only' | 'all-paid'
+
+/** One answer for every page, feed and doc: nothing paid, only deep checks paid, or everything past the quota paid. */
+export function pricingMode(sw: LaunchSwitchState): PricingMode {
+  return sw.paymentsEnabled ? 'all-paid' : deepCheckPaid(sw) ? 'deep-only' : 'free'
+}
+
+/** The one-line pricing statement shown wherever a page says what costs money. Empty when everything past the quota is paid. */
+export function pricingHeadline(mode: PricingMode, t: (en: string, zh: string) => string): string {
+  if (mode === 'deep-only') {
+    return t(
+      `Deep-check $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} live; /check and the website are free.`,
+      `深度检查 $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} 已上线；/check 与网站免费。`,
+    )
+  }
+  return mode === 'free' ? t('Free during launch.', '上线期全部免费。') : ''
 }
 
 /** Updates the runtime launch switch immediately without restarting or redeploying. */

@@ -296,6 +296,10 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
           <dd>{t(`${proof.proof.length} hashes`, `${proof.proof.length} 个哈希`)}</dd>
         </div>
         <div>
+          <dt>{t('Public proof hash (v2, anchored)', '公开证明哈希（v2，已锚定）')}</dt>
+          <dd title={proof.verdictHash}>{short(proof.verdictHash)}</dd>
+        </div>
+        <div>
           <dt>{t('Anchor contract', '锚定合约')}</dt>
           <dd>
             <a href={anchor.explorer} target="_blank" rel="noopener noreferrer">
@@ -314,6 +318,12 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
           </div>
         ) : null}
       </dl>
+      <p className="bdg__step">
+        {t(
+          'The engine hash covers Zhen’s full internal verdict, including findings not shown publicly; the public proof hash covers only the public verdict (with titles and details), so you can recompute it from this page.',
+          '引擎哈希覆盖 Zhen 完整的内部结果（含未公开的检出项）；公开证明哈希只覆盖公开结果（含标题与说明），因此你可以直接从本页重新计算。',
+        )}
+      </p>
       <div className="bdg__act">
         <button type="button" className="btn btn--secondary" onClick={() => void run()} disabled={result.kind === 'running'}>
           {result.kind === 'running'

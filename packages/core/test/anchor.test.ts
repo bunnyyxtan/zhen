@@ -8,6 +8,7 @@ import {
   publicVerdictHash,
   rootOf,
   subjectId,
+  toAnchorVerdict,
   verifyProof,
   verifyVerdict,
 } from '../src/index.js'
@@ -111,6 +112,25 @@ describe('verifyVerdict', () => {
   it('rejects a proof for a different subject', () => {
     const other = verdict({ subject: { kind: 'circuit', processor: PROC, id: 1649 } })
     expect(verifyVerdict(other, { proof, root }).ok).toBe(false)
+  })
+  it('toAnchorVerdict keeps each finding title and detail, so a v2 proof verifies in the browser', () => {
+    const full = verdict({
+      findings: [
+        { code: 'ORIGIN', severity: 'info', title: 'Origin', detail: 'First public tape-out', data: { originId: 1648, wallets: 1 } },
+        { code: 'DUPLICATE', severity: 'caution', title: 'Same bytes', detail: 'Taped out earlier', data: { of: 363 } },
+      ] as never,
+    })
+    const leaf = leafHash(subjectId(full.subject as never), publicVerdictHash(full))
+    const rest = Array.from({ length: 5 }, (_, i) => leafHash(subjectId({ kind: 'circuit', processor: PROC, id: 200 + i }), `0x${String(i).padStart(64, '0')}`))
+    const all = [...rest, leaf].sort()
+    const lv = buildLevels(all)
+    const p = { proof: proofAt(lv, all.indexOf(leaf)), root: rootOf(lv), scheme: 'zhen-merkle-v2' }
+    const sent = toAnchorVerdict(full)
+    expect(sent.findings.map((f) => [f.title, f.detail])).toEqual([['Origin', 'First public tape-out'], ['Same bytes', 'Taped out earlier']])
+    expect(verifyVerdict(sent, p).ok).toBe(true)
+    // The bug this guards: dropping title and detail on the way to the verifier makes every v2 proof fail.
+    const stripped = { ...full, findings: full.findings.map((f) => ({ code: f.code, severity: f.severity, data: f.data })) }
+    expect(verifyVerdict(stripped, p).ok).toBe(false)
   })
   it('does not verify a netlist verdict', () => {
     expect(verifyVerdict(verdict({ subject: { kind: 'netlist' } }), { proof, root }).ok).toBe(false)

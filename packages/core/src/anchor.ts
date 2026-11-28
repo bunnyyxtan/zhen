@@ -153,6 +153,16 @@ export interface InclusionProof {
   readonly proof: readonly string[]
 }
 
+/** The exact fields the public hash covers, copied from a full verdict (v2 includes each finding's title and detail). */
+export function toAnchorVerdict(v: AnchorVerdict): AnchorVerdict {
+  return {
+    subject: v.subject,
+    level: v.level,
+    checkedAtBlock: v.checkedAtBlock,
+    findings: v.findings.map((f) => ({ code: f.code, severity: f.severity, title: f.title ?? '', detail: f.detail ?? '', data: f.data })),
+  }
+}
+
 /** Recompute the leaf from a verdict and check its proof. Trusts nothing in `p` except the root it is compared to. */
 export function verifyVerdict(v: AnchorVerdict, p: Pick<InclusionProof, 'proof' | 'root'> & { readonly scheme?: string }): { ok: boolean; leaf: string } {
   if (v.subject.kind === 'netlist') return { ok: false, leaf: '' }

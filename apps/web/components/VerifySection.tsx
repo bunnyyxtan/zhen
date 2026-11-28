@@ -1,3 +1,4 @@
+import { toAnchorVerdict } from '@zhen/core'
 import type { Verdict } from '@zhen/indexer'
 import { anchorConfig, anchorForVerdict } from '@/lib/anchor-chain'
 import type { Lang } from '@/lib/lang'
@@ -15,12 +16,7 @@ export async function VerifySection({ verdict, lang }: { verdict: Verdict | stri
   return (
     <VerifyPanel
       lang={lang}
-      verdict={{
-        subject: verdict.subject,
-        level: verdict.level,
-        checkedAtBlock: verdict.checkedAtBlock,
-        findings: verdict.findings.map((f) => ({ code: f.code, severity: f.severity, title: f.title, detail: f.detail, data: f.data })),
-      }}
+      verdict={toAnchorVerdict(verdict)}
       proof={anchored.proof}
       anchor={anchored.anchor}
       rpcUrl={cfg.publicRpcUrl}

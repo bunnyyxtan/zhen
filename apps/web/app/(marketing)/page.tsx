@@ -5,7 +5,7 @@ import { KitScripts } from '@/components/KitScripts'
 import { VerdictView } from '@/components/VerdictView'
 import { Arrow, Footer, MAIN, Nav } from '@/components/SiteChrome'
 import { i18n } from '@/lib/i18n'
-import { getLaunchSwitch } from '@/lib/launch-switch'
+import { getLaunchSwitch, pricingHeadline, pricingMode } from '@/lib/launch-switch'
 import { PRICING } from '@/lib/pricing'
 import { pageMeta } from '@/lib/share'
 import { shareTenths, tenthsText } from '@/lib/shares'
@@ -353,11 +353,16 @@ export default async function Home() {
               <div className="span-5 stack-5">
                 <h2 id="api-h">{t('The provenance API for humans, marketplaces and agents', '面向开发者、交易市场与 AI 代理的溯源 API')}</h2>
                 <p className="measure">
-                  {t(
+                  {pricingMode(sw) === 'deep-only'
+                    ? t(
+                        `Free for humans on the web, and /check is free. Signed deep checks cost $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} each via OKX x402 on X Layer. First ${PRICING.freeBadgesCap} badges free, then ${PRICING.badgeFeeAfterCapOkb} OKB. Alerts: ${PRICING.alertsStatus.toLowerCase()}.`,
+                        `网页端与 /check 免费。签名深度检查通过 OKX x402 在 X Layer 按次收费 $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}。前 ${PRICING.freeBadgesCap} 枚徽章免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB。推送提醒：即将推出。`,
+                      )
+                    : t(
                     `Free for humans on the web and ${PRICING.freeDailyChecks} free API checks/day. Beyond quota: $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} per standard check and $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} per signed deep check via OKX x402 on X Layer. First ${PRICING.freeBadgesCap} badges free, then ${PRICING.badgeFeeAfterCapOkb} OKB. Alerts: ${PRICING.alertsStatus.toLowerCase()}.`,
                     `网页端对人类永久免费，API 每日免费 ${PRICING.freeDailyChecks} 次。超出后通过 OKX x402 在 X Layer 按次结算：标准检查 $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol}，签名深度检查 $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol}。前 ${PRICING.freeBadgesCap} 枚徽章免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB。推送提醒：即将推出。`,
                   )}{' '}
-                  <strong>{!sw.paymentsEnabled ? t('Free during launch.', '上线期全部免费。') : null}</strong>
+                  <strong>{pricingHeadline(pricingMode(sw), t)}</strong>
                 </p>
                 <div className="btn-row">
                   <a className="btn btn--secondary" href="/openapi.json">

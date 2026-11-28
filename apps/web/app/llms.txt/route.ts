@@ -1,6 +1,6 @@
 import { anchorConfig } from '@/lib/anchor-chain'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
-import { getLaunchSwitch } from '@/lib/launch-switch'
+import { getLaunchSwitch, pricingHeadline, pricingMode } from '@/lib/launch-switch'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
 import { siteBaseUrl } from '@/lib/share'
 import { siteLink } from '@/lib/hosts'
@@ -36,10 +36,10 @@ Zhen traces every taped-out netlist back to its public on-chain origin, separate
 
 ## Pricing & x402 Agent Payments
 
-- Status: ${sw.paymentsEnabled ? `Active on ${asset.network}` : 'Free during launch (all endpoints free while launch switch is off)'}
+- Status: ${pricingMode(sw) === 'all-paid' ? `Active on ${asset.network}` : pricingHeadline(pricingMode(sw), (en) => en)}
 - Web UI & verdict pages: ${PRICING.humanWeb} for humans
-- \`GET ${origin}/api/v1/check\`: ${PRICING.freeDailyChecks} free checks/day per IP or \`X-Wallet-Address\`, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} (${PRICING.standardCheckAmount} base units) via OKX x402 on \`${asset.network}\` (\`${asset.address}\`)
-- \`GET ${origin}/api/v1/deep-check\`: $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} (${PRICING.deepCheckAmount} base units) via OKX x402 for live \`ownerOf\`, badge check, and EIP-712 signed receipt
+- \`GET ${origin}/api/v1/check\`: ${sw.paymentsEnabled ? `${PRICING.freeDailyChecks} free checks/day per IP or \`X-Wallet-Address\`, then $${PRICING.standardCheckUsd} ${PRICING.tokenSymbol} (${PRICING.standardCheckAmount} base units) via OKX x402 on \`${asset.network}\` (\`${asset.address}\`)` : 'free, no payment needed'}
+- \`GET ${origin}/api/v1/deep-check\`: ${pricingMode(sw) === 'free' ? 'free right now; priced at' : 'pay'} $${PRICING.deepCheckUsd} ${PRICING.tokenSymbol} (${PRICING.deepCheckAmount} base units) via OKX x402 on \`${asset.network}\` (\`${asset.address}\`) for live \`ownerOf\`, badge check, and EIP-712 signed receipt
 - Seller badges (\`ZhenRegistry\`): First ${PRICING.freeBadgesCap} badges free (gas only), then ${PRICING.badgeFeeAfterCapOkb} OKB
 - Watchlist alerts: Free within caps (${PRICING.freeTelegramWatchesPerChat} watches/Telegram chat, ${PRICING.freeWebhooksPerAddress} signed webhooks/address, open RSS/JSON feed); ${PRICING.alertsStatus}
 
