@@ -433,7 +433,9 @@ main > .hero--centred { height: auto; min-height: 100svh; } main > .hero--centre
 
 /* phones: tables stack (must come after the base .doc-tbl rules so it wins) */
 @media (max-width: 767px) {
-  .doc-tbl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .doc-tbl thead { display: none; }
+  .doc-sec li code, .doc-sec p code, .doc-sec td code { overflow-wrap: anywhere; white-space: normal; }
+  .doc-code { max-width: 100%; overflow-x: auto; }
   .doc-tbl, .doc-tbl tbody, .doc-tbl tr, .doc-tbl td { display: block; width: 100%; }
   .doc-tbl tbody tr { padding: 12px 14px; border-bottom: 1px solid rgb(0 0 0 / .08); }
   .doc-tbl tbody tr:last-child { border-bottom: 0; }
