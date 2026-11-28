@@ -767,9 +767,9 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   .vx__actions .btn { padding: 0 var(--s-3); font-size: 13.5px; }
 }
 
-/* Watch: a browser-only list. Once on, a quiet pill that says where it lives, with a × to remove it (never the orange action) */
-.watch-on { display: inline-flex; align-items: center; gap: 2px; height: var(--btn-h); padding: 0 4px 0 var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-btn); background: var(--bg); color: var(--ink); font: 500 var(--t-body)/1 var(--font-text); white-space: nowrap; cursor: default; }
-.watch-on__label::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--ink); vertical-align: middle; }
-.watch-on__x { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
-.watch-on__x:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-@media (hover: hover) and (pointer: fine) { .watch-on__x:hover { background: rgb(0 0 0 / .06); color: var(--ink); } }
+/* Watch: a browser-only list. Once on, an orange pill that says where it lives, with a × to remove it */
+.watch-on { display: inline-flex; align-items: center; gap: 2px; height: var(--btn-h); padding: 0 4px 0 var(--s-4); border: 1px solid transparent; border-radius: var(--r-btn); background: var(--action); color: var(--action-ink); font: 500 var(--t-body)/1 var(--font-text); white-space: nowrap; cursor: default; }
+.watch-on__label::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.watch-on__x { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.watch-on__x:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .watch-on__x:hover { background: rgb(255 255 255 / .2); } }
