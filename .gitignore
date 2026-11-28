@@ -10,6 +10,7 @@ graphify-out/
 # the app serves this read-only snapshot; refresh.yml updates it daily
 apps/web/data/*
 !apps/web/data/zhen.db
+!apps/web/data/anchors.json
 contracts/artifacts/
 contracts/cache/
 contracts/types/

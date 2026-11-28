@@ -1,0 +1,37 @@
+[
+  {
+    "snapshotBlock": 77096560,
+    "root": "0x0e357846c446eb1f593a82b3e0ebde94b87fc6d34ae3fadc083220b25bcbec49",
+    "txHash": "0x486c1425285e7639e1772791acffb62c756895787664daf07e033b53dc6ce5b5",
+    "blockNumber": 77096945,
+    "time": 1795865981
+  },
+  {
+    "snapshotBlock": 77085695,
+    "root": "0x6329bde3abbc6a480d3678721c3839c442287d9e2304a8f8947a47326a43d0ab",
+    "txHash": "0xe41d44305241f151e089bef2f9d220164460d891fecbeddcb70413da36fa53dd",
+    "blockNumber": 77085898,
+    "time": 1795854934
+  },
+  {
+    "snapshotBlock": 77029135,
+    "root": "0x4355629b7cdb6138351a20b4c50d1292b55bd46484e22e2a19050ec1f9b48c43",
+    "txHash": "0x25d70dfe5625dfd05c38c71db0db5488a4b5a53ee3d494b4198f5e6d1beceb0f",
+    "blockNumber": 77029346,
+    "time": 1795798382
+  },
+  {
+    "snapshotBlock": 77009439,
+    "root": "0xa923b61e8e85ece5a05357795668d63a13c060750f18fb049499cf2d1e357f74",
+    "txHash": "0xfb473a2463ca24c1399f73eaa0d6160709976c551d6ab7fe5a1312ef7277773e",
+    "blockNumber": 77026940,
+    "time": 1795795976
+  },
+  {
+    "snapshotBlock": 76928093,
+    "root": "0xa25cf6aa0b635038353252f6c76be559eaa14a88c9eae3e59c5b225a371b725a",
+    "txHash": "0xe72fb2d1e212c02d783353888d32e047e608175f6d5253e2921f4b2dc11e552b",
+    "blockNumber": 77007569,
+    "time": 1795776605
+  }
+]
