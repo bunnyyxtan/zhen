@@ -30,13 +30,6 @@ const GROUPS: readonly { title: readonly [string, string]; items: readonly Item[
     title: ['Check', '检查'],
     items: [{ href: '/check', label: ['Check a subject', '检查电路或处理器'], match: ['/check', '/c/', '/n/'] }],
   },
-  {
-    title: ['Open Source', '开源代码'],
-    items: [
-      { href: '/docs', label: ['Docs & API', '文档与接口'], match: ['/docs'] },
-      { href: 'https://github.com/bunnyyxtan/zhen', label: ['GitHub (MIT)', 'GitHub 仓库 (MIT)'], match: [], external: true },
-    ],
-  },
 ]
 
 /** On a phone the sidebar is a drawer held open by a checkbox; the shell stays mounted between pages, so close it. */
