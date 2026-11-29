@@ -591,7 +591,23 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   .vx__actions .btn, .vx-panel .bdg__act .btn, .wa .btn { min-height: 44px; height: 44px; }
   .vx-panel .bdg__act, .vx-panel .bdg__act .btn { width: 100%; justify-items: stretch; }
   .bdg__copy { min-height: 38px; padding: 6px 12px; flex: 1 1 auto; text-align: center; }
+  /* phone: the verdict text gets the full width (gauge above it), larger type, roomier taps */
+  .vx-reading__head { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+  .vx-reading__tally { font-size: 14px; }
+  .vx-finding__detail { font-size: 16px; line-height: 1.6; }
+  .vx-facts dd { font-size: 14px; }
+  .vx-reading__foot { font-size: 13px; }
+  .vd__detail { font-size: 16px; }
+  .vd__foot { font-size: 14px; }
+  .nav__bar, .nav:not(.is-open) .nav__actions { gap: var(--s-3); }
 }
+/* touch: a 44px target for the small "stop watching" x, and tap-to-copy hashes */
+@media (pointer: coarse) {
+  .watch-on { padding-right: 0; }
+  .watch-on__x { width: 44px; height: 44px; }
+}
+.vx-facts dd[title^="0x"] { cursor: copy; }
+.vx-facts dd[data-copied]::after { content: " · copied"; color: var(--muted); font-family: var(--font-text); font-size: 12px; }
 
 /* ================================================================ wallet picker (seller badge)
    A plain white sheet on a dimmed page: wallets as even rows, then the three steps a badge takes in DM Mono. */

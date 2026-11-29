@@ -608,6 +608,14 @@ function tableLabels() {
   });
 }
 try { tableLabels(); } catch (e) { console.warn('system.js: tableLabels', e); }
+/** Tap or click a shortened hash in a facts list to copy the full value (it is kept in the cell's title). */
+document.addEventListener('click', (e) => {
+  const dd = e.target.closest && e.target.closest('.vx-facts dd[title^="0x"]');
+  if (!dd || e.target.closest('a')) return;
+  const full = dd.getAttribute('title');
+  const done = () => { dd.setAttribute('data-copied', ''); setTimeout(() => dd.removeAttribute('data-copied'), 1400); };
+  try { navigator.clipboard.writeText(full).then(done, () => {}); } catch (err) { /* clipboard blocked: leave the title as is */ }
+});
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
 
