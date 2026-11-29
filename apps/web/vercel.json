@@ -8,11 +8,5 @@
       "source": "/((?!api/|_next/|assets/|usage|badges|watch|check|zh/usage|zh/badges|zh/watch|zh/check).*)",
       "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=86400" }]
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/v1/alerts/run",
-      "schedule": "17 4 * * *"
-    }
   ]
 }

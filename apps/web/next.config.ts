@@ -24,6 +24,7 @@ const config: NextConfig = {
     '/**': [
       './data/zhen.db',
       './data/anchors.json',
+      './data/stats.json',
       '../../node_modules/@zhen/indexer/**',
       '../../node_modules/@zhen/core/**',
       '../../packages/indexer/package.json',

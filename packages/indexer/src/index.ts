@@ -37,6 +37,8 @@ export type { Finding, Level, LiveCheckResult, LiveCircuitFacts, LiveProcessorFa
 export { HIDDEN_CODES, publicVerdict } from './public.js'
 export { planAnchor } from './anchor-plan.js'
 export type { AnchorChainState, AnchorPlan, AnchorPlanInput } from './anchor-plan.js'
+export { computeSiteStats } from './site-stats.js'
+export type { IndexStats, ProvenanceCounts } from './site-stats.js'
 export { buildMerkle, readMerkleLeaves } from './merkle.js'
 export type { MerkleBuild } from './merkle.js'
 export { fetchMinerRecords, fetchTasks } from './fabx.js'

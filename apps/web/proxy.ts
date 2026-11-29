@@ -45,6 +45,21 @@ async function circuitUnknown(request: NextRequest, path: string): Promise<boole
 }
 
 /**
+ * The site reads a read-only snapshot that changes only when a new deploy ships (and every deploy starts with an empty
+ * CDN cache), so pages can sit in the CDN for a long time. Without this header Next marks every page `no-store` and each
+ * view runs a function. Long: pages that only read the snapshot. Short: pages with live chain or ledger reads.
+ */
+const CACHE_LONG = 'public, s-maxage=3600, stale-while-revalidate=86400'
+const CACHE_SHORT = 'public, s-maxage=300, stale-while-revalidate=3600'
+
+function pageCache(path: string, search: string): string | undefined {
+  if (path === '/check' && search) return undefined // a check query redirects to its verdict; nothing to cache
+  if (/^\/(status|usage|badges|pricing|a\/[^/]+)$/.test(path)) return CACHE_SHORT
+  if (/^\/(docs(\/[^/]+)?|security|terms|privacy|legal|app|check|watch|processors(\/[^/]+)?|pod(\/[^/]+)?|c\/[^/]+\/[^/]+|n\/[^/]+)?$/.test(path)) return CACHE_LONG
+  return undefined
+}
+
+/**
  * Chinese pages live under /zh. They are rewritten to the same routes as English, with the language in a request
  * header that lib/i18n.ts reads. Both headers are always overwritten, so a client cannot set them.
  */
@@ -61,9 +76,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     const here = host === ROOT_HOST ? undefined : host.slice(0, -(ROOT_HOST.length + 1))
     if (want && want !== here) return NextResponse.redirect(siteLink(zh ? 'zh' : 'en', `${path}${search}`), 301)
   }
-  if (malformedVerdictPath(path)) return NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
+  if (malformedVerdictPath(path)) {
+    const bad = NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
+    bad.headers.set('Cache-Control', CACHE_LONG) // a malformed address never becomes valid
+    return bad
+  }
   if (!request.headers.has('rsc') && !request.headers.has('next-router-state-tree') && (await circuitUnknown(request, path))) {
-    return NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
+    const unknown = NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
+    unknown.headers.set('Cache-Control', CACHE_SHORT) // may exist once the next snapshot or the chain has it
+    return unknown
   }
   const headers = new Headers(request.headers)
   headers.set('x-zhen-lang', zh ? 'zh' : 'en')
@@ -74,9 +95,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // (see app/api/check-go). In-app navigations keep the page's own redirect.
     return NextResponse.rewrite(new URL(`/api/check-go${search}`, request.url), { request: { headers } })
   }
-  if (!zh && path === pathname) return NextResponse.next({ request: { headers } })
-  const url = new URL(`${path}${search}`, request.url)
-  return NextResponse.rewrite(url, { request: { headers } })
+  const cache = request.method === 'GET' || request.method === 'HEAD' ? pageCache(path, search) : undefined
+  const response =
+    !zh && path === pathname
+      ? NextResponse.next({ request: { headers } })
+      : NextResponse.rewrite(new URL(`${path}${search}`, request.url), { request: { headers } })
+  if (cache) response.headers.set('Cache-Control', cache)
+  return response
 }
 
 export const config = {
