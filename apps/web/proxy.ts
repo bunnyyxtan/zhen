@@ -52,6 +52,15 @@ async function circuitUnknown(request: NextRequest, path: string): Promise<boole
 const CACHE_LONG = 'public, s-maxage=3600, stale-while-revalidate=86400'
 const CACHE_SHORT = 'public, s-maxage=300, stale-while-revalidate=3600'
 
+/**
+ * Vercel replaces the Cache-Control Next sets on a dynamic page with `no-store`, so the CDN gets its own header, which
+ * Vercel reads first and never sends to browsers. Other hosts read Cache-Control.
+ */
+function cacheFor(response: NextResponse, value: string): void {
+  response.headers.set('Cache-Control', value)
+  response.headers.set('Vercel-CDN-Cache-Control', value)
+}
+
 function pageCache(path: string, search: string): string | undefined {
   if (path === '/check' && search) return undefined // a check query redirects to its verdict; nothing to cache
   if (/^\/(status|usage|badges|pricing|a\/[^/]+)$/.test(path)) return CACHE_SHORT
@@ -78,12 +87,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
   if (malformedVerdictPath(path)) {
     const bad = NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
-    bad.headers.set('Cache-Control', CACHE_LONG) // a malformed address never becomes valid
+    cacheFor(bad, CACHE_LONG) // a malformed address never becomes valid
     return bad
   }
   if (!request.headers.has('rsc') && !request.headers.has('next-router-state-tree') && (await circuitUnknown(request, path))) {
     const unknown = NextResponse.rewrite(new URL('/not-found-invalid', request.url), { status: 404 })
-    unknown.headers.set('Cache-Control', CACHE_SHORT) // may exist once the next snapshot or the chain has it
+    cacheFor(unknown, CACHE_SHORT) // may exist once the next snapshot or the chain has it
     return unknown
   }
   const headers = new Headers(request.headers)
@@ -100,7 +109,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     !zh && path === pathname
       ? NextResponse.next({ request: { headers } })
       : NextResponse.rewrite(new URL(`${path}${search}`, request.url), { request: { headers } })
-  if (cache) response.headers.set('Cache-Control', cache)
+  if (cache) cacheFor(response, cache)
   return response
 }
 
