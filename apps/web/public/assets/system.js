@@ -638,8 +638,9 @@ function addCopyIcons() {
   document.querySelectorAll('.vx-facts dd').forEach((dd) => {
     if (dd.querySelector('.copy-ic')) return;
     const a = dd.querySelector('a[href]');
-    const m = a && a.getAttribute('href').match(/\/(?:address|tx)\/(0x[0-9a-fA-F]{40,64})/);
-    const full = m ? m[1] : (dd.getAttribute('title') || '').match(/^0x[0-9a-fA-F]{40,64}$/) ? dd.getAttribute('title') : null;
+    const hex = /0x[0-9a-fA-F]{40,64}/;
+    const m = (a && ((a.getAttribute('title') || '').match(hex) || (a.getAttribute('href') || '').match(hex))) || (dd.getAttribute('title') || '').match(hex);
+    const full = m ? m[0] : null;
     if (!full) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'copy-ic'; b.setAttribute('data-copy', full); b.setAttribute('aria-label', 'Copy full value'); b.title = 'Copy';
