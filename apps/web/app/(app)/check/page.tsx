@@ -115,8 +115,8 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
             <p className="ck3__wallet-h">{t('Audit your own wallet', '检查你的钱包资产')}</p>
             <p className="ck3__wallet-note">
               {t(
-                'Connect OKX Wallet or any browser wallet (read-only) to inspect every circuit you hold and see which qualify for a free launch badge.',
-                '只读连接 OKX Wallet 或浏览器钱包，查看你持有的全部电路及哪些符合上线期免费徽章条件。',
+                'Connect OKX Wallet or any browser wallet (read-only) to inspect every circuit you hold and see which qualify for a badge.',
+                '只读连接 OKX Wallet 或浏览器钱包，查看你持有的全部电路及哪些符合徽章条件。',
               )}
             </p>
           </div>

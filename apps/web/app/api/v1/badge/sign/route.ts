@@ -59,7 +59,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   if (fee === '0' && mintedCount >= PRICING.freeBadgesCap) {
     return fail(
       402,
-      `All ${PRICING.freeBadgesCap} free launch badges have been claimed. Update ZhenRegistry fee to ${PRICING.badgeFeeAfterCapOkb} OKB via set-fee.mjs.`,
+      `All ${PRICING.freeBadgesCap} free badges have been claimed. Update ZhenRegistry fee to ${PRICING.badgeFeeAfterCapOkb} OKB via set-fee.mjs.`,
     )
   }
 

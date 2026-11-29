@@ -4,7 +4,7 @@ export const MACHINE_CORS_HEADERS: Readonly<Record<string, string>> = {
   'access-control-allow-methods': 'GET, HEAD, OPTIONS',
   'access-control-allow-headers': 'Accept, Content-Type, X-Wallet-Address, X-PAYMENT, PAYMENT-SIGNATURE',
   'access-control-expose-headers':
-    'X-Zhen-Block, X-Zhen-Free-Limit, X-Zhen-Free-Remaining, X-Zhen-Free-Reset, X-Zhen-Launch-Mode, PAYMENT-REQUIRED, PAYMENT-RESPONSE, Link',
+    'X-Zhen-Block, X-Zhen-Launch-Mode, PAYMENT-REQUIRED, PAYMENT-RESPONSE, Link',
   link: '</openapi.json>; rel="service-desc", </llms.txt>; rel="help"',
 }
 

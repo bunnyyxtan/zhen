@@ -23,7 +23,7 @@ export async function GET(): Promise<Response> {
 
 - Each index snapshot has a Merkle root over the public verdict of every circuit and processor. Roots are posted to \`ZhenAnchor\` (\`${anchor.address}\`, eip155:${anchor.chainId}) with \`anchor(root, snapshotBlock)\`. Every posted root stays readable with \`rootAt(snapshotBlock)\`.
 - \`GET ${origin}/api/v1/check\` adds \`proof\` (\`subjectId\`, \`verdictHash\`, \`leaf\`, sibling hashes, \`root\`, \`snapshotBlock\`) and \`anchor\` (\`anchored\`, \`snapshotBlock\`, \`latestAnchoredBlock\`) when the verdict is in the snapshot's tree.
-- Leaf: \`keccak256(0x00 || subjectId || verdictHash)\`. Node: \`keccak256(0x01 || min(a,b) || max(a,b))\`. \`proof.verdictHash\` hashes the public verdict (scheme \`zhen-merkle-v2\`: each finding's code, severity, title, detail and data), so you can recompute it from the response.
+- Leaf: \`keccak256(0x00 || subjectId || verdictHash)\`. Node: \`keccak256(0x01 || min(a,b) || max(a,b))\`. \`proof.verdictHash\` is the public proof hash: it hashes the public verdict (scheme \`zhen-merkle-v2\`: each finding's code, severity, title, detail and data), so you can recompute it from the response. It differs from the top-level engine \`verdictHash\`, which is a v1 hash over every finding Zhen computed; recompute the public proof hash to verify.
 - \`anchor.anchored\` is false for a snapshot whose root has not been posted yet; compare \`latestAnchoredBlock\`. A proof saved from an anchored snapshot keeps verifying against \`rootAt(snapshotBlock)\`.
 - Format and a copy-paste check: ${siteLink('en', '/docs/api')}#s5
 `
@@ -32,7 +32,7 @@ export async function GET(): Promise<Response> {
 
 > Provenance and risk verification layer for TapeOut circuits and processors on X Layer (Chain ID 196).
 
-Zhen traces every taped-out netlist back to its public on-chain origin, separates PoD reference-cost designs and common starter templates from duplicates, checks FabX Proof-of-Design (PoD) tie-loss risk, and verifies processor deployers. Every response includes the X Layer block height (\`checkedAtBlock\`), a canonical \`verdictHash\`, and explicit scope limits.
+Zhen traces every taped-out netlist back to its public on-chain origin, separates PoD reference-cost designs and common starter templates from duplicates, checks FabX Proof-of-Design (PoD) tie-loss risk, and verifies processor deployers. Every response includes the X Layer block height (\`checkedAtBlock\`), an engine \`verdictHash\` (the v1 hash that badges and receipts sign), and explicit scope limits.
 
 ## Pricing & x402 Agent Payments
 

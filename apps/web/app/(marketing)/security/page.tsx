@@ -169,8 +169,8 @@ export default async function SecurityPage() {
                 </>
               ) : (
                 t(
-                  'While the source repository is private, report issues to the team privately through the TapeOut Accelerate submission, and do not post them publicly. Expect acknowledgement within 72 hours and a status update within 7 days.',
-                  '源码仓库公开前，请通过 TapeOut Accelerate 的提交渠道向团队私下报告，请勿公开发布。我们会在 72 小时内确认收到，并在 7 天内反馈进展。',
+                  'While the source repository is private, report issues by direct message to @Bunnyyxtan on X, and do not post them publicly. Expect acknowledgement within 72 hours and a status update within 7 days.',
+                  '源码仓库公开前，请通过 X 私信联系 @Bunnyyxtan 报告问题，请勿公开发布。我们会在 72 小时内确认收到，并在 7 天内反馈进展。',
                 )
               )}
             </li>

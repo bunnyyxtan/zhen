@@ -184,7 +184,7 @@ export function WalletPicker({ lang, mode = 'badge', fee, open, onClose, onPick 
               </li>
               <li>
                 <b>2</b>
-                {t('Inspect verdicts and free launch badge eligibility', '查看检查结果与上线期免费徽章资格')}
+                {t('Inspect verdicts and badge eligibility', '查看检查结果与徽章资格')}
               </li>
             </>
           ) : (

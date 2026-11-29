@@ -293,8 +293,8 @@ const { verdict, attestation, payment } = await res.json()`}</code>
                   <td>
                     <code>keccak256</code> {t('of the canonical JSON', '作用于以下规范 JSON：')} <code>{`{v:2, subject, level, checkedAtBlock, findings:[{code, severity, title, detail, data}]}`}</code> {t('(keys sorted)', '（键已排序）')}.{' '}
                     {t(
-                      'The proof covers each finding’s code, severity, English title, English detail and data, so an edited title or detail fails verification. Proofs saved from earlier snapshots carry scheme zhen-merkle-v1 (no title or detail) and still verify with it.',
-                      '证明覆盖每条发现的代码、级别、英文标题、英文说明与数据，因此改动标题或说明会导致验证失败。早期快照保存的证明使用 zhen-merkle-v1（不含标题与说明），仍可用该方案验证。',
+                      'Recompute this public proof hash (v2) from the verdict you see. It is not the top-level verdictHash: that engine hash is the v1 hash over every finding Zhen computed, including hidden ones, and it is what badges and receipts sign. The proof covers each finding’s code, severity, English title, English detail and data, so an edited title or detail fails verification. Proofs saved from earlier snapshots carry scheme zhen-merkle-v1 (no title or detail) and still verify with it.',
+                      '请根据你看到的结果重新计算这个公开证明哈希（v2）。它不是顶层的 verdictHash：后者是引擎哈希，对 Zhen 计算出的全部发现（含隐藏项）做 v1 哈希，写入徽章与回执签名。证明覆盖每条发现的代码、级别、英文标题、英文说明与数据，因此改动标题或说明会导致验证失败。早期快照保存的证明使用 zhen-merkle-v1（不含标题与说明），仍可用该方案验证。',
                     )}
                   </td>
                 </tr>
@@ -317,7 +317,7 @@ const { verdict, attestation, payment } = await res.json()`}</code>
             <code>{`# 1. Get a verdict with its proof
 curl "https://usezhen.xyz/api/v1/check?name=1056.2.323"
 
-# 2. Recompute verdictHash from the verdict, build the leaf, fold proof.proof with the node rule,
+# 2. Recompute the public proof hash (v2) from the verdict, build the leaf, fold proof.proof with the node rule,
 #    and compare with the root the contract holds for proof.snapshotBlock:
 cast call ${anchor.address} "rootAt(uint64)(bytes32)" <snapshotBlock> --rpc-url https://rpc.xlayer.tech
 

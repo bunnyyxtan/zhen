@@ -107,7 +107,7 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
         <div className="kpi">
           <p className="kpi__label">{t('Badges on X Layer', '链上有效徽章')}</p>
           <p className="kpi__value">{fmt(activeBadges)}</p>
-          <p className="kpi__note">{freeLaunch ? t('0 OKB during launch', '上线期 0 OKB') : t('Holder-bound on ZhenRegistry', 'ZhenRegistry 持有者绑定')}</p>
+          <p className="kpi__note">{freeLaunch ? t('First 25 free, then 0.001 OKB', '前 25 枚免费，之后 0.001 OKB') : t('Holder-bound on ZhenRegistry', 'ZhenRegistry 持有者绑定')}</p>
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Processors deployed', '部署的处理器')}</p>
@@ -161,7 +161,7 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
                         <span className="badge-tag badge-tag--revoked">{t('Revoked', '已撤销')}</span>
                       ) : p.canBadge ? (
                         <a className="badge-tag badge-tag--cta" href={href}>
-                          {freeLaunch ? t('Free launch badge', '免费记录徽章') : t('Record badge', '记录徽章')} →
+                          {t('Record badge', '记录徽章')} →
                         </a>
                       ) : (
                         <span className="muted">{t('Not eligible', '不可记录')}</span>
@@ -232,7 +232,7 @@ export default async function AddressPage({ params, searchParams }: { params: Pa
                         </a>
                       ) : r.canBadge ? (
                         <a className="badge-tag badge-tag--cta" href={href}>
-                          {freeLaunch ? t('Free launch badge', '免费记录徽章') : t('Record badge', '记录徽章')} →
+                          {t('Record badge', '记录徽章')} →
                         </a>
                       ) : (
                         <span className="muted">{t('Not eligible', '不可记录')}</span>

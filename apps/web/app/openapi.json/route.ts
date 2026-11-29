@@ -219,7 +219,7 @@ export async function GET(): Promise<NextResponse> {
             level: { type: 'string', enum: ['clear', 'caution', 'danger'] },
             checkedAtBlock: { type: 'integer' },
             findings: { type: 'array', items: { $ref: '#/components/schemas/Finding' } },
-            verdictHash: { type: 'string', description: 'keccak256 of canonical verdict JSON signed by ZhenRegistry.' },
+            verdictHash: { type: 'string', description: 'Engine hash: v1 keccak256 over every finding Zhen computed, signed into badges and receipts. To verify a Merkle proof, recompute the public proof hash (proof.verdictHash, v2) instead.' },
           },
         },
         DeepCheckResponse: {
