@@ -612,6 +612,12 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .copy-ic:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .copy-ic:hover { background: rgb(0 0 0 / .07); color: var(--ink); } }
 @media (pointer: coarse) { .copy-ic { width: 44px; height: 44px; margin: -8px -8px -8px 0; } }
+@media (max-width: 1023px) {
+  .as__top, .as__tabs { transition: transform 240ms cubic-bezier(.23, 1, .32, 1); }
+  .as__top[data-hide] { transform: translateY(-100%); }
+  .as__tabs[data-hide] { transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) { .as__top, .as__tabs { transition: none; } }
 .ld-note { margin: 0 0 var(--s-3); font: 500 14px/1.4 var(--font-text); color: var(--muted); }
 .vx-facts dd[data-copied]::after { content: " · copied"; color: var(--muted); font-family: var(--font-text); font-size: 12px; }
 

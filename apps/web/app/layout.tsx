@@ -69,6 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body suppressHydrationWarning>
         {children}
+        <script src="/assets/ux.js" defer />
       </body>
     </html>
   )
