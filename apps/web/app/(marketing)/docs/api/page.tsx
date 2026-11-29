@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { DocPage, DocSection } from '@/components/DocPage'
 import { anchorConfig, anchorExplorerUrl } from '@/lib/anchor-chain'
+import { X_HANDLE, X_URL } from '@/lib/hosts'
 import { i18n } from '@/lib/i18n'
 import { PRICING, activeTokenAsset, payToAddress } from '@/lib/pricing'
 import { pageMeta } from '@/lib/share'
@@ -43,6 +44,7 @@ export default async function DocsApiPage() {
         { label: t('Hosts', '域名'), value: t('API on the root domain on purpose; pages live on app., docs. and status.', 'API 有意放在根域名；页面在 app.、docs.、status. 子域名') },
         { label: t('Auth', '鉴权'), value: t('None for reads', '只读接口免密钥') },
         { label: t('Sign limit', '签名限流'), value: '10 req/min / IP' },
+        { label: 'X', value: <a href={X_URL} rel="noopener noreferrer">{X_HANDLE}</a> },
       ]}
       toc={toc}
     >

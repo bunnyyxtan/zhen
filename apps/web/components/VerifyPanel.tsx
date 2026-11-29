@@ -6,6 +6,7 @@ import { verifyVerdict } from '@zhen/core'
 import type { AnchorVerdict, InclusionProof } from '@zhen/core'
 import { pick } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
+import { CopyIcon } from './CopyIcon'
 
 // ZhenAnchor.rootAt(uint64) selector and Anchored(bytes32,uint64,address) event topic.
 const SEL_ROOT_AT = '0xeaa38b41'
@@ -306,7 +307,7 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }
         </div>
         <div>
           <dt>{t('Root', '根')}</dt>
-          <dd title={proof.root}>{short(proof.root)}</dd>
+          <dd title={proof.root}>{short(proof.root)}<CopyIcon value={proof.root} /></dd>
         </div>
         <div>
           <dt>{t('Proof', '证明')}</dt>
@@ -314,12 +315,12 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }
         </div>
         <div>
           <dt>{t('Public proof hash (v2, anchored)', '公开证明哈希（v2，已锚定）')}</dt>
-          <dd title={proof.verdictHash}>{short(proof.verdictHash)}</dd>
+          <dd title={proof.verdictHash}>{short(proof.verdictHash)}<CopyIcon value={proof.verdictHash} /></dd>
         </div>
         {engineHash ? (
           <div>
             <dt>{t('Engine hash (signed into badges and receipts)', '引擎哈希（写入徽章与回执签名）')}</dt>
-            <dd title={engineHash}>{short(engineHash)}</dd>
+            <dd title={engineHash}>{short(engineHash)}<CopyIcon value={engineHash} /></dd>
           </div>
         ) : null}
         <div>
@@ -328,6 +329,7 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }
             <a href={anchor.explorer} target="_blank" rel="noopener noreferrer">
               {short(anchor.address)}
             </a>
+            <CopyIcon value={anchor.address} />
           </dd>
         </div>
         {knownTx ? (
@@ -337,6 +339,7 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }
               <a href={`${EXPLORER_TX}${knownTx}`} target="_blank" rel="noopener noreferrer">
                 {short(knownTx)}
               </a>
+              <CopyIcon value={knownTx} />
             </dd>
           </div>
         ) : null}

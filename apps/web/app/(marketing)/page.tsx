@@ -69,7 +69,7 @@ export default async function Home() {
                     {t(...MAIN)}
                     <Arrow />
                   </a>
-                  <a className="btn btn--secondary" href="#try">
+                  <a className="btn btn--secondary" href={siteLink(lang, first.href)}>
                     {t('Try an example', '试一个例子')}
                   </a>
                 </div>

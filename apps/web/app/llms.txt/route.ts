@@ -3,7 +3,7 @@ import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { getLaunchSwitch, pricingHeadline, pricingMode } from '@/lib/launch-switch'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
 import { siteBaseUrl } from '@/lib/share'
-import { siteLink } from '@/lib/hosts'
+import { siteLink, X_HANDLE, X_URL } from '@/lib/hosts'
 
 export const runtime = 'nodejs'
 

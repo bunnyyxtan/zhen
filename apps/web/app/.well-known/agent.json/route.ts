@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { anchorConfig } from '@/lib/anchor-chain'
 import { MACHINE_CORS_HEADERS, optionsResponse } from '@/lib/cors'
 import { getLaunchSwitch, pricingHeadline, pricingMode } from '@/lib/launch-switch'
-import { siteLink } from '@/lib/hosts'
+import { siteLink, X_HANDLE, X_URL } from '@/lib/hosts'
 import { PRICING, activeTokenAsset } from '@/lib/pricing'
 import { REGISTRY_ADDRESS } from '@/lib/registry-abi'
 import { siteBaseUrl } from '@/lib/share'
@@ -24,6 +24,7 @@ export async function GET(): Promise<NextResponse> {
       description: 'On-chain provenance, reference-cost detection, template detection, PoD tie-loss risk, and deployer verification for TapeOut on X Layer.',
       chain: asset.network,
       license: 'MIT',
+      social: { x: X_URL, xHandle: X_HANDLE },
       cors: true,
       openapi: `${origin}/openapi.json`,
       llmsTxt: `${origin}/llms.txt`,

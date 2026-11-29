@@ -3,6 +3,10 @@ import type { Lang } from './lang'
 
 const ROOT = 'usezhen.xyz'
 
+/** Zhen's official account on X. */
+export const X_HANDLE = '@usezhen'
+export const X_URL = 'https://x.com/usezhen'
+
 /** The source repository is private for now: pages show its links only when ZHEN_REPO_PUBLIC=true. */
 export const repoPublic = (): boolean => process.env.ZHEN_REPO_PUBLIC === 'true'
 /** Section roots: the subdomain's front page already shows them. */

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { DocSection, ProtocolStandalonePage } from '@/components/DocPage'
 import { anchorRoles } from '@/lib/anchor-chain'
-import { repoPublic } from '@/lib/hosts'
+import { repoPublic, X_HANDLE, X_URL } from '@/lib/hosts'
 import { i18n } from '@/lib/i18n'
 import { XLAYER_EXPLORER } from '@/lib/registry-abi'
 import { pageMeta } from '@/lib/share'
@@ -53,6 +53,7 @@ export default async function SecurityPage() {
         { label: t('Registry', '注册合约'), value: <a href={`${XLAYER_EXPLORER}/address/0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819`} rel="noopener noreferrer">0xba2B…9819</a> },
         { label: t('Source (Sourcify 196)', '源码校验 (Sourcify 196)'), value: <a href="https://repo.sourcify.dev/196/0xba2B0feEce41f64cCbf2432c54C425eAdB2C9819" rel="noopener noreferrer">exact_match</a> },
         ...(repoPublic() ? [{ label: 'GitHub', value: <a href="https://github.com/bunnyyxtan/zhen" rel="noopener noreferrer">bunnyyxtan/zhen</a> }] : []),
+        { label: 'X', value: <a href={X_URL} rel="noopener noreferrer">{X_HANDLE}</a> },
         { label: t('Holder gas cap', '持有者查询上限'), value: '50,000 gas' },
         { label: t('Ack SLA', '响应时限'), value: '72h / 7d' },
       ]}
@@ -168,10 +169,16 @@ export default async function SecurityPage() {
                   )}
                 </>
               ) : (
-                t(
-                  'While the source repository is private, report issues by direct message to @Bunnyyxtan on X, and do not post them publicly. Expect acknowledgement within 72 hours and a status update within 7 days.',
-                  '源码仓库公开前，请通过 X 私信联系 @Bunnyyxtan 报告问题，请勿公开发布。我们会在 72 小时内确认收到，并在 7 天内反馈进展。',
-                )
+                <>
+                  {t('While the source repository is private, report issues by direct message to ', '源码仓库公开前，请通过 X 私信联系 ')}
+                  <a href={X_URL} rel="noopener noreferrer">
+                    {X_HANDLE}
+                  </a>
+                  {t(
+                    ' on X, and do not post them publicly. Expect acknowledgement within 72 hours and a status update within 7 days.',
+                    ' 报告问题，请勿公开发布。我们会在 72 小时内确认收到，并在 7 天内反馈进展。',
+                  )}
+                </>
               )}
             </li>
           </ul>

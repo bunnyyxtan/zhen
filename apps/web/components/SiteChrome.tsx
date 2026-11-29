@@ -1,5 +1,5 @@
 import { i18n } from '@/lib/i18n'
-import { repoPublic, siteLink } from '@/lib/hosts'
+import { repoPublic, siteLink, X_HANDLE, X_URL } from '@/lib/hosts'
 import { LangSwitch } from './LangSwitch'
 
 export const MAIN = ['Check a circuit', '检查电路'] as const
@@ -103,6 +103,7 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
       ['https://github.com/bunnyyxtan/zhen', ['GitHub (MIT)', 'GitHub 开源仓库'], true],
       ['https://web3.okx.com/explorer/x-layer/address/0x1f09daefa827f02cbb40967cc91b259763760761', ['TapeOut factory', 'TapeOut 工厂合约'], true],
       ['https://fabx.tech', ['FabX PoD', 'FabX PoD'], true],
+      [X_URL, [`X (${X_HANDLE})`, `X（${X_HANDLE}）`], true],
       ['https://web3.okx.com/xlayer/build-x-series', ['TapeOut Accelerate', 'TapeOut Accelerate'], true],
     ],
   },

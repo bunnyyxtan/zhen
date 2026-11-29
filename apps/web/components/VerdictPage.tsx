@@ -7,6 +7,7 @@ import type { Lang, T } from '@/lib/lang'
 import { fmt, indexStats } from '@/lib/stats'
 import { SidePanelSkeleton } from './VerdictSkeleton'
 import { SEVERITY, area, findingText, miningNote, verdictHeadline } from './VerdictView'
+import { CopyIcon } from './CopyIcon'
 import { VerifyBanner, VerifyScope } from './VerifyPanel'
 import { VerifySection } from './VerifySection'
 
@@ -250,8 +251,11 @@ const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`
 export function Addr({ value, href, lang }: { value: string; href?: string; lang: Lang }) {
   const to = localize(lang, href ?? `/a/${value.toLowerCase()}`)
   return (
-    <a className="vp__addr" href={to} title={value}>
-      {short(value)}
-    </a>
+    <>
+      <a className="vp__addr" href={to} title={value}>
+        {short(value)}
+      </a>
+      <CopyIcon value={value} />
+    </>
   )
 }
