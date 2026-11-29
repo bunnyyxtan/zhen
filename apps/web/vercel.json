@@ -3,6 +3,12 @@
   "framework": "nextjs",
   "installCommand": "cd ../.. && npm ci",
   "buildCommand": "cd ../.. && npm run build -w @zhen/core -w @zhen/indexer && npm run build -w @zhen/web",
+  "headers": [
+    {
+      "source": "/((?!api/|_next/|assets/|usage|badges|watch|check|zh/usage|zh/badges|zh/watch|zh/check).*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=86400" }]
+    }
+  ],
   "crons": [
     {
       "path": "/api/v1/alerts/run",

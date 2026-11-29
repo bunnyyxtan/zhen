@@ -52,6 +52,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
             ...MACHINE_CORS_HEADERS,
             ...extraHeaders,
             'x-zhen-block': String(res.verdict.checkedAtBlock),
+            ...(sw.paymentsEnabled ? {} : { 'cache-control': 'public, s-maxage=300, stale-while-revalidate=3600' }),
           },
         },
       )

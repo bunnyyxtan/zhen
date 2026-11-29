@@ -17,6 +17,6 @@ export async function GET(req: Request): Promise<NextResponse> {
   const proc = db.prepare('SELECT next_id AS nextId FROM processors WHERE address = ?').get(processor) as { nextId: number } | undefined
   return NextResponse.json(
     { ok: true, indexed: Boolean(circuit), processorKnown: Boolean(proc), nextId: proc ? Number(proc.nextId) : null },
-    { headers: { ...MACHINE_CORS_HEADERS, 'cache-control': 'public, max-age=30' } },
+    { headers: { ...MACHINE_CORS_HEADERS, 'cache-control': 'public, s-maxage=300, stale-while-revalidate=3600' } },
   )
 }

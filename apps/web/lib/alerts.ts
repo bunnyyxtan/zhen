@@ -69,11 +69,11 @@ export async function runAlertsSweep(options?: {
     targetList.length > 0
       ? await evaluateWatchlist(targetList)
       : await (async () => {
-          const delta = await getLiveDelta()
+          // Nothing is watched, so there is nothing to compare against the chain: skip the live RPC read.
           return {
             generatedAt: now.toISOString(),
-            snapshotBlock: delta.snapshotBlock,
-            liveHeadBlock: delta.headBlock,
+            snapshotBlock: 0,
+            liveHeadBlock: null,
             items: [],
             alerts: [],
           }
