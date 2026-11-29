@@ -608,14 +608,66 @@ function tableLabels() {
   });
 }
 try { tableLabels(); } catch (e) { console.warn('system.js: tableLabels', e); }
-/** Tap or click a shortened hash in a facts list to copy the full value (it is kept in the cell's title). */
+/** Copy text; falls back to a hidden textarea when the async clipboard is blocked. Resolves true when copied. */
+function copyText(text) {
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch (err) { return false; }
+  };
+  try { return navigator.clipboard.writeText(text).then(() => true, () => fallback()); } catch (err) { return Promise.resolve(fallback()); }
+}
+/** Tap or click a shortened hash in a facts list, or its copy icon, to copy the full value. */
 document.addEventListener('click', (e) => {
-  const dd = e.target.closest && e.target.closest('.vx-facts dd[title^="0x"]');
-  if (!dd || e.target.closest('a')) return;
-  const full = dd.getAttribute('title');
-  const done = () => { dd.setAttribute('data-copied', ''); setTimeout(() => dd.removeAttribute('data-copied'), 1400); };
-  try { navigator.clipboard.writeText(full).then(done, () => {}); } catch (err) { /* clipboard blocked: leave the title as is */ }
+  const btn = e.target.closest && e.target.closest('.copy-ic');
+  const dd = btn ? btn.parentElement : e.target.closest && e.target.closest('.vx-facts dd[title^="0x"]');
+  if (!dd || (!btn && e.target.closest('a'))) return;
+  const full = btn ? btn.getAttribute('data-copy') : dd.getAttribute('title');
+  if (!full) return;
+  e.preventDefault();
+  copyText(full).then((ok) => {
+    if (!ok) return;
+    dd.setAttribute('data-copied', ''); setTimeout(() => dd.removeAttribute('data-copied'), 1400);
+  });
 });
+/** A small copy icon after every address or hash in a facts list. Runs again when streamed panels arrive. */
+function addCopyIcons() {
+  document.querySelectorAll('.vx-facts dd').forEach((dd) => {
+    if (dd.querySelector('.copy-ic')) return;
+    const a = dd.querySelector('a[href]');
+    const m = a && a.getAttribute('href').match(/\/(?:address|tx)\/(0x[0-9a-fA-F]{40,64})/);
+    const full = m ? m[1] : (dd.getAttribute('title') || '').match(/^0x[0-9a-fA-F]{40,64}$/) ? dd.getAttribute('title') : null;
+    if (!full) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy-ic'; b.setAttribute('data-copy', full); b.setAttribute('aria-label', 'Copy full value'); b.title = 'Copy';
+    b.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>';
+    dd.appendChild(b);
+  });
+}
+try {
+  let copyTimer = 0;
+  new MutationObserver(() => { clearTimeout(copyTimer); copyTimer = setTimeout(addCopyIcons, 250); }).observe(document.body, { childList: true, subtree: true });
+  addCopyIcons();
+} catch (e) { console.warn('system.js: copy icons', e); }
+/** Phone: the fixed header slides away while reading down the page and returns on the first scroll up. */
+try {
+  const hdr = document.querySelector('.nav');
+  if (hdr && window.matchMedia('(max-width: 639px)').matches) {
+    let last = window.scrollY, busy = false;
+    window.addEventListener('scroll', () => {
+      if (busy) return; busy = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY, d = y - last;
+        if (hdr.classList.contains('is-open') || y < 80 || d < -6) hdr.removeAttribute('data-hide');
+        else if (d > 8) hdr.setAttribute('data-hide', '');
+        last = y; busy = false;
+      });
+    }, { passive: true });
+  }
+} catch (e) { console.warn('system.js: header hide', e); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
 

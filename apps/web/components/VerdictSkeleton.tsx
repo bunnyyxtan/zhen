@@ -11,7 +11,7 @@ export function VerdictSkeleton() {
   const zh = isZhPath(usePathname())
   return (
     <section className="vx ld-vx" role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">{zh ? '正在加载检查结果…' : 'Loading verdict…'}</span>
+      <p className="ld-note">{zh ? '正在读取 X Layer…' : 'Reading X Layer…'}</p>
       <div className="ld-crumbs" aria-hidden="true">
         <span className="ld-shimmer ld-w-48" />
         <span className="ld-shimmer ld-w-96" />

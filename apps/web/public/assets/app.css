@@ -600,6 +600,7 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   .vd__detail { font-size: 16px; }
   .vd__foot { font-size: 14px; }
   .nav__bar, .nav:not(.is-open) .nav__actions { gap: var(--s-3); }
+  .vx__actions .link { min-height: 44px; display: inline-flex; align-items: center; }
 }
 /* touch: a 44px target for the small "stop watching" x, and tap-to-copy hashes */
 @media (pointer: coarse) {
@@ -607,6 +608,11 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
   .watch-on__x { width: 44px; height: 44px; }
 }
 .vx-facts dd[title^="0x"] { cursor: copy; }
+.copy-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: 4px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; vertical-align: middle; }
+.copy-ic:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .copy-ic:hover { background: rgb(0 0 0 / .07); color: var(--ink); } }
+@media (pointer: coarse) { .copy-ic { width: 44px; height: 44px; margin: -8px -8px -8px 0; } }
+.ld-note { margin: 0 0 var(--s-3); font: 500 14px/1.4 var(--font-text); color: var(--muted); }
 .vx-facts dd[data-copied]::after { content: " · copied"; color: var(--muted); font-family: var(--font-text); font-size: 12px; }
 
 /* ================================================================ wallet picker (seller badge)

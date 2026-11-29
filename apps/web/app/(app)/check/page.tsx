@@ -39,8 +39,8 @@ const MEANING: Record<Verdict['level'], readonly [string, string]> = {
     '处理器冒名风险：使用了已知处理器名称（如 FAB-Genisis），但部署者钱包不同。',
   ],
   caution: [
-    'Factual provenance or mining notice: a duplicate of an earlier circuit, a tie-loss PoD risk, or failing task vectors.',
-    '溯源或挖矿提醒：与更早电路重复、存在 PoD 同分落后风险，或未通过任务测试向量。',
+    'Factual provenance or mining notice: a duplicate of an earlier circuit, a possible tie in a FabX design task, or failing task vectors.',
+    '溯源或挖矿提醒：与更早电路重复、在 FabX 设计任务中可能并列落后，或未通过任务测试向量。',
   ],
   clear: [
     'Origin design or common template with no same-name, different-deployer processor found in these checks. Zhen does not judge worth.',

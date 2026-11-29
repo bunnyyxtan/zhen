@@ -1313,6 +1313,12 @@ main > .photo-band--hero:first-child > .photo-band__text { padding-top: calc(var
 }
 
 /* ---------------------------------------------------------------- helpers */
+/* phone: the header slides away on scroll down (system.js sets data-hide) and returns on scroll up */
+@media (max-width: 639px) {
+  .nav { transition: transform 240ms var(--ease); }
+  .nav[data-hide] { transform: translateY(-100%); }
+}
+@media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* the skip link: the first child of the header's .wrap (starter.html), out of the layout until the first Tab, then
    a plain button over the logo on the page's ground, on the .wrap's left line of the fixed header, so it never
