@@ -41,7 +41,7 @@ export default async function Home() {
       {/* type: software. deal: hero centred, nav-centre, close-word, footer-statement, rhythm dark-band, buttons solid,
           mark arc, palette: the client's heat board (white smoke, peach, coral, red orange, firebrick, black) via start.mjs brand, type funnel. moment: liquid-type on #copies. */}
       <Nav />
-      <main id="top">
+      <main id="top" className="flow">
         <section className="hero hero--centred" data-enter aria-labelledby="hero-h">
           <div className="wrap">
             <div className="hero-text">
