@@ -33,6 +33,8 @@ interface Props {
   anchor: VerifyAnchor
   /** Public RPC the browser reads the on-chain root through. */
   rpcUrl: string
+  /** The engine hash (v1, signed into badges and receipts); shown under Technical details only. */
+  engineHash?: string
 }
 
 export type VerifyResultState =
@@ -216,7 +218,7 @@ export function VerifyBanner({ lang }: { lang: Lang }) {
 }
 
 /** "Verify this yourself": recompute this verdict's leaf, fold its proof, and compare with the root on X Layer. */
-export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
+export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }: Props) {
   const t = pick(lang)
   const scope = useContext(VerifyContext)
   const [local, setLocal] = useState<VerifyResultState>({ kind: 'idle' })
@@ -282,6 +284,21 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
           : t('This snapshot’s root is not anchored yet.', '这个快照的根还没有锚定。') +
             (anchor.latestAnchoredBlock ? ` ${t('Latest anchored block', '最近锚定的区块')} ${fmt(anchor.latestAnchoredBlock)}.` : '')}
       </p>
+      <div className="bdg__act">
+        <button type="button" className="btn btn--secondary" onClick={() => void run()} disabled={result.kind === 'running'}>
+          {result.kind === 'running'
+            ? t('Checking…', '检查中…')
+            : result.kind === 'ok'
+              ? t('Verified · Check again', '已验证通过 · 重新检查')
+              : result.kind === 'bad'
+                ? t('Check again', '重新检查')
+                : t('Verify in your browser', '在浏览器中验证')}
+        </button>
+      </div>
+      {/* Inside a verdict page the result shows once, under the headline (VerifyBanner). */}
+      {scope ? null : <ResultBlock state={result} lang={lang} />}
+      <details className="vfy-tech">
+      <summary>{t('Technical details', '技术细节')}</summary>
       <dl className="vx-facts">
         <div>
           <dt>{t('Snapshot block', '快照区块')}</dt>
@@ -299,6 +316,12 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
           <dt>{t('Public proof hash (v2, anchored)', '公开证明哈希（v2，已锚定）')}</dt>
           <dd title={proof.verdictHash}>{short(proof.verdictHash)}</dd>
         </div>
+        {engineHash ? (
+          <div>
+            <dt>{t('Engine hash (signed into badges and receipts)', '引擎哈希（写入徽章与回执签名）')}</dt>
+            <dd title={engineHash}>{short(engineHash)}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>{t('Anchor contract', '锚定合约')}</dt>
           <dd>
@@ -324,19 +347,7 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl }: Props) {
           '验证时请重新计算公开证明哈希：即本页结果的 v2 哈希（含标题与说明）。引擎哈希是 Zhen 计算出的全部发现的旧版 v1 哈希；除非有发现不对公众显示，否则它等于本页所示发现的 v1 哈希，徽章与回执签名使用的就是它。',
         )}
       </p>
-      <div className="bdg__act">
-        <button type="button" className="btn btn--secondary" onClick={() => void run()} disabled={result.kind === 'running'}>
-          {result.kind === 'running'
-            ? t('Checking…', '检查中…')
-            : result.kind === 'ok'
-              ? t('Verified · Check again', '已验证通过 · 重新检查')
-              : result.kind === 'bad'
-                ? t('Check again', '重新检查')
-                : t('Verify in your browser', '在浏览器中验证')}
-        </button>
-      </div>
-      {/* Inside a verdict page the result shows once, under the headline (VerifyBanner). */}
-      {scope ? null : <ResultBlock state={result} lang={lang} />}
+      </details>
     </section>
   )
 }

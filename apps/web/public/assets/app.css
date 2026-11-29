@@ -516,6 +516,9 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .vx-reading__mining { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 400 13px/1.4 var(--font-text); color: var(--muted); }
 .vx-reading__tally { margin: 0; max-width: 64ch; font: 400 13px/1.55 var(--font-mono); color: var(--muted); }
 .vx-reading[data-level="none"] .vx-reading__tally { font-family: var(--font-text); font-size: 14px; }
+.vx-reading__means { margin: 0; max-width: 60ch; font: 500 15px/1.5 var(--font-text); color: var(--ink); }
+.vfy-tech { margin-top: var(--s-4); }
+.vfy-tech > summary { cursor: pointer; font: 500 13px/1.4 var(--font-text); color: var(--muted); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
 
 .vx-findings { list-style: none; margin: 0; padding: 0 var(--s-6); display: grid; }
 .vx-finding { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--s-4); padding: var(--s-5) 0; }

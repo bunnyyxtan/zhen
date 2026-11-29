@@ -219,9 +219,6 @@ export function VerdictView({ verdict, lang, title }: VerdictViewProps) {
           {' · '}
           {t('Public state only; sealed FabX commits unseen', '仅限公开链上状态；未公开的 FabX 密封提交不可见')}
         </span>
-        <span title={verdict.verdictHash}>
-          {t('Engine hash (signed into badges and receipts)', '引擎哈希（写入徽章与回执签名）')} {verdict.verdictHash.slice(0, 10)}…{verdict.verdictHash.slice(-6)}
-        </span>
       </footer>
     </article>
   )

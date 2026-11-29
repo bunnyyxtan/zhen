@@ -61,6 +61,13 @@ function tally(findings: readonly Finding[], t: T): string {
     .join(t(' · ', ' · '))
 }
 
+/** One plain line for a newcomer: what the level means for a buyer. */
+function meaning(level: Verdict['level'], t: T): string {
+  if (level === 'danger') return t('What this means for you: do not pay until you understand the issues below.', '这对你意味着：弄清下面的问题之前，先不要付款。')
+  if (level === 'caution') return t('What this means for you: look before you buy. The heads-ups below may or may not matter to you.', '这对你意味着：买之前先看看。下面的注意事项不一定都和你有关。')
+  return t('What this means for you: nothing wrong found. Any notes below are context, not warnings.', '这对你意味着：没有发现问题。下面的说明只是背景，不是警告。')
+}
+
 /** The verdict as the page's centrepiece: the gauge and level, the findings in order of weight, then where it was read. */
 function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
   const t = pick(lang)
@@ -80,7 +87,6 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
       </article>
     )
   }
-  const hash = verdict.verdictHash
   return (
     <article className="vx-reading" data-level={verdict.level} aria-label={t('Check result', '检查结果')}>
       <header className="vx-reading__head">
@@ -89,6 +95,7 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
           <p className="vx-reading__eyebrow">{t('Zhen’s reading', 'Zhen 的读数')}</p>
           <p className="vx-reading__level">{verdictHeadline(verdict, lang)}</p>
           <p className="vx-reading__tally">{tally(verdict.findings, t)}</p>
+          <p className="vx-reading__means">{meaning(verdict.level, t)}</p>
           {miningNote(verdict, lang) ? (
             <p className="vx-reading__mining">
               <span className="badge-tag">{t('Mining', '挖矿')}</span> {miningNote(verdict, lang)}
@@ -120,9 +127,6 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
           {t('Read from X Layer at block', '读取自 X Layer 区块')} <b>{fmt(verdict.checkedAtBlock)}</b>
           {' · '}
           {t('Scope: public X Layer state only; unrevealed FabX commitments cannot be checked.', '范围：仅限 X Layer 公开链上状态；未公开的 FabX 密封提交无法检查。')}
-        </span>
-        <span title={hash}>
-          {t('Engine hash (signed into badges and receipts)', '引擎哈希（写入徽章与回执签名）')} <b>{hash.slice(0, 10)}…{hash.slice(-6)}</b>
         </span>
       </footer>
     </article>

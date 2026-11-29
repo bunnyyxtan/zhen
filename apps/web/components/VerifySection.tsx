@@ -20,6 +20,7 @@ export async function VerifySection({ verdict, lang }: { verdict: Verdict | stri
       proof={anchored.proof}
       anchor={anchored.anchor}
       rpcUrl={cfg.publicRpcUrl}
+      engineHash={verdict.verdictHash}
     />
   )
 }

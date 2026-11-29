@@ -19,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta(
     t('Provenance for TapeOut circuits on X Layer', 'X Layer 上 TapeOut 电路的链上溯源'),
     t(
-      'Before you pay for a TapeOut circuit or processor, Zhen traces its origin, separates common templates from duplicates, and checks PoD tie-loss risk and deployers.',
-      '买 TapeOut 电路或处理器之前，Zhen 追溯它的链上起点，区分常见模板与重复设计，并核对 PoD 同分风险与部署者。',
+      'Is this TapeOut circuit a copy of an earlier design? Zhen checks before you pay, and you can verify every answer yourself.',
+      '这个 TapeOut 电路是不是更早设计的副本？Zhen 在你付款前检查，每个结果都可以自己验证。',
     ),
     '/',
     lang,
@@ -60,8 +60,8 @@ export default async function Home() {
                 </p>
                 <p className="hero__lead">
                   {t(
-                    `Out of ${fmt(s.circuits)} circuits across ${fmt(s.processors)} processors on X Layer, ${fmt(s.uniqueNetlists)} are distinct designs. Zhen shows the origin, reference baseline, template status, PoD tie-loss risk and deployer of every one.`,
-                    `在 X Layer 上 ${fmt(s.processors)} 个处理器的 ${fmt(s.circuits)} 个电路中，共有 ${fmt(s.uniqueNetlists)} 种不同设计。Zhen 展示每个设计的流片起点、参考基线、模板属性、PoD 同分风险与部署者。`,
+                    `Of ${fmt(s.circuits)} circuits on X Layer, only ${fmt(s.uniqueNetlists)} are different designs; the rest are copies. For each one Zhen shows who made it first, whether it is a common starter template, and who deployed it.`,
+                    `X Layer 上的 ${fmt(s.circuits)} 个电路中，只有 ${fmt(s.uniqueNetlists)} 种不同设计，其余都是副本。Zhen 会告诉你每个设计最早是谁做的、是不是常见的入门模板，以及部署者是谁。`,
                   )}
                 </p>
                 <div className="btn-row">
@@ -69,8 +69,8 @@ export default async function Home() {
                     {t(...MAIN)}
                     <Arrow />
                   </a>
-                  <a className="btn btn--secondary" href="#cases">
-                    {t('See real cases', '看真实案例')}
+                  <a className="btn btn--secondary" href="#try">
+                    {t('Try an example', '试一个例子')}
                   </a>
                 </div>
               </div>
@@ -94,6 +94,32 @@ export default async function Home() {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="try" aria-labelledby="try-h">
+          <div className="wrap">
+            <h2 id="try-h">{t('Try it in three clicks', '三步试一试')}</h2>
+            <ol className="grid" style={{ listStyle: 'none', padding: 0, margin: 'var(--s-4) 0 0' }}>
+              <li className="card card--open span-4">
+                <h3>{t('1. Open an example', '1. 打开一个例子')}</h3>
+                <p>{t(`Start with ${first.name}, a real circuit from the index.`, `从索引里的真实电路 ${first.name} 开始。`)}</p>
+              </li>
+              <li className="card card--open span-4">
+                <h3>{t('2. Read the answer', '2. 看结果')}</h3>
+                <p>{t('A plain line tells you if it matches an earlier design or is worth a closer look.', '一行大白话告诉你它是否与更早的设计相同，或是否值得再看一眼。')}</p>
+              </li>
+              <li className="card card--open span-4">
+                <h3>{t('3. Watch it verify', '3. 看它验证通过')}</h3>
+                <p>{t('Your browser re-checks the answer against X Layer. A green Verified banner means nobody changed it.', '你的浏览器会对照 X Layer 重新检查结果。绿色的「已验证」横幅表示没人改过它。')}</p>
+              </li>
+            </ol>
+            <div className="btn-row" style={{ marginTop: 'var(--s-5)' }}>
+              <a className="btn btn--primary" href={siteLink(lang, first.href)}>
+                {t(`Open ${first.name}`, `打开 ${first.name}`)}
+                <Arrow />
+              </a>
             </div>
           </div>
         </section>
