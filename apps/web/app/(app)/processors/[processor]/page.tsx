@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const d = await load(processor)
   if (!d) return {}
   const title = (d.p ?? d.liveProc)?.name || t('Processor', '处理器')
-  if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
+  if (typeof d.verdict === 'string') return { title: `Zhen | ${title}`, robots: { index: false } }
   return pageMeta(`${title}${t(' processor', ' 处理器')}${t(': ', '：')}${verdictHeadline(d.verdict, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
 }
 

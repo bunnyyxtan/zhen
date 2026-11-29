@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const d = load(netlist)
   if (!d) return {}
   const title = `${t('Netlist', '网表')} ${short(d.subject.netlistId)}`
-  if (typeof d.verdict === 'string') return { title: `${title} · Zhen`, robots: { index: false } }
+  if (typeof d.verdict === 'string') return { title: `Zhen | ${title}`, robots: { index: false } }
   return pageMeta(`${title}${t(': ', '：')}${verdictHeadline(d.verdict, lang)}`, d.verdict.findings.map((f) => findingText(f.title, lang)).join(t('. ', '。')).slice(0, 200), pathFor(d.subject), lang)
 }
 

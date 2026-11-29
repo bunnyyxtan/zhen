@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, t } = await i18n()
   return pageMeta(
-    t('Provenance for TapeOut circuits on X Layer', 'X Layer 上 TapeOut 电路的链上溯源'),
+    t('Zhen | TapeOut copy checker', 'Zhen | TapeOut 副本检查'),
     t(
       'Is this TapeOut circuit a copy of an earlier design? Zhen checks before you pay, and you can verify every answer yourself.',
       '这个 TapeOut 电路是不是更早设计的副本？Zhen 在你付款前检查，每个结果都可以自己验证。',

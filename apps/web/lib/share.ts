@@ -27,7 +27,7 @@ export function pageMeta(title: string, description: string, path: string, lang:
   // The page's one address: its subdomain for app, docs and status pages (proxy.ts 301s the others there).
   const canonical = siteLink(lang, path)
   return {
-    title: `${title} · Zhen`,
+    title: path === '/' ? title : `Zhen | ${title}`,
     description,
     alternates: { canonical, languages: { en: siteLink('en', path), 'zh-CN': siteLink('zh', path) } },
     openGraph: { ...SHARE, title, description, url: canonical, locale: lang === 'zh' ? 'zh_CN' : 'en_US' },

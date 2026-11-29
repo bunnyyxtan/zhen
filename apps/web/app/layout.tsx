@@ -5,7 +5,7 @@ import { SHARE, siteOrigin } from '@/lib/share'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n()
-  const title = t('Zhen: copy checks for TapeOut circuits on X Layer', 'Zhen：X Layer 上 TapeOut 电路的副本检查')
+  const title = t('Zhen | TapeOut copy checker', 'Zhen | TapeOut 副本检查')
   return {
     // Absolute share-image URLs need the site origin.
     metadataBase: siteOrigin(),
