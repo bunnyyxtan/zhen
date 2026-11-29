@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { siteLink } from '@/lib/hosts'
+import { siteLink, X_HANDLE, X_URL } from '@/lib/hosts'
 import { i18n } from '@/lib/i18n'
 import { fmt, indexStats } from '@/lib/stats'
 import { CheckTransitionBoundary, MainSlot } from './CheckSearch'
@@ -68,6 +68,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
             <p>{t(`${fmt(s.processors)} processors, ${fmt(s.circuits)} circuits`, `${fmt(s.processors)} 个处理器，${fmt(s.circuits)} 个电路`)}</p>
             <p className="as__links">
               <a href={siteLink(lang, '/docs')}>{t('Zhen docs', 'Zhen 文档')}</a>
+              <a href={X_URL} target="_blank" rel="noopener noreferrer" aria-label={t(`Zhen on X (${X_HANDLE})`, `Zhen 的 X 账号（${X_HANDLE}）`)}>
+                {X_HANDLE}
+              </a>
               <LangSwitch lang={lang} here={here} />
             </p>
           </div>

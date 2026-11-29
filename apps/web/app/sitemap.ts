@@ -23,6 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/docs/checks',
     '/docs/api',
     '/docs/badges',
+    '/pricing',
     '/security',
     '/status',
     '/terms',

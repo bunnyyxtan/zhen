@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import type { Verdict } from '@zhen/indexer'
-import { MainCheckForm, VerdictLink } from '@/components/CheckSearch'
+import { ExampleChip, MainCheckForm, VerdictLink } from '@/components/CheckSearch'
 import { LocalNetlistCheck } from '@/components/LocalNetlistCheck'
 import { WalletAuditButton } from '@/components/WalletAuditButton'
 import { Heat, levelText } from '@/components/VerdictView'
@@ -70,15 +70,17 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
   const s = indexStats()
   const netlist = topNetlists(1)[0]?.netlistId
 
-  const accepts: readonly { kind: string; shown: string; href: string }[] = [
-    { kind: t('Circuit name', '电路名称'), shown: '1056.2.323', href: `/c/${POD}/1056` },
-    { kind: t('Circuit by address', '地址加电路编号'), shown: `${short(POD)} #1961`, href: `/c/${POD}/1961` },
+  // `fill` is what lands in the search box when a chip is tapped; `shown` is the shortened text on the chip.
+  const accepts: readonly { kind: string; shown: string; fill: string; href: string }[] = [
+    { kind: t('Circuit name', '电路名称'), shown: '1056.2.323', fill: '1056.2.323', href: `/c/${POD}/1056` },
+    { kind: t('Circuit by address', '地址加电路编号'), shown: `${short(POD)} #1961`, fill: `${POD} #1961`, href: `/c/${POD}/1961` },
     {
       kind: t('Processor or wallet', '处理器或钱包'),
       shown: short('0x00586a4c37039acbfc6ac135cadd49367abf390a'),
+      fill: '0x00586a4c37039acbfc6ac135cadd49367abf390a',
       href: '/processors/0x00586a4c37039acbfc6ac135cadd49367abf390a',
     },
-    ...(netlist ? [{ kind: t('Netlist hash', '网表哈希'), shown: short(netlist, 8, 6), href: `/n/${netlist.toLowerCase()}` }] : []),
+    ...(netlist ? [{ kind: t('Netlist hash', '网表哈希'), shown: short(netlist, 8, 6), fill: netlist.toLowerCase(), href: `/n/${netlist.toLowerCase()}` }] : []),
   ]
   const levels: readonly Verdict['level'][] = ['danger', 'caution', 'clear']
   const all = cases()
@@ -102,10 +104,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
           <ul>
             {accepts.map((a) => (
               <li key={a.kind}>
-                <VerdictLink href={l(a.href)}>
-                  <span>{a.kind}</span>
-                  <code>{a.shown}</code>
-                </VerdictLink>
+                <ExampleChip href={l(a.href)} fill={a.fill} kind={a.kind} shown={a.shown} />
               </li>
             ))}
           </ul>

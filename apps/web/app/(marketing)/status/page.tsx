@@ -60,6 +60,9 @@ export default async function StatusPage() {
   // Warn only when the latest snapshot is unanchored AND a chain-read age shows it has been live for a few hours.
   const snapshotAge = snapshot && !snapshotAnchored ? await blockAgeHours(snapshot.snapshotBlock) : undefined
   const staleAnchor = snapshot !== undefined && !snapshotAnchored && snapshotAge !== undefined && snapshotAge >= ANCHOR_WARN_HOURS
+  // The newest root posted, for the header: no need to read the history table for it.
+  const latest = history.reduce<AnchorEvent | undefined>((a, e) => (!a || e.blockNumber > a.blockNumber ? e : a), undefined)
+  const latestIso = latest?.time ? new Date(latest.time * 1000).toISOString() : undefined
 
   return (
     <ProtocolStandalonePage
@@ -70,6 +73,18 @@ export default async function StatusPage() {
         '快照区块高度、持有者转账同步进度，以及直接从 X Layer 主网读取的 ZhenRegistry 实时配置。',
       )}
       meta={[
+        ...(latest
+          ? [
+              {
+                label: t('Latest anchor', '最近锚定'),
+                value: (
+                  <a href={`${XLAYER_EXPLORER}/tx/${latest.txHash}`} rel="noopener noreferrer">
+                    {latestIso ? `${latestIso.replace('T', ' ').slice(0, 16)} UTC · ${formatRelativeAgo(latestIso, lang)}` : t(`Snapshot ${fmt(latest.snapshotBlock)}`, `快照 ${fmt(latest.snapshotBlock)}`)}
+                  </a>
+                ),
+              },
+            ]
+          : []),
         { label: t('Snapshot block', '快照区块'), value: fmt(s.block) },
         { label: t('Live chain head', '链上最新区块'), value: delta.headBlock ? fmt(delta.headBlock) : t('RPC timeout', 'RPC 超时') },
         { label: t('Badge fee', '当前徽章费用'), value: fee === undefined ? t('RPC timeout', 'RPC 超时') : fee === '0' ? t(`First ${PRICING.freeBadgesCap} badges free, then ${PRICING.badgeFeeAfterCapOkb} OKB`, `前 ${PRICING.freeBadgesCap} 枚徽章免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB`) : `${fee} OKB` },

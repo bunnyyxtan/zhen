@@ -111,6 +111,31 @@ export function VerdictLink({ href, className, children }: { href: string; class
   )
 }
 
+/** Example chip on /check: types its value into the box, then runs the check, all in one tap. */
+export function ExampleChip({ href, fill, kind, shown }: { href: string; fill: string; kind: string; shown: string }) {
+  const ctx = useContext(NavContext)
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      onClick={(e) => {
+        if (!ctx || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+        e.preventDefault()
+        const box = document.getElementById('ck3-q') as HTMLInputElement | null
+        if (box) {
+          // Go through the native setter so React sees a normal input event and shows the value.
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(box, fill)
+          box.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+        ctx.navigateToVerdict(href)
+      }}
+    >
+      <span>{kind}</span>
+      <code>{shown}</code>
+    </Link>
+  )
+}
+
 /** Left sidebar search form in AppShell, upgraded with instant client skeleton transition. */
 export function SidebarSearchForm({ lang }: { lang: Lang }) {
   const t = pick(lang)
@@ -195,7 +220,7 @@ export function MainCheckForm({ lang, initialQuery, initialError }: { lang: Lang
             setVal(e.target.value)
             if (clientError) setClientError(undefined)
           }}
-          placeholder={t('Circuit name, address, address #id or netlist hash', '电路名称、地址、地址 #编号或网表哈希')}
+          placeholder={t('Name, address or netlist hash', '名称、地址或网表哈希')}
           autoComplete="off"
           spellCheck={false}
           required

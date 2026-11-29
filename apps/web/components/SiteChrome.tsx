@@ -76,6 +76,7 @@ const COLUMNS: readonly { title: Words; links: readonly (readonly [string, Words
       ['/pod', ['PoD tasks', 'PoD 任务']],
       ['/watch', ['Watchlist', '关注提醒']],
       ['/usage', ['Usage & proof', '用量证明']],
+      ['/pricing', ['Pricing', '价格']],
     ],
   },
   {

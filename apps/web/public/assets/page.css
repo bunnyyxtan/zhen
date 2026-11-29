@@ -155,7 +155,7 @@
 .statement__head .mo-lt__type { font-size: clamp(44px, 9vw, 96px); line-height: 1; letter-spacing: var(--display-tracking-xl); max-width: 14ch; }
 .statement__head p { max-width: 52ch; }
 
-main > section#copies { height: auto; min-height: 100svh; }
+main > section#copies { height: auto; min-height: 0; }
 #copies .wrap { display: grid; align-content: start; gap: var(--s-6); height: auto; }
 .share { display: grid; gap: var(--s-4); }
 .share__bar { display: flex; gap: 2px; height: clamp(64px, 13svh, 128px); border-radius: var(--r-md); background: var(--p-bg); overflow: hidden; }

@@ -43,12 +43,15 @@ export type VerifyResultState =
   | { readonly kind: 'running' }
   /** The automatic check on page load could not reach X Layer; the button is still there to try by hand. */
   | { readonly kind: 'unreached' }
-  | { readonly kind: 'ok'; readonly snapshotBlock: number; readonly txHash: string | null; readonly explorer: string }
+  /** `fresh` is true for a few seconds after a manual re-check, so the banner can say "Verified just now". */
+  | { readonly kind: 'ok'; readonly snapshotBlock: number; readonly txHash: string | null; readonly explorer: string; readonly fresh?: boolean }
   | { readonly kind: 'bad'; readonly why: 'proof' | 'mismatch' | 'none' | 'rpc'; readonly snapshotBlock: number; readonly explorer: string }
 
 interface VerifyScopeValue {
   readonly state: VerifyResultState
   readonly setState: (next: VerifyResultState) => void
+  /** Set by VerifyPanel so the banner's "Check again" can start a new check. */
+  readonly rerun: { current: (() => void) | null }
 }
 
 const VerifyContext = createContext<VerifyScopeValue | null>(null)
@@ -56,7 +59,8 @@ const VerifyContext = createContext<VerifyScopeValue | null>(null)
 /** Wraps the verdict sheet so VerifyPanel in the sidebar can surface its result right near the verdict line. */
 export function VerifyScope({ children }: { children: ReactNode }) {
   const [state, setState] = useState<VerifyResultState>({ kind: 'idle' })
-  return <VerifyContext.Provider value={{ state, setState }}>{children}</VerifyContext.Provider>
+  const rerun = useRef<(() => void) | null>(null)
+  return <VerifyContext.Provider value={{ state, setState, rerun }}>{children}</VerifyContext.Provider>
 }
 
 const short = (h: string): string => `${h.slice(0, 10)}…${h.slice(-6)}`
@@ -140,7 +144,7 @@ function FailIcon() {
   )
 }
 
-function ResultBlock({ state, lang, className }: { state: VerifyResultState; lang: Lang; className?: string }) {
+function ResultBlock({ state, lang, className, action }: { state: VerifyResultState; lang: Lang; className?: string; action?: ReactNode }) {
   const t = pick(lang)
   if (state.kind !== 'ok' && state.kind !== 'bad') return null
 
@@ -150,7 +154,9 @@ function ResultBlock({ state, lang, className }: { state: VerifyResultState; lan
       <div className={`vfy-card${className ? ` ${className}` : ''}`} data-state="ok" role="status">
         <CheckIcon />
         <div className="vfy-card__body">
-          <p className="vfy-card__title">{t('Verified against the X Layer anchor', '已对照 X Layer 锚定根验证通过')}</p>
+          <p className="vfy-card__title">
+            {state.fresh ? t('Verified just now', '刚刚验证通过') : t('Verified against the X Layer anchor', '已对照 X Layer 锚定根验证通过')}
+          </p>
           <p className="vfy-card__meta">
             <span>
               {t('Snapshot block', '快照区块')} <b>{fmt(state.snapshotBlock)}</b>
@@ -159,6 +165,7 @@ function ResultBlock({ state, lang, className }: { state: VerifyResultState; lan
             <a href={txUrl} target="_blank" rel="noopener noreferrer">
               {state.txHash ? `${t('Anchor tx', '锚定交易')} ${short(state.txHash)}` : t('Anchor contract on X Layer', '查看 X Layer 锚定合约')}
             </a>
+            {action ? <>{' · '}{action}</> : null}
           </p>
         </div>
       </div>
@@ -203,6 +210,7 @@ export function VerifyBanner({ lang }: { lang: Lang }) {
   if (scope.state.kind === 'running') {
     return (
       <p className="vfy-note" role="status">
+        <span className="vfy-spin" aria-hidden="true" />
         {t('Checking this verdict against the X Layer anchor…', '正在对照 X Layer 锚定根检查这个结果…')}
       </p>
     )
@@ -215,7 +223,12 @@ export function VerifyBanner({ lang }: { lang: Lang }) {
       </p>
     )
   }
-  return <ResultBlock state={scope.state} lang={lang} className="vfy-card--banner" />
+  const again = (
+    <button type="button" className="vfy-again" onClick={() => scope.rerun.current?.()}>
+      {t('Check again', '重新检查')}
+    </button>
+  )
+  return <ResultBlock state={scope.state} lang={lang} className="vfy-card--banner" action={scope.state.kind === 'ok' ? again : undefined} />
 }
 
 /** "Verify this yourself": recompute this verdict's leaf, fold its proof, and compare with the root on X Layer. */
@@ -240,12 +253,34 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // A manual check shows its spinner for at least this long, so a fast answer still reads as work done.
+  const runId = useRef(0)
   async function run(auto = false): Promise<void> {
+    const id = ++runId.current
     update({ kind: 'running' })
+    const floor = auto ? Promise.resolve() : new Promise<void>((done) => setTimeout(done, 700))
+    const next = await check(auto)
+    await floor
+    if (runId.current !== id) return
+    if (next.kind !== 'ok' || auto) {
+      update(next)
+      return
+    }
+    update({ ...next, fresh: true })
+    setTimeout(() => {
+      if (runId.current === id) update(next)
+    }, 4000)
+  }
+
+  // The banner's "Check again" runs the same check.
+  useEffect(() => {
+    if (scope) scope.rerun.current = () => void run()
+  })
+
+  async function check(auto: boolean): Promise<VerifyResultState> {
     // 1. The verdict shown on this page must fold up to the root in the proof.
     if (!verifyVerdict(verdict, proof).ok) {
-      update({ kind: 'bad', why: 'proof', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer })
-      return
+      return { kind: 'bad', why: 'proof', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer }
     }
     // 2. That root must be the one anchored on X Layer for this snapshot; resolve the anchor tx in parallel.
     try {
@@ -254,21 +289,19 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }
         auto && anchor.txHash ? Promise.resolve(null) : anchorTxOnChain(rpcUrl, anchor.address, proof.root, proof.snapshotBlock),
       ])
       if (!onChain) {
-        update(auto ? { kind: 'unreached' } : { kind: 'bad', why: 'none', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer })
-        return
+        return auto ? { kind: 'unreached' } : { kind: 'bad', why: 'none', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer }
       }
       if (onChain !== proof.root.toLowerCase()) {
-        update({ kind: 'bad', why: 'mismatch', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer })
-        return
+        return { kind: 'bad', why: 'mismatch', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer }
       }
-      update({
+      return {
         kind: 'ok',
         snapshotBlock: proof.snapshotBlock,
         txHash: chainTx ?? anchor.txHash ?? null,
         explorer: anchor.explorer,
-      })
+      }
     } catch {
-      update(auto ? { kind: 'unreached' } : { kind: 'bad', why: 'rpc', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer })
+      return auto ? { kind: 'unreached' } : { kind: 'bad', why: 'rpc', snapshotBlock: proof.snapshotBlock, explorer: anchor.explorer }
     }
   }
 
@@ -287,10 +320,13 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }
       </p>
       <div className="bdg__act">
         <button type="button" className="btn btn--secondary" onClick={() => void run()} disabled={result.kind === 'running'}>
+          {result.kind === 'running' ? <span className="vfy-spin" aria-hidden="true" /> : null}
           {result.kind === 'running'
             ? t('Checking…', '检查中…')
             : result.kind === 'ok'
-              ? t('Verified · Check again', '已验证通过 · 重新检查')
+              ? result.fresh
+                ? t('Verified just now', '刚刚验证通过')
+                : t('Verified · Check again', '已验证通过 · 重新检查')
               : result.kind === 'bad'
                 ? t('Check again', '重新检查')
                 : t('Verify in your browser', '在浏览器中验证')}

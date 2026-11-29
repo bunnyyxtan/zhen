@@ -425,6 +425,24 @@ a.hf__cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
   .ck3__row .btn { width: 100%; }
 }
 
+/* ---------------------------------------------------------------- small moments */
+/* Spinner for a running re-check: a quick ring, slower for reduced motion. */
+.vfy-spin { display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -2px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: vfy-spin .7s linear infinite; }
+@keyframes vfy-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vfy-spin { animation-duration: 2s; } }
+.bdg__act .btn { display: inline-flex; align-items: center; justify-content: center; }
+.vfy-again { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.vfy-again:focus-visible { outline: 2px solid var(--h5); outline-offset: 2px; border-radius: 2px; }
+@media (pointer: coarse) { .vfy-again { min-height: 44px; padding: 0 4px; } }
+/* /check: the box and chips stay readable on a phone. */
+@media (max-width: 639px) {
+  .ck3__row input { font-size: 16px; padding: 0 var(--s-4); }
+  .ck3__row input::placeholder { font-size: 14px; }
+  .ck3__accepts ul { grid-template-columns: minmax(0, 1fr); }
+  .ck3__accepts a { min-height: 44px; }
+  .ck3__accepts a code { white-space: normal; overflow-wrap: anywhere; }
+}
+
 /* ---------------------------------------------------------------- Chinese
    The Funnel faces have no CJK glyphs: name the system Chinese faces after them so Latin and digits keep the brand
    faces. Negative tracking crushes Chinese, so headings sit at zero there. */
