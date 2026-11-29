@@ -30,7 +30,7 @@ export async function GET(): Promise<Response> {
     : ''
   const body = `# Zhen
 
-> Provenance and risk verification layer for TapeOut circuits and processors on X Layer (Chain ID 196).
+> Provenance and risk verification layer for TapeOut circuits and processors on X Layer (Chain ID 196). Official account on X: ${X_URL} (${X_HANDLE}).
 
 Zhen traces every taped-out netlist back to its public on-chain origin, separates PoD reference-cost designs and common starter templates from duplicates, checks FabX Proof-of-Design (PoD) tie-loss risk, and verifies processor deployers. Every response includes the X Layer block height (\`checkedAtBlock\`), an engine \`verdictHash\` (the v1 hash that badges and receipts sign), and explicit scope limits.
 
