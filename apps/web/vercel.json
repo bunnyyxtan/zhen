@@ -6,44 +6,402 @@
   "headers": [
     {
       "source": "/((?!api/|_next/|assets/|usage|badges|watch|check|zh/usage|zh/badges|zh/watch|zh/check).*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=86400" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=300, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
       "source": "/",
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=3600, stale-while-revalidate=86400" }]
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/docs",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/docs/:page",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/security",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/terms",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/privacy",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/legal",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/app",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/watch",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/processors",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/processors/:address",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/pod",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/pod/:task",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/c/:processor/:id",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/n/:netlist",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/check",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "q"
+        }
+      ]
+    },
+    {
+      "source": "/status",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/usage",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/badges",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/pricing",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/a/:address",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
     },
     {
       "source": "/zh",
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=3600, stale-while-revalidate=86400" }]
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
-      "source": "/(zh/)?(docs|security|terms|privacy|legal|app|watch|processors|pod)",
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=3600, stale-while-revalidate=86400" }]
+      "source": "/zh/docs",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
-      "source": "/(zh/)?(docs|processors|pod)/:page",
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=3600, stale-while-revalidate=86400" }]
+      "source": "/zh/docs/:page",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
-      "source": "/(zh/)?c/:processor/:id",
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=3600, stale-while-revalidate=86400" }]
+      "source": "/zh/security",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
-      "source": "/(zh/)?n/:netlist",
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=3600, stale-while-revalidate=86400" }]
+      "source": "/zh/terms",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
-      "source": "/(zh/)?check",
-      "missing": [{ "type": "query", "key": "q" }],
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=3600, stale-while-revalidate=86400" }]
+      "source": "/zh/privacy",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
-      "source": "/(zh/)?(status|usage|badges|pricing)",
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=300, stale-while-revalidate=3600" }]
+      "source": "/zh/legal",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
-      "source": "/(zh/)?a/:address",
-      "headers": [{ "key": "Vercel-CDN-Cache-Control", "value": "s-maxage=300, stale-while-revalidate=3600" }]
+      "source": "/zh/app",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/zh/watch",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/zh/processors",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/zh/processors/:address",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/zh/pod",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/zh/pod/:task",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/zh/c/:processor/:id",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/zh/n/:netlist",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/zh/check",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "q"
+        }
+      ]
+    },
+    {
+      "source": "/zh/status",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/zh/usage",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/zh/badges",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/zh/pricing",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/zh/a/:address",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "s-maxage=300, stale-while-revalidate=3600"
+        }
+      ]
     }
   ]
 }
