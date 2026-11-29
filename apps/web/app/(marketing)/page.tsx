@@ -147,16 +147,40 @@ export default async function Home() {
         {caught ? (
           <section className="section" id="caught" aria-labelledby="caught-h">
             <div className="wrap">
-              <h2 id="caught-h">{t('A look-alike, caught', '被识别出的相似设计')}</h2>
-              <p className="measure">
-                {t(
-                  `${caught.name} reuses the name of a known processor from a different deployer wallet. Zhen flags it on the processor and on every circuit taped out on it.`,
-                  `${caught.name} 沿用了已知处理器的名称，但部署者钱包不同。Zhen 会在该处理器及其上每个电路上标出。`,
-                )}
-              </p>
-              <a className="link" href={siteLink(lang, caught.href)}>
-                {t('Open this verdict', '打开这个结果')}
-              </a>
+              <div className="grid" style={{ alignItems: 'center' }}>
+                <div className="span-5 stack-4">
+                  <h2 id="caught-h">{t('A look-alike, caught', '被识别出的相似设计')}</h2>
+                  <p>
+                    {t(
+                      `${caught.name} reuses the name of a known processor from a different deployer wallet. Zhen flags it on the processor and on every circuit taped out on it.`,
+                      `${caught.name} 沿用了已知处理器的名称，但部署者钱包不同。Zhen 会在该处理器及其上每个电路上标出。`,
+                    )}
+                  </p>
+                  <div className="btn-row">
+                    <a className="btn btn--secondary" href={siteLink(lang, caught.href)}>
+                      {t('Open this verdict', '打开这个结果')}
+                      <Arrow />
+                    </a>
+                  </div>
+                </div>
+                <div className="span-7">
+                  <div className="ui ui-zhen ck ck--preview" role="figure" aria-label={t(`A Zhen verdict for ${caught.name}, as the app shows it`, `应用中 ${caught.name} 的 Zhen 检查结果`)}>
+                    <div className="ck__bar">
+                      <span className="ui-dots" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span className="ck__crumb">
+                        Zhen <i>/</i> {t('Check', '检查')} <i>/</i> <b>{caught.name}</b>
+                      </span>
+                    </div>
+                    <div className="ck__result">
+                      <VerdictView verdict={caught.verdict} lang={lang} />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
         ) : null}
