@@ -436,7 +436,7 @@ a.hf__cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 @media (pointer: coarse) { .vfy-again { min-height: 44px; padding: 0 4px; } }
 /* /check: the box and chips stay readable on a phone. */
 @media (max-width: 639px) {
-  .ck3__row input { font-size: 16px; padding: 0 var(--s-4); }
+  .ck3__row input { flex: none; height: 56px; font-size: 16px; padding: 0 var(--s-4); }
   .ck3__row input::placeholder { font-size: 14px; }
   .ck3__accepts ul { grid-template-columns: minmax(0, 1fr); }
   .ck3__accepts a { min-height: 44px; }
