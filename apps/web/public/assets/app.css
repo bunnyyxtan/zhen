@@ -842,3 +842,8 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .wchip__x { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
 .wchip__x:hover { background: var(--hover, rgba(0,0,0,.08)); }
 .wchip__err, .dcheck__err { font-size: 12px; color: #b42318; }
+
+/* Deep check result dialog: rows get the sheet's side padding like the header above them */
+.dcheck__facts { padding: 0 var(--s-5) var(--s-4); }
+.dcheck__facts > div:first-child { border-top: 1px solid var(--as-line); }
+.dcheck__facts a { color: inherit; border: 0; text-decoration: underline; text-underline-offset: 2px; }

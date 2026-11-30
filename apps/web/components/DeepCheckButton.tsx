@@ -113,7 +113,7 @@ export function DeepCheckButton({ lang, href }: { lang: Lang; href: string }) {
             </button>
           </header>
           {result ? (
-            <dl className="vx-facts">
+            <dl className="vx-facts dcheck__facts">
               {result.liveFacts?.liveHeadBlock ? (
                 <div>
                   <dt>{t('Live block', '实时区块')}</dt>
