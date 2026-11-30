@@ -276,7 +276,7 @@ main > section.section.bg-horizon:last-of-type { padding-bottom: calc(var(--sect
 }
 
 /* ---------------------------------------------------------------- 7 ruled: a fine grid that fades out */
-/* square rules (Vercel's and Linear's heroes). The glow is ::before, full width; the grid is ::after, exactly as wide as the
+/* square rules (as in many product heroes). The glow is ::before, full width; the grid is ::after, exactly as wide as the
    container: its first rule lies on the container's left edge, the cells are spaced to fit, and its right edge is a rule too, so
    the grid is the page's own frame and never a second system across it. It is clear behind the heading (a hole in the mask)
    and fades toward the top and bottom. For a section with no row rules of its own: never over a table, pricing or a list

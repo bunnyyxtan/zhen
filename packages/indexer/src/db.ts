@@ -1,5 +1,5 @@
 // SQLite store (node:sqlite, no native dependency).
-// ponytail: single-file SQLite; move to Postgres (same tables) when the API runs on Vercel.
+// ponytail: single-file SQLite; move to Postgres (same tables) when the API needs a shared database.
 
 import { DatabaseSync } from 'node:sqlite'
 

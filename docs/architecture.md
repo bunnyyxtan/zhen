@@ -5,7 +5,7 @@ Zhen tells a buyer, before paying, whether a TapeOut circuit, processor or netli
 Decisions (2026-11-18):
 - Revenue: checks are free; sellers pay OKB for a seller badge.
 - Onchain: a ZhenRegistry contract on X Layer.
-- Hosting: Vercel.
+- Hosting: Cloudflare (a Worker in front of a container running the Next.js server).
 - Scope: all 426 processors.
 
 ## What the spikes proved (read-only, X Layer 196)
@@ -90,7 +90,7 @@ zhen/
   packages/core      TS: TAP-02 decode, validate, bit-sliced eval, fingerprints. Runs in browser and node. vitest.
   packages/indexer   node: factory -> processors -> circuits snapshot, incremental by nextId, FabX miners join, lazy first-taper lookup.
   contracts/         ZhenRegistry + tests (Foundry if forge.exe runs here, else Hardhat + viem).
-  apps/web           Next.js on Vercel: check page, processor search, seller badge flow (wagmi, OKX Wallet), /api/v1/check.
+  apps/web           Next.js on Cloudflare: check page, processor search, seller badge flow (wagmi, OKX Wallet), /api/v1/check.
   scripts/           spikes and one-off tools.
 ```
 

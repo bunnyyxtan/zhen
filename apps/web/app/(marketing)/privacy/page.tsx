@@ -8,8 +8,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta(
     t('Privacy policy', '隐私说明'),
     t(
-      'Zero accounts or cookies for checks, client-side netlist hashing in @zhen/core, and what Telegram and webhook alerts store in Vercel Redis.',
-      '检查无需账号或 Cookie、浏览器本地哈希计算，以及 Telegram 与 Webhook 提醒在 Vercel Redis 中保存的字段说明。',
+      'Zero accounts or cookies for checks, client-side netlist hashing in @zhen/core, and what Telegram and webhook alerts store in Upstash Redis.',
+      '检查无需账号或 Cookie、浏览器本地哈希计算，以及 Telegram 与 Webhook 提醒在 Upstash Redis 中保存的字段说明。',
     ),
     '/privacy',
     lang,
@@ -69,8 +69,8 @@ export default async function PrivacyPage() {
       <DocSection id="s4" num="04" title={t('Watchlists, Telegram bot & webhook alerts', '关注列表、Telegram 机器人与 Webhook 提醒')}>
         <p>
           {t(
-            'On the web, items you add on /watch are kept in your own browser storage (localStorage). If you opt into push alerts via the Telegram bot or register a signed webhook, those subscription records are stored in Vercel Redis:',
-            '网页端在 /watch 添加的关注项保存在你自己的浏览器本地存储（localStorage）中。如果你启用 Telegram 机器人提醒或注册签名 Webhook，相关订阅记录保存在 Vercel Redis 中：',
+            'On the web, items you add on /watch are kept in your own browser storage (localStorage). If you opt into push alerts via the Telegram bot or register a signed webhook, those subscription records are stored in Upstash Redis:',
+            '网页端在 /watch 添加的关注项保存在你自己的浏览器本地存储（localStorage）中。如果你启用 Telegram 机器人提醒或注册签名 Webhook，相关订阅记录保存在 Upstash Redis 中：',
           )}
         </p>
         <ul>
@@ -103,15 +103,15 @@ export default async function PrivacyPage() {
           <li>
             <strong>{t('Rate limits:', '请求限流：')}</strong>{' '}
             {t(
-              'POST /api/v1/badge/sign keeps short-lived request timestamps per client IP in volatile server memory, and Telegram/webhook endpoints keep short-lived hashed counters in Vercel Redis to enforce per-minute command and registration limits.',
-              'POST /api/v1/badge/sign 在服务端易失性内存中短暂保留客户端 IP 时间戳，Telegram 与 Webhook 接口在 Vercel Redis 中保存短期哈希计数，用于执行每分钟频率限制。',
+              'POST /api/v1/badge/sign keeps short-lived request timestamps per client IP in volatile server memory, and Telegram/webhook endpoints keep short-lived hashed counters in Upstash Redis to enforce per-minute command and registration limits.',
+              'POST /api/v1/badge/sign 在服务端易失性内存中短暂保留客户端 IP 时间戳，Telegram 与 Webhook 接口在 Upstash Redis 中保存短期哈希计数，用于执行每分钟频率限制。',
             )}
           </li>
           <li>
             <strong>{t('Hosting & font delivery:', '托管与字体加载：')}</strong>{' '}
             {t(
-              'Standard HTTP request logs are handled by Vercel hosting, and typography files load from Google Fonts.',
-              '基础 HTTP 访问日志由 Vercel 托管平台处理，网页字体由 Google Fonts 提供。',
+              'Standard HTTP request logs are handled by Cloudflare, which hosts the site, and typography files load from Google Fonts.',
+              '基础 HTTP 访问日志由托管平台 Cloudflare 处理，网页字体由 Google Fonts 提供。',
             )}
           </li>
           <li>

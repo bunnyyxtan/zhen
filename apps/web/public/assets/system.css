@@ -421,7 +421,7 @@ main > :is(.hero, .section--hero) {
    and set once on <html data-buttons>; the markup never changes:
      solid  filled primary, outlined secondary, the radius scale (Figma; the default)
      pill   pills, a chevron after the primary's label, a tinted secondary (x.ai)
-     tonal  the radius scale, a tinted secondary with no outline (Linear, Vercel)
+     tonal  the radius scale, a tinted secondary with no outline (Linear)
      arrow  an arrow after the primary's label; the secondary is a text link with an arrow (Stripe)
      block  near-square corners, 48px tall; the secondary is an underlined text link (shops, hotels) */
 .btn {
@@ -788,7 +788,7 @@ html:not([data-tone="dark"]) :is(.frame--cta, .frame--lit, .footer--statement) {
    (default) nav-mega: the logo, the words 64px right of it, the actions at the right line; the panel
               holds two or three link columns and one picture card (Figma)
    nav-cards: the same bar; its panel holds three or four picture cards (a.menu-card, span-4 or span-3)
-   .nav--centre: the words in the middle of the bar (Linear, Vercel)
+   .nav--centre: the words in the middle of the bar (Linear)
    .nav--split: the words left, the name in the middle, the actions right (shops, hotels, restaurants)
    .nav--tone: the bar on the page's inverse ground, a band of colour over a light page (x.ai's black
               bar); the panel under it stays on the page ground */

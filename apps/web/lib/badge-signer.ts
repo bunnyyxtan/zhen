@@ -59,7 +59,7 @@ const hits = new Map<string, number[]>()
 
 /**
  * ponytail: per-instance memory keyed on x-forwarded-for, so it is per server process and only as honest as the
- * proxy that sets the header (Vercel sets it). On serverless it does little; move to a shared store if abuse shows up.
+ * proxy that sets the header (the Cloudflare Worker sets it from the visitor's address). Container restarts reset it; move to a shared store if abuse shows up.
  */
 export function rateLimited(key: string, now: number = Date.now()): boolean {
   if (hits.size > MAX_KEYS) hits.clear() // bounded memory when keys are spoofed

@@ -96,6 +96,9 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, refresh
     const forwarded = new Request(request)
     forwarded.headers.set('x-forwarded-host', url.host)
     forwarded.headers.set('x-forwarded-proto', url.protocol.replace(':', ''))
+    // The app rate-limits on the first x-forwarded-for entry; give it the visitor's address, not nothing.
+    const visitor = request.headers.get('cf-connecting-ip')
+    if (visitor) forwarded.headers.set('x-forwarded-for', visitor)
     // A container that is still starting answers 5xx. For plain page loads wait and try again, so a visitor sees a
     // slow page instead of an error (three more tries, four seconds apart).
     const container = getContainer(env.ZHEN_APP, 'main')

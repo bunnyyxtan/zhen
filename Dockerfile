@@ -1,5 +1,5 @@
 # Zhen as a small container: the same Next.js app and the same SQLite snapshot, served by Next's standalone server.
-# Stage 1 builds with every dependency (same commands as Vercel, see apps/web/vercel.json). Stage 2 carries only the
+# Stage 1 builds with every dependency (install and build from the repository root). Stage 2 carries only the
 # files the server uses (about 60 MB), so the container can be the smallest size. Settings come from environment variables.
 FROM node:24-bookworm-slim AS build
 

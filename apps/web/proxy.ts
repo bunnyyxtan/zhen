@@ -53,13 +53,9 @@ async function circuitUnknown(request: NextRequest, path: string): Promise<boole
 const CACHE_LONG = 'public, s-maxage=3600, stale-while-revalidate=86400'
 const CACHE_SHORT = 'public, s-maxage=300, stale-while-revalidate=3600'
 
-/**
- * Vercel replaces the Cache-Control Next sets on a dynamic page with `no-store`, so the CDN gets its own header, which
- * Vercel reads first and never sends to browsers. Other hosts read Cache-Control.
- */
+/** The Worker's edge cache stores a page for as long as its Cache-Control says (cloudflare/src/index.ts). */
 function cacheFor(response: NextResponse, value: string): void {
   response.headers.set('Cache-Control', value)
-  response.headers.set('Vercel-CDN-Cache-Control', value)
 }
 
 function pageCache(path: string, search: string): string | undefined {

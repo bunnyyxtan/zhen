@@ -174,7 +174,7 @@ let badgeCountHit: { at: number; count: number } | undefined
 
 /**
  * Counts unique on-chain `Attested` badge mints on ZhenRegistry, seeded from the SQLite index and
- * incrementally scanned from X Layer logs into Upstash Redis so the 25-free-badge cap never resets on Vercel.
+ * incrementally scanned from X Layer logs into Upstash Redis so the 25-free-badge cap never resets on a redeploy.
  */
 export async function countOnChainBadges(): Promise<number> {
   if (badgeCountHit && Date.now() - badgeCountHit.at < 15_000) return badgeCountHit.count

@@ -77,7 +77,7 @@ The web app's signing endpoint is `POST /api/v1/badge/sign` (`apps/web/app/api/v
 - uses a 15-minute deadline;
 - answers `503 Badges are not open yet` until both settings below exist.
 
-Set these as server environment variables on the host (Vercel: Project Settings, Environment Variables). Never put them in the repo or the browser:
+Set these as server environment variables on the host (Cloudflare: `wrangler secret put NAME`, see cloudflare/README.md). Never put them in the repo or the browser:
 
 | Variable | Value |
 |---|---|

@@ -4,7 +4,6 @@ node_modules/
 !.env.example
 dist/
 .next/
-.vercel/
 packages/core/dist/
 graphify-out/
 # the app serves this read-only snapshot; refresh.yml updates it daily

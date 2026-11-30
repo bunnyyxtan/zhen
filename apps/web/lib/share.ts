@@ -2,11 +2,10 @@ import type { Metadata } from 'next'
 import { siteLink } from './hosts'
 import type { Lang } from './lang'
 
-/** The site's origin: ZHEN_SITE_URL, else Vercel's production domain, else local dev. */
+/** The site's origin: ZHEN_SITE_URL, else local dev. */
 export function siteOrigin(): URL {
   return new URL(
-    process.env.ZHEN_SITE_URL ??
-      (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3300'),
+    process.env.ZHEN_SITE_URL ?? 'http://localhost:3300',
   )
 }
 

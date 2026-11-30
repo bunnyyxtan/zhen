@@ -1,6 +1,6 @@
 name: Refresh index
 
-# Reads X Layer and FabX every second day, updates the snapshot the app serves and commits it. Vercel redeploys on the
+# Reads X Layer and FabX every second day, updates the snapshot the app serves and commits it. the Cloudflare Git integration redeploys on the
 # push. The working index is kept in the Actions cache between runs and seeded from the committed snapshot on a miss.
 # The refresh runs the showcase check and the tests; nothing is committed if either fails.
 
@@ -56,7 +56,7 @@ jobs:
           key: zhen-index-${{ github.run_id }}
 
       # Posts the new snapshot's Merkle root to ZhenAnchor. It runs before the commit so the root is on-chain before
-      # Vercel serves the new snapshot. It skips quietly until the ZHEN_ANCHORER_KEY secret exists, and a failure is
+      # Cloudflare serves the new snapshot. It skips quietly until the ZHEN_ANCHORER_KEY secret exists, and a failure is
       # reported here but never blocks the refresh; /status warns when the latest snapshot is not anchored.
       # The key belongs to a dedicated anchorer wallet that holds only a little OKB, never the owner key.
       - name: Anchor the new root on X Layer

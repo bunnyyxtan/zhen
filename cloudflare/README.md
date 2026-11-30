@@ -19,7 +19,7 @@ waits for a cold start (about 15 s). If that is too slow, `instance_type: "basic
 ## Secrets and variables
 
 Set each with `npx wrangler secret put NAME` (it prompts for the value; nothing is stored in git). Set only the ones
-production on Vercel used.
+production used.
 
 | Name | Kind | What it is |
 | --- | --- | --- |
@@ -38,8 +38,7 @@ production on Vercel used.
 | `ZHEN_SITE_URL` | var | address used in links and share cards: the preview URL first, `https://usezhen.xyz` at cutover |
 | `ZHEN_ANCHOR_ADDRESS`, `ZHEN_ANCHOR_CHAIN_ID` | var | already in `wrangler.jsonc` |
 
-Vercel-only settings (`EDGE_CONFIG`, `VERCEL_*`) are not used here. The launch switch then falls back to the variables
-above, so set `ZHEN_DEEP_CHECK_PAID` and `ZHEN_PAYMENTS_ENABLED` to match what production had.
+The launch switch reads the variables above, so set `ZHEN_DEEP_CHECK_PAID` and `ZHEN_PAYMENTS_ENABLED` to match the pricing you want live.
 
 ## Deploy a preview (no DNS change)
 
@@ -64,10 +63,10 @@ The result is `https://zhen.<your-subdomain>.workers.dev`. Leave `usezhen.xyz` p
 Add the custom domain to the Worker in the Cloudflare dashboard (Workers, zhen, Settings, Domains and Routes), then
 check, then the next: `docs.usezhen.xyz`, `status.usezhen.xyz`, `app.usezhen.xyz`, then `usezhen.xyz` and `www`.
 Set `ZHEN_SITE_URL` to `https://usezhen.xyz` at the last step. SSL mode Full (strict), Always Use HTTPS on.
-Rollback for any one name: remove its custom domain from the Worker (or point its record back).
+Rollback for any one name: remove its custom domain from the Worker.
 
-## What is different from Vercel
+## How it works
 
-- No Vercel CDN: the Worker's edge cache replaces it (works on custom domains, not on `workers.dev`).
+- The Worker's edge cache serves finished pages (works on custom domains, not on `workers.dev`).
 - The watchlist sweep (`/api/v1/alerts/run`) is called by cron-job.org; point that job at the new address.
 - The container keeps the snapshot in its image: a re-snapshot means a new `wrangler deploy`.
