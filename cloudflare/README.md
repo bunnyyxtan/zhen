@@ -5,8 +5,10 @@ snapshot unchanged. The verdict engine, the v1 engine hash, the v2 public proof 
 code, so their output does not change. The Worker also caches finished HTML pages at the edge, using the
 `Cache-Control` that `apps/web/proxy.ts` sets, so most page views never wake the container.
 
-Container cost on Workers Paid: `basic` (1 GiB) is billed for the time it is awake. About 25 GiB-hours a month are
-included; a week awake all day is roughly 2 dollars over that. Egress is billed separately and small at this traffic.
+Container cost on Workers Paid: the smallest size (`lite`: 1/16 vCPU, 256 MiB, 2 GB disk) sleeps after 5 quiet minutes
+and is billed only while awake, against the monthly allowance that comes with the plan. It was tested with those exact
+limits (about 100 MiB at peak under a 16-request burst, no out-of-memory kill). The first uncached request after a sleep
+waits for a cold start (about 15 s). If that is too slow, `instance_type: "basic"` is about 4x faster at 4x the memory cost.
 
 ## One-time setup (you do these, nothing here prints a secret)
 

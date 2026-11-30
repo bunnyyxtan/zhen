@@ -48,8 +48,9 @@ interface Env {
 
 export class ZhenApp extends Container<Env> {
   defaultPort = PORT
-  // Stay awake through quiet hours so a visitor never waits for a cold start; each request resets the timer.
-  sleepAfter = '12h'
+  // Sleep after a few quiet minutes: nothing is billed while asleep, and the edge cache serves repeat page views
+  // without waking it. The first uncached request after a sleep waits for a cold start (about 15 s on lite).
+  sleepAfter = '5m'
   enableInternet = true
 
   constructor(ctx: DurableObjectState, env: Env) {

@@ -5,6 +5,8 @@ const config: NextConfig = {
   // The indexer uses node:sqlite; keep it out of the server bundle so Node loads it natively.
   // The dev badge sits over the footer links on a phone and skews the design checks.
   devIndicators: false,
+  // A self-contained server folder (.next/standalone) for the container image: only the files the server uses.
+  output: 'standalone',
   serverExternalPackages: ['@zhen/indexer'],
   // Processors moved from /p to /processors; links already shared keep working.
   async redirects() {

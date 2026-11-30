@@ -10,5 +10,7 @@ contracts/*
 !contracts/package.json
 graphify-out
 data
+# a local override for the pricing switch; the image must read the variables instead
+apps/web/data/runtime-switch.json
 docs
 **/*.log

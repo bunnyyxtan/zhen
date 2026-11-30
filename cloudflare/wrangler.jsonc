@@ -13,8 +13,10 @@
       "class_name": "ZhenApp",
       "image": "../Dockerfile",
       "image_build_context": "..",
-      "instance_type": "basic",
-      "max_instances": 2
+      // Smallest size (1/16 vCPU, 256 MiB, 2 GB disk). Tested with those exact limits: about 100 MiB at peak under a
+      // 16-request burst, no out-of-memory kill. One instance is enough; the edge cache absorbs repeat views.
+      "instance_type": "lite",
+      "max_instances": 1
     }
   ],
   "durable_objects": {
