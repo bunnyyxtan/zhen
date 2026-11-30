@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { EIP1193Provider } from 'viem'
 import { pick } from '@/lib/lang'
-import { okxAppProvider } from '@/lib/okx-connect'
+import { okxAppProvider, warmOkxConnect } from '@/lib/okx-connect'
 import type { Lang } from '@/lib/lang'
 
 /** A wallet the browser announced (EIP-6963), or the legacy window.ethereum when none did. */
@@ -102,6 +102,11 @@ export function WalletPicker({ lang, mode = 'badge', fee, open, onClose, onPick 
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
   }, [open])
+
+  // Load OKX Connect while the chooser is open, so a first tap on "OKX Wallet app" is not a silent wait for the SDK.
+  useEffect(() => {
+    if (open) warmOkxConnect(lang)
+  }, [open, lang])
 
   return (
     <dialog

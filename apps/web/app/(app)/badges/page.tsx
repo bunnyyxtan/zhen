@@ -55,16 +55,19 @@ export default async function BadgesPage() {
 
       <section className="kpis kpis--4" aria-label={t('Registry summary', '注册合约概览')}>
         <div className="kpi">
-          <p className="kpi__label">{t('Active on X Layer', '当前有效徽章')}</p>
+          <p className="kpi__label">{t('Active now', '当前有效')}</p>
           <p className="kpi__value">{fmt(activeCount)}</p>
-          <p className="kpi__note">{t('Verified live via ownerOf()', '通过 ownerOf() 实时校验')}</p>
+          <p className="kpi__note">{t('Still valid: the recorder holds the circuit today (checked live)', '仍然有效：记录者现在仍持有该电路（实时校验）')}</p>
         </div>
         <div className="kpi">
-          <p className="kpi__label">{t('Recorded badges', '已记录总数')}</p>
-          <p className="kpi__value">
-            {fmt(totalMinted)} / {PRICING.freeBadgesCap}
+          <p className="kpi__label">{t('Recorded in total', '累计已记录')}</p>
+          <p className="kpi__value">{fmt(totalMinted)}</p>
+          <p className="kpi__note">
+            {t(
+              `Every badge ever recorded, including ones that are no longer active. First ${PRICING.freeBadgesCap} are free, then ${PRICING.badgeFeeAfterCapOkb} OKB.`,
+              `历史上记录过的全部徽章，包括已失效的。前 ${PRICING.freeBadgesCap} 个免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB。`,
+            )}
           </p>
-          <p className="kpi__note">{t(`First ${PRICING.freeBadgesCap} free, then ${PRICING.badgeFeeAfterCapOkb} OKB`, `前 ${PRICING.freeBadgesCap} 个免费，之后 ${PRICING.badgeFeeAfterCapOkb} OKB`)}</p>
         </div>
         <div className="kpi">
           <p className="kpi__label">{t('Launch fee', '当前记录费用')}</p>

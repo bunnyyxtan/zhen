@@ -29,6 +29,13 @@ function okxUi(lang: Lang): Promise<OkxUi> {
   return uiPromise
 }
 
+/** Starts loading the SDK before anyone picks it, so the first click on "OKX Wallet app" opens its modal at once. */
+export function warmOkxConnect(lang: Lang): void {
+  okxUi(lang).catch(() => {
+    uiPromise = undefined
+  })
+}
+
 /** A wallet rejection in the shape the badge flow already reads ("You cancelled in the wallet"). */
 const rejected = (): Error => Object.assign(new Error('User rejected the request.'), { code: 4001 })
 

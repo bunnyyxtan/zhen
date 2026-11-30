@@ -1,12 +1,12 @@
 import 'server-only'
-import { createPublicClient, formatEther, getAddress, http, isAddress } from 'viem'
+import { createPublicClient, fallback, formatEther, getAddress, http, isAddress } from 'viem'
 import type { Address, Hex } from 'viem'
 import { xLayer } from 'viem/chains'
 import { REGISTRY_ABI, REGISTRY_ADDRESS } from './registry-abi'
 import type { BadgeView } from './registry-abi'
 
 /** The badge lookup must never hold up a verdict page. */
-const TIMEOUT_MS = 2500
+const TIMEOUT_MS = 4000
 const CACHE_MS = 60_000
 /** A failed read is remembered briefly, so an RPC outage costs one slow page, not every page. */
 const FAIL_CACHE_MS = 30_000
@@ -16,9 +16,13 @@ export function registryAddress(): Address {
   return env && isAddress(env, { strict: true }) ? getAddress(env) : REGISTRY_ADDRESS
 }
 
+// The configured RPC first, then the public one, so a private endpoint that is slow or refuses a call never reads as "could not read".
+const PUBLIC_RPC = 'https://rpc.xlayer.tech'
 const client = createPublicClient({
   chain: xLayer,
-  transport: http(process.env.ZHEN_RPC ?? 'https://rpc.xlayer.tech', { timeout: TIMEOUT_MS, retryCount: 0 }),
+  transport: fallback(
+    [process.env.ZHEN_RPC, PUBLIC_RPC].filter((u): u is string => Boolean(u)).map((u) => http(u, { timeout: TIMEOUT_MS, retryCount: 0 })),
+  ),
 })
 
 // ponytail: per-instance cache; a fresh badge shows within a minute on a warm instance, at once on a cold one.

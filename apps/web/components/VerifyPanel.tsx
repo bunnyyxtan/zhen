@@ -57,8 +57,8 @@ interface VerifyScopeValue {
 const VerifyContext = createContext<VerifyScopeValue | null>(null)
 
 /** Wraps the verdict sheet so VerifyPanel in the sidebar can surface its result right near the verdict line. */
-export function VerifyScope({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<VerifyResultState>({ kind: 'idle' })
+export function VerifyScope({ children, initial }: { children: ReactNode; initial?: VerifyResultState }) {
+  const [state, setState] = useState<VerifyResultState>(initial ?? { kind: 'idle' })
   const rerun = useRef<(() => void) | null>(null)
   return <VerifyContext.Provider value={{ state, setState, rerun }}>{children}</VerifyContext.Provider>
 }
@@ -249,6 +249,13 @@ export function VerifyPanel({ lang, verdict, proof, anchor, rpcUrl, engineHash }
   useEffect(() => {
     if (started.current || !anchor.anchored) return
     started.current = true
+    if (result.kind === 'ok') {
+      // The server already checked and the page shows it. This browser re-checks quietly and only speaks up if it disagrees.
+      void check(true).then((next) => {
+        if (next.kind === 'bad') update(next)
+      })
+      return
+    }
     void run(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

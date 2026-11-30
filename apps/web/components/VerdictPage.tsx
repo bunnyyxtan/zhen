@@ -1,16 +1,16 @@
 import Link from 'next/link'
-import { Suspense } from 'react'
 import type { ReactNode } from 'react'
+import { toAnchorVerdict, verifyVerdict } from '@zhen/core'
 import type { Finding, Verdict } from '@zhen/indexer'
+import { anchorConfig, anchorForVerdict } from '@/lib/anchor-chain'
 import { pick, localize } from '@/lib/lang'
 import type { Lang, T } from '@/lib/lang'
 import { fmt, indexStats } from '@/lib/stats'
-import { SidePanelSkeleton } from './VerdictSkeleton'
 import { SEVERITY, area, findingText, miningNote, verdictHeadline } from './VerdictView'
 import { CopyIcon } from './CopyIcon'
 import { DeepCheckButton } from './DeepCheckButton'
-import { VerifyBanner, VerifyScope } from './VerifyPanel'
-import { VerifySection } from './VerifySection'
+import { VerifyBanner, VerifyPanel, VerifyScope } from './VerifyPanel'
+import type { VerifyResultState } from './VerifyPanel'
 
 export interface Crumb {
   readonly label: string
@@ -136,8 +136,15 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
 }
 
 /** One subject's page: what it is, Zhen's reading of it, the facts behind it, and related records under it. */
-export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, apiHref, lang, badge, action, children }: VerdictPageProps) {
+export async function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, apiHref, lang, badge, action, children }: VerdictPageProps) {
   const t = pick(lang)
+  // Anchor status is read on the server, so the banner and the panel arrive already showing the result (no "Checking…").
+  const cfg = anchorConfig()
+  const anchored = cfg && typeof verdict !== 'string' && verdict.subject.kind !== 'netlist' ? await anchorForVerdict(verdict) : undefined
+  const initial: VerifyResultState | undefined =
+    anchored && typeof verdict !== 'string' && anchored.anchor.anchored && verifyVerdict(toAnchorVerdict(verdict), anchored.proof).ok
+      ? { kind: 'ok', snapshotBlock: anchored.anchor.snapshotBlock, txHash: anchored.anchor.txHash ?? null, explorer: anchored.anchor.explorer }
+      : undefined
   return (
     <>
       <section className="vx" aria-labelledby="vp-h">
@@ -166,7 +173,7 @@ export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, ap
             </Link>
           </div>
         </header>
-        <VerifyScope key={typeof verdict === 'string' ? verdict : verdict.verdictHash}>
+        <VerifyScope initial={initial} key={typeof verdict === 'string' ? verdict : verdict.verdictHash}>
           <div className="vx-sheet">
             <Reading verdict={verdict} lang={lang} />
             <aside className="vx-sheet__side" aria-label={t('Details', '详情')}>
@@ -184,9 +191,7 @@ export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, ap
                 </dl>
               </section>
               {badge}
-              <Suspense fallback={<SidePanelSkeleton />}>
-                <VerifySection verdict={verdict} lang={lang} />
-              </Suspense>
+              {cfg && anchored && typeof verdict !== 'string' ? (<VerifyPanel lang={lang} verdict={toAnchorVerdict(verdict)} proof={anchored.proof} anchor={anchored.anchor} rpcUrl={cfg.publicRpcUrl} engineHash={verdict.verdictHash} />) : null}
             </aside>
           </div>
         </VerifyScope>
