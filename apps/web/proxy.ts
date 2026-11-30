@@ -24,9 +24,10 @@ function malformedVerdictPath(path: string): boolean {
 async function circuitUnknown(request: NextRequest, path: string): Promise<boolean> {
   const m = /^\/c\/(0x[0-9a-fA-F]{40})\/(\d+)$/.exec(path)
   if (!m) return false
+  const origin = process.env.ZHEN_SELF_ORIGIN ?? request.nextUrl.origin
   // Cheap first: the index alone settles circuits it holds and ids far beyond its processor's range.
   try {
-    const quick = await fetch(`${request.nextUrl.origin}/api/v1/circuit-exists?processor=${m[1]}&id=${m[2]}`, { signal: AbortSignal.timeout(1500) })
+    const quick = await fetch(`${origin}/api/v1/circuit-exists?processor=${m[1]}&id=${m[2]}`, { signal: AbortSignal.timeout(1500) })
     if (quick.ok) {
       const j = (await quick.json()) as { indexed: boolean; processorKnown: boolean; nextId: number | null }
       if (j.indexed) return false
@@ -37,7 +38,7 @@ async function circuitUnknown(request: NextRequest, path: string): Promise<boole
   }
   // Anything else may be a circuit newer than the snapshot: ask the full check, which also reads the live chain.
   try {
-    const res = await fetch(`${request.nextUrl.origin}/api/v1/check?processor=${m[1]}&id=${m[2]}`, { signal: AbortSignal.timeout(2500) })
+    const res = await fetch(`${origin}/api/v1/check?processor=${m[1]}&id=${m[2]}`, { signal: AbortSignal.timeout(2500) })
     return res.status === 404
   } catch {
     return false
@@ -76,7 +77,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl
   const zh = pathname === '/zh' || pathname.startsWith('/zh/')
   const stripped = zh ? pathname.slice(3) || '/' : pathname
-  const host = (request.headers.get('host') ?? '').toLowerCase().replace(/:\d+$/, '')
+  // Behind the Cloudflare Worker (ZHEN_SELF_ORIGIN is set only there) the visitor's host arrives in x-forwarded-host.
+  const rawHost = (process.env.ZHEN_SELF_ORIGIN ? request.headers.get('x-forwarded-host') : null) ?? request.headers.get('host') ?? ''
+  const host = rawHost.toLowerCase().replace(/:\d+$/, '')
   const path = stripped === '/' ? (SECTION_HOSTS[host] ?? '/') : ((host === 'docs.usezhen.xyz' ? DOC_ALIASES[stripped] : undefined) ?? stripped)
   // Each section has one address: on the production domains, a path that belongs to another host gets a permanent
   // redirect there, keeping the path, query and language (lib/hosts.ts maps paths to subdomains).

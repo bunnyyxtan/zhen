@@ -1,0 +1,14 @@
+# Keep secrets and bulk out of the image. Environment variables come from the host, never from files.
+.git
+.github
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+# npm ci needs contracts/package.json (it is a workspace); everything else in contracts stays out, keys included.
+contracts/*
+!contracts/package.json
+graphify-out
+data
+docs
+**/*.log

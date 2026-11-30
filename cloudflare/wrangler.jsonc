@@ -1,0 +1,31 @@
+{
+  // Zhen on Cloudflare: a Worker in front of a container that runs the same `next start` with the SQLite snapshot
+  // unchanged. Secrets are set with `wrangler secret put <NAME>` (names in cloudflare/README.md), never in this file.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zhen",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  "containers": [
+    {
+      "class_name": "ZhenApp",
+      "image": "../Dockerfile",
+      "image_build_context": "..",
+      "instance_type": "basic",
+      "max_instances": 2
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "ZHEN_APP", "class_name": "ZhenApp" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ZhenApp"] }],
+
+  // Public, non-secret settings. ZHEN_SITE_URL is the address links and share cards use: leave it on the preview URL
+  // until DNS switches, then set it to https://usezhen.xyz.
+  "vars": {
+    "ZHEN_ANCHOR_ADDRESS": "0xb29e3974d4819aa0907205077475449363a8c006",
+    "ZHEN_ANCHOR_CHAIN_ID": "196"
+  }
+}
