@@ -56,6 +56,7 @@ export class ZhenApp extends Container<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
+    // Read at every container start. After changing a variable, redeploy with a changed image so the container restarts.
     const vars: Record<string, string> = {
       NODE_ENV: 'production',
       PORT: String(PORT),

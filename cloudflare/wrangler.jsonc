@@ -32,9 +32,8 @@
   "vars": {
     "ZHEN_ANCHOR_ADDRESS": "0xb29e3974d4819aa0907205077475449363a8c006",
     "ZHEN_ANCHOR_CHAIN_ID": "196",
-    // The address links, llms.txt, openapi.json and share cards use. Preview address until DNS switches; change to
-    // https://usezhen.xyz at cutover.
-    "ZHEN_SITE_URL": "https://zhen.bunnyyxtan.workers.dev",
+    // The address links, llms.txt, openapi.json and share cards use (also turns on the cron's page pre-warming).
+    "ZHEN_SITE_URL": "https://usezhen.xyz",
     // Pricing as production ran it: /check and the site free, deep check paid (0.002 USD₮0).
     "ZHEN_DEEP_CHECK_PAID": "true",
     "ZHEN_PAYMENTS_ENABLED": "false"
