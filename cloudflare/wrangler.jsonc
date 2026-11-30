@@ -8,6 +8,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
+  // Keeps the container awake through the judging week (ends Dec 8). Delete this line afterwards to let it sleep.
+  "triggers": { "crons": ["*/4 * * * *"] },
+
   "containers": [
     {
       "class_name": "ZhenApp",

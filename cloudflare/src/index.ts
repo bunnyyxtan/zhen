@@ -48,9 +48,10 @@ interface Env {
 
 export class ZhenApp extends Container<Env> {
   defaultPort = PORT
-  // Sleep after a few quiet minutes: nothing is billed while asleep, and the edge cache serves repeat page views
-  // without waking it. The first uncached request after a sleep waits for a cold start (about 15 s on lite).
-  sleepAfter = '5m'
+  // The cron below pings every 4 minutes through the judging week, so this is only a safety margin if a ping is missed.
+  // After that week remove the cron trigger: the container then sleeps after 15 quiet minutes and bills nothing asleep.
+  // The first uncached request after a sleep waits for a cold start (about 15 s on lite).
+  sleepAfter = '15m'
   enableInternet = true
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -76,8 +77,7 @@ function cacheable(request: Request): boolean {
   return !h.has('rsc') && !h.has('next-router-state-tree') && !h.has('next-router-prefetch') && !h.has('authorization') && !h.has('cookie')
 }
 
-export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     const cache = (caches as unknown as { default: Cache }).default
     const useCache = cacheable(request)
@@ -94,7 +94,14 @@ export default {
     const forwarded = new Request(request)
     forwarded.headers.set('x-forwarded-host', url.host)
     forwarded.headers.set('x-forwarded-proto', url.protocol.replace(':', ''))
-    const response = await getContainer(env.ZHEN_APP, 'main').fetch(forwarded)
+    // A container that is still starting answers 5xx. For plain page loads wait and try again, so a visitor sees a
+    // slow page instead of an error (three more tries, four seconds apart).
+    const container = getContainer(env.ZHEN_APP, 'main')
+    let response = await container.fetch(new Request(forwarded))
+    for (let retry = 0; retry < 3 && request.method === 'GET' && response.status >= 500; retry++) {
+      await new Promise((done) => setTimeout(done, 4000))
+      response = await container.fetch(new Request(forwarded))
+    }
 
     const out = new Response(response.body, response)
     out.headers.set('x-zhen-edge', 'MISS')
@@ -108,5 +115,42 @@ export default {
       }
     }
     return out
+}
+
+/** Pages worth keeping fresh in the edge cache once the real domain is live (judges land on these first). */
+const WARM = [
+  'https://usezhen.xyz/',
+  'https://usezhen.xyz/zh',
+  'https://app.usezhen.xyz/check',
+  'https://app.usezhen.xyz/c/0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6/1056',
+  'https://app.usezhen.xyz/c/0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6/58',
+  'https://status.usezhen.xyz/',
+  'https://docs.usezhen.xyz/',
+]
+
+/**
+ * Every 4 minutes: ping the container so it never sleeps, and, once ZHEN_SITE_URL is the real domain, run the main
+ * pages through the normal handler so a visitor finds them already in the edge cache (a cache hit costs nothing).
+ */
+async function keepWarm(env: Env, ctx: ExecutionContext): Promise<void> {
+  const ping = new Request('https://warm.invalid/robots.txt', { headers: { 'x-forwarded-host': 'usezhen.xyz' } })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await getContainer(env.ZHEN_APP, 'main').fetch(ping.clone())
+    if (res.status < 500) break
+  }
+  if (!String(env.ZHEN_SITE_URL ?? '').includes('usezhen.xyz')) return
+  for (const url of WARM) {
+    try {
+      await (await handle(new Request(url), env, ctx)).arrayBuffer()
+    } catch {
+      // The next tick tries again.
+    }
+  }
+}
+
+export default {
+  fetch: handle,
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(keepWarm(env, ctx))
   },
 }
