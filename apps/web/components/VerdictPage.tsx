@@ -8,6 +8,7 @@ import { fmt, indexStats } from '@/lib/stats'
 import { SidePanelSkeleton } from './VerdictSkeleton'
 import { SEVERITY, area, findingText, miningNote, verdictHeadline } from './VerdictView'
 import { CopyIcon } from './CopyIcon'
+import { DeepCheckButton } from './DeepCheckButton'
 import { VerifyBanner, VerifyScope } from './VerifyPanel'
 import { VerifySection } from './VerifySection'
 
@@ -156,6 +157,7 @@ export function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, ap
           </div>
           <div className="vx__actions">
             {action}
+            {typeof verdict === 'string' ? null : <DeepCheckButton lang={lang} href={apiHref.replace('/api/v1/check', '/api/v1/deep-check')} />}
             <a className="link" href={apiHref}>
               {t('Verdict as JSON', '结果 JSON')}
             </a>

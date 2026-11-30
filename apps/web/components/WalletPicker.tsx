@@ -30,7 +30,7 @@ const OKX_DOWNLOAD = 'https://web3.okx.com/download'
 const safeIcon = (icon: string | undefined): string | undefined => (icon && /^data:image\/(svg\+xml|png|webp|jpeg|gif)[;,]/.test(icon) ? icon : undefined)
 
 /** Every EIP-6963 wallet in this browser, OKX Wallet first; window.ethereum alone when no wallet announces itself. */
-function useWallets(open: boolean): FoundWallet[] {
+export function useWallets(open: boolean): FoundWallet[] {
   const [found, setFound] = useState<FoundWallet[]>([])
   useEffect(() => {
     if (!open) return
@@ -76,7 +76,7 @@ function OkxMark() {
 interface WalletPickerProps {
   lang: Lang
   /** 'badge' records an on-chain badge; 'audit' reads the wallet address to open its /a/<address> portfolio. */
-  mode?: 'badge' | 'audit'
+  mode?: 'badge' | 'audit' | 'connect'
   /** The registry's fee in OKB, "0" while badges are free; undefined when it could not be read. */
   fee?: string
   open: boolean
@@ -119,7 +119,12 @@ export function WalletPicker({ lang, mode = 'badge', fee, open, onClose, onPick 
           <div>
             <h2 id="wp-h">{mode === 'audit' ? t('Choose a wallet to check', '选择要检查的钱包') : t('Choose a wallet', '选择钱包')}</h2>
             <p>
-              {mode === 'audit'
+              {mode === 'connect'
+                ? t(
+                    'Connect to pay for deep checks with USD₮0 on X Layer. Nothing moves until you sign a payment.',
+                    '连接后可用 X Layer 上的 USD₮0 支付深度检查。你签名确认之前不会转出任何资金。',
+                  )
+                : mode === 'audit'
                 ? t(
                     'Read-only: Zhen reads your public address and opens the circuits you hold and processors you deployed.',
                     '只读查询：Zhen 读取你的公开地址，打开你持有的电路和部署的处理器，不会发送交易。',
@@ -176,7 +181,18 @@ export function WalletPicker({ lang, mode = 'badge', fee, open, onClose, onPick 
         {wallets.length === 0 ? <p className="wp__none">{t('No wallet found in this browser.', '这个浏览器中没有找到钱包。')}</p> : null}
 
         <ol className="wp__steps" aria-label={t('What happens next', '接下来')}>
-          {mode === 'audit' ? (
+          {mode === 'connect' ? (
+            <>
+              <li>
+                <b>1</b>
+                {t('Connect OKX Wallet or browser wallet', '连接 OKX Wallet 或浏览器钱包')}
+              </li>
+              <li>
+                <b>2</b>
+                {t('Sign a $0.002 payment per deep check, no gas', '每次深度检查签名一笔 $0.002 付款，无需 gas')}
+              </li>
+            </>
+          ) : mode === 'audit' ? (
             <>
               <li>
                 <b>1</b>

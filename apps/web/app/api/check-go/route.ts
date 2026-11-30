@@ -21,5 +21,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     subject && typeof subject !== 'string'
       ? localize(lang, pathFor(subject))
       : localize(lang, `/check?${new URLSearchParams({ q, shown: '1' }).toString()}`)
-  return NextResponse.redirect(new URL(to, request.url), 307)
+  // Behind the Cloudflare Worker request.url is the container's own address (0.0.0.0:3000); the visitor's host is in x-forwarded-host.
+  const forwarded = process.env.ZHEN_SELF_ORIGIN ? request.headers.get('x-forwarded-host') : null
+  const base = forwarded ? `${request.headers.get('x-forwarded-proto') ?? 'https'}://${forwarded}` : request.url
+  return NextResponse.redirect(new URL(to, base), 307)
 }

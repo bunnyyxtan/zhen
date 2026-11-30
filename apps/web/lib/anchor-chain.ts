@@ -13,7 +13,7 @@ const SEL_OWNER = '0x8da5cb5b' // owner()
 const SEL_ANCHORER = '0x84609921' // anchorer()
 
 const CACHE_MS = 60_000
-const RPC_TIMEOUT_MS = 3000
+const RPC_TIMEOUT_MS = 5000
 const ZERO_ROOT = `0x${'00'.repeat(32)}`
 const EXPLORER_ADDRESS = 'https://web3.okx.com/explorer/x-layer/address/'
 const EXPLORER_TX = 'https://web3.okx.com/explorer/x-layer/tx/'
@@ -48,8 +48,8 @@ export function anchorTxExplorerUrl(txHash: string): string {
   return `${EXPLORER_TX}${txHash}`
 }
 
-async function ethCall(cfg: AnchorConfig, data: string): Promise<string> {
-  const res = await fetch(cfg.rpcUrl, {
+async function ethCallAt(url: string, cfg: AnchorConfig, data: string): Promise<string> {
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: cfg.address, data }, 'latest'] }),
@@ -58,6 +58,16 @@ async function ethCall(cfg: AnchorConfig, data: string): Promise<string> {
   const body = (await res.json()) as { result?: string; error?: { message: string } }
   if (typeof body.result !== 'string') throw new Error(body.error?.message ?? 'eth_call failed')
   return body.result
+}
+
+/** Reads through the configured RPC, then the public one if that fails, so a slow endpoint never reads as "not anchored". */
+async function ethCall(cfg: AnchorConfig, data: string): Promise<string> {
+  try {
+    return await ethCallAt(cfg.rpcUrl, cfg, data)
+  } catch (err) {
+    if (cfg.publicRpcUrl === cfg.rpcUrl) throw err
+    return ethCallAt(cfg.publicRpcUrl, cfg, data)
+  }
 }
 
 const word = (n: number): string => n.toString(16).padStart(64, '0')
@@ -80,7 +90,7 @@ export async function anchorState(): Promise<AnchorState | undefined> {
     const [b, c] = await Promise.all([ethCall(cfg, SEL_LATEST_BLOCK), ethCall(cfg, SEL_ANCHOR_COUNT)])
     value = { latestBlock: Number(BigInt(b)), count: Number(BigInt(c)) }
   } catch {
-    value = undefined
+    return undefined
   }
   stateHit = { at: Date.now(), value }
   return value
@@ -97,7 +107,8 @@ export async function onChainRoot(snapshotBlock: number): Promise<string | undef
     const r = (await ethCall(cfg, `${SEL_ROOT_AT}${word(snapshotBlock)}`)).toLowerCase()
     value = r === ZERO_ROOT || r === '0x' ? undefined : r
   } catch {
-    value = undefined
+    // Unreachable is not "not anchored": answer undefined now, but do not remember it, so the next read tries again.
+    return undefined
   }
   if (rootHits.size > 50) rootHits.clear()
   rootHits.set(snapshotBlock, { at: Date.now(), value })
@@ -249,7 +260,7 @@ async function anchorTxForSnapshot(cfg: AnchorConfig, snapshotBlock: number, roo
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(batch),
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(6000),
     })
     const items = (await res.json()) as { result?: { transactionHash?: string }[] }[]
     if (Array.isArray(items)) {
@@ -262,7 +273,7 @@ async function anchorTxForSnapshot(cfg: AnchorConfig, snapshotBlock: number, roo
       }
     }
   } catch {
-    txHash = null
+    return null
   }
   txHits.set(snapshotBlock, { at: Date.now(), txHash })
   return txHash

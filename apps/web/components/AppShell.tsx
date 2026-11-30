@@ -6,6 +6,7 @@ import { fmt, indexStats } from '@/lib/stats'
 import { CheckTransitionBoundary, MainSlot } from './CheckSearch'
 import { LangSwitch } from './LangSwitch'
 import { MobileTabBar, SideNav } from './SideNav'
+import { WalletChip } from './WalletChip'
 
 function SearchIcon() {
   return (
@@ -47,6 +48,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
               <SearchIcon />
               <span>{t('Check', '检查')}</span>
             </Link>
+            <WalletChip lang={lang} />
             <LangSwitch lang={lang} here={here} className="as__top-lang" />
             <label htmlFor="as-menu" className="as__burger">
               <span className="sr-only">{t('Menu', '菜单')}</span>
@@ -59,6 +61,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         <aside className="as__side" aria-label={t('App', '应用')}>
           <div className="as__head">
             <Brand href={l('/app')} />
+            <WalletChip lang={lang} />
           </div>
           <SideNav lang={lang} />
           <div className="as__status">

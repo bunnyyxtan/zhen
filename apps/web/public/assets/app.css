@@ -831,3 +831,14 @@ html:lang(zh-CN) .statement__head .mo-lt__type { max-width: 10em; }
 .watch-on__x { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .watch-on__x:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .watch-on__x:hover { background: rgb(0 0 0 / .07); color: var(--ink); } }
+
+/* Wallet chip (header) and the deep-check button's inline error */
+.as__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wchip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--ink, inherit); background: transparent; border: 1px solid var(--line, rgba(0,0,0,.14)); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.wchip:hover { background: var(--hover, rgba(0,0,0,.05)); }
+.wchip--on { cursor: default; padding-right: 4px; }
+.wchip--on:hover { background: transparent; }
+.wchip__dot { width: 7px; height: 7px; border-radius: 50%; background: #2f9e57; flex: none; }
+.wchip__x { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.wchip__x:hover { background: var(--hover, rgba(0,0,0,.08)); }
+.wchip__err, .dcheck__err { font-size: 12px; color: #b42318; }

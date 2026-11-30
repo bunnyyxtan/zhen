@@ -78,12 +78,13 @@ function cacheable(request: Request): boolean {
   return !h.has('rsc') && !h.has('next-router-state-tree') && !h.has('next-router-prefetch') && !h.has('authorization') && !h.has('cookie')
 }
 
-async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function handle(request: Request, env: Env, ctx: ExecutionContext, refresh = false): Promise<Response> {
     const url = new URL(request.url)
     const cache = (caches as unknown as { default: Cache }).default
     const useCache = cacheable(request)
 
-    if (useCache) {
+    // refresh: the cron re-renders its pages on every tick, so they are replaced before they expire and never stale.
+    if (useCache && !refresh) {
       const hit = await cache.match(request)
       if (hit) {
         const res = new Response(hit.body, hit)
@@ -106,13 +107,29 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext): Promis
 
     const out = new Response(response.body, response)
     out.headers.set('x-zhen-edge', 'MISS')
+    // Safety net: a redirect must never leave for the container's own address.
+    const location = out.headers.get('location')
+    if (location && /^https?:\/\/(0\.0\.0\.0|127\.0\.0\.1|localhost):\d+/.test(location)) {
+      out.headers.set('location', location.replace(/^https?:\/\/[^/]+/, url.origin))
+    }
     if (useCache && response.status === 200) {
       const control = response.headers.get('cache-control') ?? ''
       if (/\bpublic\b/.test(control) && /s-maxage=\d+/.test(control)) {
-        const stored = new Response(out.clone().body, out)
-        stored.headers.delete('vary') // the Cache API does not vary; RSC requests never reach it (see cacheable)
-        stored.headers.delete('set-cookie')
-        ctx.waitUntil(cache.put(request, stored))
+        // The visitor gets the stream as it arrives; a copy is stored afterwards, and only if it is a good page: one
+        // that failed to read X Layer (a slow RPC call) must not stay cached for an hour.
+        const copy = out.clone()
+        ctx.waitUntil(
+          (async () => {
+            const text = await copy.text()
+            if (/not anchored yet|Could not read X Layer|"anchored":\s*false|0\.0\.0\.0:3000/.test(text)) return
+            const stored = new Response(text, copy)
+            stored.headers.delete('vary') // the Cache API does not vary; RSC requests never reach it (see cacheable)
+            stored.headers.delete('set-cookie')
+            stored.headers.delete('content-length')
+            stored.headers.delete('content-encoding')
+            await cache.put(request, stored)
+          })(),
+        )
       }
     }
     return out
@@ -127,6 +144,9 @@ const WARM = [
   'https://app.usezhen.xyz/c/0x87bfca3494aa228ff589ab9b642143a5e8c8f9a6/58',
   'https://status.usezhen.xyz/',
   'https://docs.usezhen.xyz/',
+  'https://app.usezhen.xyz/zh/check',
+  'https://app.usezhen.xyz/api/v1/check?name=1056.2.323',
+  'https://app.usezhen.xyz/api/v1/check?name=58.2.323',
 ]
 
 /**
@@ -142,7 +162,7 @@ async function keepWarm(env: Env, ctx: ExecutionContext): Promise<void> {
   if (!String(env.ZHEN_SITE_URL ?? '').includes('usezhen.xyz')) return
   for (const url of WARM) {
     try {
-      await (await handle(new Request(url), env, ctx)).arrayBuffer()
+      await (await handle(new Request(url), env, ctx, true)).arrayBuffer()
     } catch {
       // The next tick tries again.
     }
