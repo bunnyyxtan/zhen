@@ -62,12 +62,16 @@ async function ethCallAt(url: string, cfg: AnchorConfig, data: string): Promise<
 
 /** Reads through the configured RPC, then the public one if that fails, so a slow endpoint never reads as "not anchored". */
 async function ethCall(cfg: AnchorConfig, data: string): Promise<string> {
-  try {
-    return await ethCallAt(cfg.rpcUrl, cfg, data)
-  } catch (err) {
-    if (cfg.publicRpcUrl === cfg.rpcUrl) throw err
-    return ethCallAt(cfg.publicRpcUrl, cfg, data)
+  const urls = cfg.publicRpcUrl === cfg.rpcUrl ? [cfg.rpcUrl, cfg.rpcUrl] : [cfg.rpcUrl, cfg.publicRpcUrl, cfg.publicRpcUrl]
+  let last: unknown
+  for (const url of urls) {
+    try {
+      return await ethCallAt(url, cfg, data)
+    } catch (err) {
+      last = err
+    }
   }
+  throw last
 }
 
 const word = (n: number): string => n.toString(16).padStart(64, '0')
@@ -293,7 +297,11 @@ export async function anchorForVerdict(verdict: Verdict): Promise<VerdictAnchor 
     anchorState(),
     anchorTxForSnapshot(cfg, proof.snapshotBlock, proof.root),
   ])
-  const anchored = root !== undefined && root === proof.root.toLowerCase()
+  // When X Layer could not be read, the anchorer's own record of what it posted (data/anchors.json) answers instead, so a
+  // flaky RPC never turns an anchored snapshot into "not anchored". The browser still checks the chain itself.
+  const record = recordedAnchors().find((a) => a.snapshotBlock === proof.snapshotBlock && a.root.toLowerCase() === proof.root.toLowerCase())
+  const anchored = root !== undefined ? root === proof.root.toLowerCase() : Boolean(record)
+  const latestRecorded = recordedAnchors().reduce((m, a) => Math.max(m, a.snapshotBlock), 0) || null
   return {
     proof,
     anchor: {
@@ -301,10 +309,10 @@ export async function anchorForVerdict(verdict: Verdict): Promise<VerdictAnchor 
       chainId: cfg.chainId,
       anchored,
       snapshotBlock: proof.snapshotBlock,
-      latestAnchoredBlock: state?.latestBlock ?? null,
+      latestAnchoredBlock: state?.latestBlock ?? latestRecorded,
       explorer: anchorExplorerUrl(cfg.address),
-      txHash: anchored ? txHash : null,
-      txExplorer: anchored && txHash ? anchorTxExplorerUrl(txHash) : null,
+      txHash: anchored ? (txHash ?? record?.txHash ?? null) : null,
+      txExplorer: anchored && (txHash ?? record?.txHash) ? anchorTxExplorerUrl((txHash ?? record?.txHash) as string) : null,
     },
   }
 }

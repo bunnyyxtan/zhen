@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { pick } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
 import { PRICING } from '@/lib/pricing'
-import { connectWallet, paymentSigner, shortAddress, useWalletSession } from '@/lib/wallet-session'
+import { saveDeepReceipt } from '@/lib/deep-receipt'
+import { connectWallet, paymentSigner, useWalletSession } from '@/lib/wallet-session'
 import type { WalletSession } from '@/lib/wallet-session'
 import { WalletPicker } from './WalletPicker'
 
@@ -17,10 +18,7 @@ interface DeepResult {
 
 type Step = 'idle' | 'paying' | 'done'
 
-const TX_EXPLORER = 'https://web3.okx.com/explorer/x-layer/tx/'
 const X_LAYER_NETWORK = 'eip155:196'
-
-const fmt = (n: number): string => n.toLocaleString('en-US')
 
 /**
  * "Deep check · $0.002" on a verdict page. Connects a wallet if none is connected, then calls /api/v1/deep-check
@@ -33,15 +31,6 @@ export function DeepCheckButton({ lang, href }: { lang: Lang; href: string }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [step, setStep] = useState<Step>('idle')
   const [error, setError] = useState('')
-  const [result, setResult] = useState<DeepResult | null>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const d = dialog.current
-    if (!d) return
-    if (result && !d.open) d.showModal()
-    if (!result && d.open) d.close()
-  }, [result])
 
   async function pay(s: WalletSession): Promise<void> {
     setStep('paying')
@@ -55,8 +44,18 @@ export function DeepCheckButton({ lang, href }: { lang: Lang; href: string }) {
       const res = await wrapFetchWithPayment(fetch, client)(href)
       if (res.status === 402) throw new Error('payment')
       if (!res.ok) throw new Error(`status ${res.status}`)
-      setResult((await res.json()) as DeepResult)
+      const data = (await res.json()) as DeepResult
+      // The receipt stays on the verdict page (DeepReceipt) and in this browser, not in a pop-up.
+      saveDeepReceipt(href, {
+        at: Date.now(),
+        liveHeadBlock: data.liveFacts?.liveHeadBlock,
+        currentHolder: data.liveFacts?.currentHolder,
+        signer: data.attestation?.signer,
+        signature: data.attestation?.signature,
+        txHash: data.payment?.txHash,
+      })
       setStep('done')
+      window.setTimeout(() => document.getElementById('deep-receipt')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 100)
     } catch (e) {
       const msg = `${(e as { shortMessage?: string }).shortMessage ?? ''} ${(e as Error).message ?? ''}`
       const code = (e as { code?: number }).code
@@ -99,53 +98,6 @@ export function DeepCheckButton({ lang, href }: { lang: Lang; href: string }) {
           connectWallet(w).then(pay, () => setError(t('Could not connect.', '连接失败。')))
         }}
       />
-      <dialog ref={dialog} className="wp" aria-labelledby="dc-h" onClose={() => setResult(null)} onClick={(e) => (e.target === e.currentTarget ? setResult(null) : undefined)}>
-        <div className="wp__sheet">
-          <header className="wp__head">
-            <div>
-              <h2 id="dc-h">{t('Deep check done', '深度检查完成')}</h2>
-              <p>{t('Read live from X Layer and signed by Zhen.', '已从 X Layer 实时读取，并由 Zhen 签名。')}</p>
-            </div>
-            <button type="button" className="wp__close" onClick={() => setResult(null)} aria-label={t('Close', '关闭')}>
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </button>
-          </header>
-          {result ? (
-            <dl className="vx-facts dcheck__facts">
-              {result.liveFacts?.liveHeadBlock ? (
-                <div>
-                  <dt>{t('Live block', '实时区块')}</dt>
-                  <dd className="mono">{fmt(result.liveFacts.liveHeadBlock)}</dd>
-                </div>
-              ) : null}
-              {result.liveFacts?.currentHolder ? (
-                <div>
-                  <dt>{t('Holder now', '当前持有者')}</dt>
-                  <dd className="mono">{shortAddress(result.liveFacts.currentHolder)}</dd>
-                </div>
-              ) : null}
-              {result.attestation?.signer ? (
-                <div>
-                  <dt>{t('Signed by', '签名者')}</dt>
-                  <dd className="mono">{shortAddress(result.attestation.signer)}</dd>
-                </div>
-              ) : null}
-              {result.payment?.txHash ? (
-                <div>
-                  <dt>{t('Payment', '付款')}</dt>
-                  <dd>
-                    <a className="link mono" href={`${TX_EXPLORER}${result.payment.txHash}`} target="_blank" rel="noopener noreferrer">
-                      {result.payment.txHash.slice(0, 10)}…
-                    </a>
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          ) : null}
-        </div>
-      </dialog>
     </>
   )
 }

@@ -6,6 +6,7 @@ import { fmt, indexStats } from '@/lib/stats'
 import { CheckTransitionBoundary, MainSlot } from './CheckSearch'
 import { LangSwitch } from './LangSwitch'
 import { MobileTabBar, SideNav } from './SideNav'
+import { NavProgress } from './NavProgress'
 import { WalletChip } from './WalletChip'
 
 function SearchIcon() {
@@ -37,6 +38,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
   return (
     <CheckTransitionBoundary>
       <div className="as">
+        <NavProgress />
         <a className="skip-link" href="#main">
           {t('Skip to content', '跳到正文')}
         </a>

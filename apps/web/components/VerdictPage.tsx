@@ -9,6 +9,7 @@ import { fmt, indexStats } from '@/lib/stats'
 import { SEVERITY, area, findingText, miningNote, verdictHeadline } from './VerdictView'
 import { CopyIcon } from './CopyIcon'
 import { DeepCheckButton } from './DeepCheckButton'
+import { DeepReceipt } from './DeepReceipt'
 import { VerifyBanner, VerifyPanel, VerifyScope } from './VerifyPanel'
 import type { VerifyResultState } from './VerifyPanel'
 
@@ -139,6 +140,7 @@ function Reading({ verdict, lang }: { verdict: Verdict | string; lang: Lang }) {
 export async function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdict, apiHref, lang, badge, action, children }: VerdictPageProps) {
   const t = pick(lang)
   // Anchor status is read on the server, so the banner and the panel arrive already showing the result (no "Checking…").
+  const deepHref = apiHref.replace('/api/v1/check', '/api/v1/deep-check')
   const cfg = anchorConfig()
   const anchored = cfg && typeof verdict !== 'string' && verdict.subject.kind !== 'netlist' ? await anchorForVerdict(verdict) : undefined
   const initial: VerifyResultState | undefined =
@@ -164,7 +166,7 @@ export async function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdi
           </div>
           <div className="vx__actions">
             {action}
-            {typeof verdict === 'string' ? null : <DeepCheckButton lang={lang} href={apiHref.replace('/api/v1/check', '/api/v1/deep-check')} />}
+            {typeof verdict === 'string' ? null : <DeepCheckButton lang={lang} href={deepHref} />}
             <a className="link" href={apiHref}>
               {t('Verdict as JSON', '结果 JSON')}
             </a>
@@ -190,6 +192,7 @@ export async function VerdictPage({ crumbs, title, sub, facts, factsTitle, verdi
                   ))}
                 </dl>
               </section>
+              <DeepReceipt lang={lang} id={deepHref} />
               {badge}
               {cfg && anchored && typeof verdict !== 'string' ? (<VerifyPanel lang={lang} verdict={toAnchorVerdict(verdict)} proof={anchored.proof} anchor={anchored.anchor} rpcUrl={cfg.publicRpcUrl} engineHash={verdict.verdictHash} />) : null}
             </aside>

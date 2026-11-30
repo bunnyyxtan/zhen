@@ -71,6 +71,10 @@ export class ZhenApp extends Container<Env> {
   }
 }
 
+/** Text a verdict page shows when one of its X Layer reads failed; such a page is never returned or cached as it is. */
+const BAD_PAGE = /not anchored yet|Could not read X Layer|"anchored":\s*false|0\.0\.0\.0:3000/
+const VERDICT_PATH = /^\/(zh\/)?(c|n|processors|a)\//
+
 /** Only plain page loads are cached: client-side navigations (RSC) and anything with credentials always go through. */
 function cacheable(request: Request): boolean {
   if (request.method !== 'GET') return false
@@ -108,14 +112,31 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, refresh
       response = await container.fetch(new Request(forwarded))
     }
 
-    const out = new Response(response.body, response)
+    // A verdict page that failed to read X Layer (a cold first call) is rendered again before the visitor sees it, so the
+    // first visit looks like the second. The page is read in full here, which only costs the first, uncached view.
+    let body: BodyInit | null = response.body
+    let bad = false
+    if (useCache && VERDICT_PATH.test(url.pathname) && response.status === 200 && (response.headers.get('content-type') ?? '').includes('text/html')) {
+      let text = await response.text()
+      for (let again = 0; again < 3 && BAD_PAGE.test(text); again++) {
+        await new Promise((done) => setTimeout(done, 1500))
+        const next = await container.fetch(new Request(forwarded))
+        if (next.status !== 200) break
+        response = next
+        text = await response.text()
+      }
+      body = text
+      bad = BAD_PAGE.test(text)
+    }
+    const out = new Response(body, response)
+    out.headers.delete('content-length')
     out.headers.set('x-zhen-edge', 'MISS')
     // Safety net: a redirect must never leave for the container's own address.
     const location = out.headers.get('location')
     if (location && /^https?:\/\/(0\.0\.0\.0|127\.0\.0\.1|localhost):\d+/.test(location)) {
       out.headers.set('location', location.replace(/^https?:\/\/[^/]+/, url.origin))
     }
-    if (useCache && response.status === 200) {
+    if (useCache && response.status === 200 && !bad) {
       const control = response.headers.get('cache-control') ?? ''
       if (/\bpublic\b/.test(control) && /s-maxage=\d+/.test(control)) {
         // The visitor gets the stream as it arrives; a copy is stored afterwards, and only if it is a good page: one

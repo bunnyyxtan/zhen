@@ -21,7 +21,7 @@ const PUBLIC_RPC = 'https://rpc.xlayer.tech'
 const client = createPublicClient({
   chain: xLayer,
   transport: fallback(
-    [process.env.ZHEN_RPC, PUBLIC_RPC].filter((u): u is string => Boolean(u)).map((u) => http(u, { timeout: TIMEOUT_MS, retryCount: 0 })),
+    [process.env.ZHEN_RPC, PUBLIC_RPC].filter((u): u is string => Boolean(u)).map((u) => http(u, { timeout: TIMEOUT_MS, retryCount: 1, retryDelay: 300 })),
   ),
 })
 
