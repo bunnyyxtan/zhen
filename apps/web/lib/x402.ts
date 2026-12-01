@@ -26,6 +26,25 @@ interface CachedServer {
 
 const serverCache = new Map<string, CachedServer>()
 
+/** The challenge names the resource by URL; behind the proxy `req.url` is the internal 0.0.0.0 address, so use the public host. */
+class PublicUrlAdapter extends NextAdapter {
+  private readonly incoming: NextRequest
+
+  constructor(req: NextRequest) {
+    super(req)
+    this.incoming = req
+  }
+
+  override getUrl(): string {
+    const url = new URL(this.incoming.url)
+    const host = (this.incoming.headers.get('x-forwarded-host') ?? this.incoming.headers.get('host') ?? '').split(',')[0]!.trim()
+    const proto = (this.incoming.headers.get('x-forwarded-proto') ?? '').split(',')[0]!.trim()
+    if (host && !host.startsWith('0.0.0.0') && !host.startsWith('localhost:3000')) url.host = host
+    if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`
+    return url.toString()
+  }
+}
+
 function createFacilitator(override?: FacilitatorClient): FacilitatorClient | null {
   if (override) return override
   const apiKey = process.env.OKX_API_KEY?.trim()
@@ -137,7 +156,7 @@ export async function runWithX402Gate(
     )
   }
 
-  const adapter = new NextAdapter(req)
+  const adapter = new PublicUrlAdapter(req)
   const context = {
     adapter,
     path: adapter.getPath(),
