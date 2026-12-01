@@ -138,7 +138,7 @@ export default async function UsagePage() {
                   <td data-label={t('Network', '网络')}>{USDT0_ASSETS['eip155:196'].name}</td>
                   <td className="mono" data-label={t('Transaction', '链上交易')}>
                     {r.txHash ? (
-                      <span style={{ overflowWrap: 'anywhere' }}>
+                      <span style={{ wordBreak: 'break-all' }}>
                         <a href={explorerTxUrl(r.txHash)} target="_blank" rel="noopener noreferrer" title={r.txHash}>
                           {r.txHash}
                         </a>{' '}

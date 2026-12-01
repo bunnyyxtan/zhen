@@ -59,7 +59,7 @@ export function DeepReceipt({ lang, id }: { lang: Lang; id: string }) {
         {r.txHash ? (
           <div>
             <dt>{t('Payment', '付款')}</dt>
-            <dd style={{ overflowWrap: 'anywhere' }}>
+            <dd style={{ wordBreak: 'break-all' }}>
               <a href={`${TX_EXPLORER}${r.txHash}`} target="_blank" rel="noopener noreferrer">
                 {r.txHash}
               </a>{' '}
