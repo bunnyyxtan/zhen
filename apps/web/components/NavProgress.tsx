@@ -35,9 +35,13 @@ export function NavProgress() {
     const onSubmit = (e: SubmitEvent): void => {
       const form = e.target as HTMLFormElement | null
       if (!form || (form.method || 'get').toLowerCase() !== 'get') return
-      document.documentElement.setAttribute('data-nav', '1')
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => document.documentElement.removeAttribute('data-nav'), MAX_MS)
+      // A form the page handles itself (preventDefault, e.g. the inline search) shows its own busy state.
+      window.setTimeout(() => {
+        if (e.defaultPrevented) return
+        document.documentElement.setAttribute('data-nav', '1')
+        window.clearTimeout(timer)
+        timer = window.setTimeout(() => document.documentElement.removeAttribute('data-nav'), MAX_MS)
+      }, 0)
     }
     document.addEventListener('click', onClick, true)
     document.addEventListener('submit', onSubmit, true)

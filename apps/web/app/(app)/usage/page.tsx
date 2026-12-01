@@ -187,9 +187,12 @@ export default async function UsagePage() {
                 </td>
                 <td className="mono num" data-label={t('Tx', '交易')}>
                   {b.tx ? (
-                    <a href={`${XLAYER_EXPLORER}/tx/${b.tx}`} target="_blank" rel="noopener noreferrer">
-                      {short(b.tx)}
-                    </a>
+                    <span style={{ wordBreak: 'break-all' }}>
+                      <a href={`${XLAYER_EXPLORER}/tx/${b.tx}`} target="_blank" rel="noopener noreferrer" title={b.tx}>
+                        {b.tx}
+                      </a>{' '}
+                      <CopyIcon value={b.tx} />
+                    </span>
                   ) : (
                     '—'
                   )}

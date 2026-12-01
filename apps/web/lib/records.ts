@@ -177,14 +177,23 @@ export const badgeableExamples = cachedQuery((limit: number): CircuitRow[] => {
 })
 
 /** Held circuits enriched with their public verdict level and badge eligibility. */
+// The snapshot only changes when the app is redeployed, so a circuit's level and badge eligibility are worked out once
+// per process. A wallet with fifty circuits then costs the checks only on its first view.
+const circuitLevels = new Map<string, { level: Verdict['level']; canBadge: boolean }>()
+
 export function heldCircuitsEnriched(address: string, page: number): EnrichedCircuitRow[] {
   const db = indexDb()
   return heldCircuits(address, page).map((r) => {
     try {
-      const full = check(db, { kind: 'circuit', processor: r.processor, id: r.id })
-      const pub = publicVerdict(full)
-      const canBadge = isVerdictBadgeable(full)
-      return { ...r, level: pub.level, canBadge }
+      const key = `${r.processor}:${r.id}`
+      let hit = circuitLevels.get(key)
+      if (!hit) {
+        const full = check(db, { kind: 'circuit', processor: r.processor, id: r.id })
+        hit = { level: publicVerdict(full).level, canBadge: isVerdictBadgeable(full) }
+        if (circuitLevels.size > 20_000) circuitLevels.clear()
+        circuitLevels.set(key, hit)
+      }
+      return { ...r, level: hit.level, canBadge: hit.canBadge }
     } catch {
       return { ...r, level: 'caution', canBadge: false }
     }

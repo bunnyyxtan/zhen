@@ -180,12 +180,56 @@ export function SidebarSearchForm({ lang }: { lang: Lang }) {
 }
 
 /** Main search form on /check, validating locally in 0 ms and showing VerdictSkeleton immediately on valid submit. */
+interface SearchPick {
+  readonly label: string
+  readonly sub: string
+  readonly href: string
+}
+
+/** The search API's English messages in the page's language. */
+function searchMessage(message: string, t: (en: string, zh: string) => string): string {
+  if (message.startsWith('Try a circuit number')) return t(message, '试试电路编号（如 1056）、TapeOut 名称（如 1056.2.323）、处理器名称、粘贴的链接，或 0x… 地址。')
+  const none = /^There is no circuit #(\d+) in the index yet\.$/.exec(message)
+  return none ? t(message, `索引中还没有编号为 ${none[1]} 的电路。`) : message
+}
+
 export function MainCheckForm({ lang, initialQuery, initialError }: { lang: Lang; initialQuery: string; initialError?: string }) {
   const t = pick(lang)
   const ctx = useContext(NavContext)
   const [val, setVal] = useState(initialQuery)
   const [clientError, setClientError] = useState<string | undefined>(undefined)
+  const [picks, setPicks] = useState<readonly SearchPick[]>([])
+  const [busy, setBusy] = useState(false)
   const error = clientError ?? initialError
+
+  /** A bare number, a processor name or a pasted link: one quick call to the search, then straight to the page or a pick list. */
+  async function resolveInline(q: string, fallbackHref: string): Promise<void> {
+    if (!ctx) return
+    setBusy(true)
+    setPicks([])
+    try {
+      const res = await fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(6000) })
+      const body = (await res.json()) as
+        | { ok: true; kind: 'target' | 'netlist'; href: string }
+        | { ok: true; kind: 'pick'; options: SearchPick[] }
+        | { ok: true; kind: 'error'; message: string }
+        | { ok: false }
+      if (body.ok && (body.kind === 'target' || body.kind === 'netlist')) {
+        ctx.navigateToVerdict(localize(lang, body.href))
+      } else if (body.ok && body.kind === 'pick') {
+        setClientError(undefined)
+        setPicks(body.options)
+      } else if (body.ok && body.kind === 'error') {
+        setClientError(searchMessage(body.message, t))
+      } else {
+        ctx.navigateToVerdict(fallbackHref)
+      }
+    } catch {
+      ctx.navigateToVerdict(fallbackHref)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <form
@@ -202,7 +246,8 @@ export function MainCheckForm({ lang, initialQuery, initialError }: { lang: Lang
           return
         }
         setClientError(undefined)
-        ctx.navigateToVerdict(resolved.href)
+        if (resolved.direct) ctx.navigateToVerdict(resolved.href)
+        else void resolveInline(val.trim(), resolved.href)
       }}
     >
       <label htmlFor="ck3-q" className="ck3__label">
@@ -216,6 +261,7 @@ export function MainCheckForm({ lang, initialQuery, initialError }: { lang: Lang
           onChange={(e) => {
             setVal(e.target.value)
             if (clientError) setClientError(undefined)
+            if (picks.length > 0) setPicks([])
           }}
           placeholder={t('Name, address or netlist hash', '名称、地址或网表哈希')}
           autoComplete="off"
@@ -224,14 +270,29 @@ export function MainCheckForm({ lang, initialQuery, initialError }: { lang: Lang
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'ck3-error' : 'ck3-accepts'}
         />
-        <button type="submit" className="btn btn--primary">
-          {t('Check', '检查')}
+        <button type="submit" className="btn btn--primary" disabled={busy}>
+          {busy ? t('Checking…', '检查中…') : t('Check', '检查')}
         </button>
       </div>
       {error ? (
         <p id="ck3-error" role="alert" className="ck3__error">
           {error}
         </p>
+      ) : null}
+      {picks.length > 0 ? (
+        <div className="ck3__picks" role="region" aria-label={t('Did you mean', '你是不是想找')}>
+          <p className="eyebrow">{t('Did you mean one of these?', '你是不是想找下面这些？')}</p>
+          <ul>
+            {picks.map((o) => (
+              <li key={o.href}>
+                <VerdictLink href={localize(lang, o.href)}>
+                  <span>{o.label}</span>
+                  <code>{o.sub}</code>
+                </VerdictLink>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
     </form>
   )

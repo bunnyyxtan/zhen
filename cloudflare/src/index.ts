@@ -75,6 +75,8 @@ export class ZhenApp extends Container<Env> {
 
 /** Text a verdict page shows when one of its X Layer reads failed; such a page is never returned or cached as it is. */
 const BAD_PAGE = /not anchored yet|Could not read X Layer|"anchored":\s*false|0\.0\.0\.0:3000/
+/** What a browser is told about a page the edge caches: ask again every time (the edge copy answers fast), never show a stale page. */
+const BROWSER_CACHE = 'public, max-age=0, must-revalidate'
 const VERDICT_PATH = /^\/(zh\/)?(c|n|processors|a)\//
 
 /** Only plain page loads are cached: client-side navigations (RSC) and anything with credentials always go through. */
@@ -97,6 +99,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, refresh
       if (hit) {
         const res = new Response(hit.body, hit)
         res.headers.set('x-zhen-edge', 'HIT')
+        res.headers.set('cache-control', BROWSER_CACHE) // the edge keeps its copy; a browser asks again on every visit
         return res
       }
     }
@@ -134,6 +137,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, refresh
     }
     const out = new Response(body, response)
     out.headers.delete('content-length')
+    if (useCache && /\bs-maxage=/.test(response.headers.get('cache-control') ?? '')) out.headers.set('cache-control', BROWSER_CACHE)
     out.headers.set('x-zhen-edge', 'MISS')
     // Safety net: a redirect must never leave for the container's own address.
     const location = out.headers.get('location')
@@ -179,6 +183,9 @@ const WARM = [
   'https://docs.usezhen.xyz/checks',
   'https://docs.usezhen.xyz/badges',
   'https://app.usezhen.xyz/badges',
+  'https://app.usezhen.xyz/a/0x442b82eecf854bd8e10805516b4856bcdd24f298',
+  'https://app.usezhen.xyz/a/0xb98caf9b4cebb4b6a3609a1672eaf28d9baeed79',
+  'https://app.usezhen.xyz/a/0x983317279a43e19a9000950e1db64ab1ab4a959e',
   'https://app.usezhen.xyz/zh/check',
   'https://app.usezhen.xyz/api/v1/check?name=1056.2.323',
   'https://app.usezhen.xyz/api/v1/check?name=58.2.323',

@@ -51,7 +51,7 @@ async function circuitUnknown(request: NextRequest, path: string): Promise<boole
  * view runs a function. Long: pages that only read the snapshot. Short: pages with live chain or ledger reads.
  */
 const CACHE_LONG = 'public, s-maxage=3600, stale-while-revalidate=86400'
-const CACHE_SHORT = 'public, s-maxage=300, stale-while-revalidate=3600'
+const CACHE_SHORT = 'public, s-maxage=60, stale-while-revalidate=3600'
 
 /** The Worker's edge cache stores a page for as long as its Cache-Control says (cloudflare/src/index.ts). */
 function cacheFor(response: NextResponse, value: string): void {

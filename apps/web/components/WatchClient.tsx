@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { VerdictLink } from '@/components/CheckSearch'
 import { GetAlertsButton } from '@/components/GetAlertsButton'
 import { WatchRowsSkeleton } from '@/components/VerdictSkeleton'
@@ -33,6 +33,21 @@ export function WatchClient({ lang }: { lang: Lang }) {
   const [notice, setNotice] = useState('')
   const [choices, setChoices] = useState<readonly { target: string; label: string; sub: string }[]>([])
   const [checking, setChecking] = useState(false)
+  // Every circuit has one canonical spelling, 0x<processor>#<id>, whichever way it was typed (1056.2.323, 0x…#1056, a pick).
+  const canon = useRef<Record<string, string>>({})
+  const plainKey = (target: string): string => target.toLowerCase().replace(/\s*#\s*/, '#')
+  const keyOf = (target: string): string => canon.current[target.toLowerCase()] ?? plainKey(target)
+  const canonicalize = useCallback(async (targets: readonly string[]): Promise<void> => {
+    const need = targets.filter((x) => /^\d{1,10}\.2\.\d{1,6}$/.test(x) && !(x.toLowerCase() in canon.current))
+    if (need.length === 0) return
+    try {
+      const res = await fetch(`/api/v1/search?targets=${encodeURIComponent(need.join(','))}`, { signal: AbortSignal.timeout(6000) })
+      const body = (await res.json()) as { ok: boolean; map?: Record<string, string> }
+      if (body.ok && body.map) canon.current = { ...canon.current, ...body.map }
+    } catch {
+      // Without the answer the plain spelling is used; the next add tries again.
+    }
+  }, [])
   const [refreshFailed, setRefreshFailed] = useState(false)
 
   const refresh = useCallback(async (list: readonly WatchEntry[]) => {
@@ -81,12 +96,31 @@ export function WatchClient({ lang }: { lang: Lang }) {
     setEntries(saved)
     setHydrated(true)
     if (saved.length > 0) void refresh(saved)
-  }, [refresh, lang])
+    // Two spellings of one circuit saved by an older version are merged into the first.
+    void (async () => {
+      await canonicalize(saved.map((e) => e.target))
+      const seen = new Set<string>()
+      const kept = saved.filter((e) => {
+        const key = keyOf(e.target)
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      if (kept.length !== saved.length) {
+        writeWatchlist(kept)
+        setEntries(kept)
+        setNotice(lang === 'zh' ? `已合并 ${saved.length - kept.length} 个重复的关注对象。` : `Merged ${saved.length - kept.length} duplicate ${saved.length - kept.length === 1 ? 'entry' : 'entries'} of the same circuit.`)
+        void refresh(kept)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refresh, lang, canonicalize])
 
   /** Adds one entry, or says in words why not. True when it was added. */
-  function pushEntry(entry: WatchEntry): boolean {
-    const key = entry.target.toLowerCase()
-    if (entries.some((x) => x.target.toLowerCase() === key)) {
+  async function pushEntry(entry: WatchEntry): Promise<boolean> {
+    await canonicalize([entry.target, ...entries.map((x) => x.target)])
+    const key = keyOf(entry.target)
+    if (entries.some((x) => keyOf(x.target) === key)) {
       setNotice(t('That is already on your watchlist.', '这个对象已经在关注列表里了。'))
       return false
     }
@@ -102,7 +136,7 @@ export function WatchClient({ lang }: { lang: Lang }) {
     return true
   }
 
-  function addTarget(e: React.FormEvent): void {
+  async function addTarget(e: React.FormEvent): Promise<void> {
     e.preventDefault()
     const raw = input.trim()
     if (!raw) {
@@ -114,7 +148,7 @@ export function WatchClient({ lang }: { lang: Lang }) {
       void resolveLoose(raw)
       return
     }
-    if (pushEntry({ target: raw.replace(/\s*#\s*/, '#'), label: raw })) setInput('')
+    if (await pushEntry({ target: raw.replace(/\s*#\s*/, '#'), label: raw })) setInput('')
   }
 
   /** Anything that is not already a plain target (1056, #1056, a processor name, a pasted link) goes through the check box's search. */
@@ -130,7 +164,7 @@ export function WatchClient({ lang }: { lang: Lang }) {
         | { ok: false; error: string }
       if (!body.ok) throw new Error(body.error)
       if (body.kind === 'target') {
-        if (pushEntry({ target: body.target, label: raw })) setInput('')
+        if (await pushEntry({ target: body.target, label: raw })) setInput('')
       } else if (body.kind === 'pick' && body.options.length > 0) {
         setChoices(body.options)
         setNotice(t('That matches more than one. Pick one to watch:', '匹配到多个对象，请选择要关注的一个：'))
@@ -214,10 +248,12 @@ export function WatchClient({ lang }: { lang: Lang }) {
                     type="button"
                     className="btn btn--secondary"
                     onClick={() => {
-                      if (pushEntry({ target: o.target, label: o.label })) {
-                        setChoices([])
-                        setInput('')
-                      }
+                      void pushEntry({ target: o.target, label: o.label }).then((added) => {
+                        if (added) {
+                          setChoices([])
+                          setInput('')
+                        }
+                      })
                     }}
                   >
                     {o.label} <span className="mono">{o.sub}</span>
@@ -321,7 +357,7 @@ export function WatchClient({ lang }: { lang: Lang }) {
                 '在上方输入电路名称、处理器地址、钱包或 PoD 任务，或在任意结果页点击“+ 关注”。也可以添加一个真实电路体验实时检查：',
               )}
             </p>
-            <button type="button" className="btn btn--secondary" onClick={() => pushEntry(EXAMPLE_ENTRY)}>
+            <button type="button" className="btn btn--secondary" onClick={() => void pushEntry(EXAMPLE_ENTRY)}>
               {t('+ Watch example: FAB-Genisis #80 (80.2.323)', '+ 添加示例：FAB-Genisis #80 (80.2.323)')}
             </button>
           </div>
