@@ -43,6 +43,8 @@ const PORT = 3000
 
 interface Env {
   ZHEN_APP: DurableObjectNamespace
+  /** Changes with every deploy of the Worker. */
+  CF_VERSION_METADATA?: { id: string }
   [name: string]: unknown
 }
 
@@ -85,11 +87,13 @@ function cacheable(request: Request): boolean {
 async function handle(request: Request, env: Env, ctx: ExecutionContext, refresh = false): Promise<Response> {
     const url = new URL(request.url)
     const cache = (caches as unknown as { default: Cache }).default
+    // Cached pages are keyed by the Worker version, so a deploy never serves HTML that points at the previous build's files.
+    const cacheKey = new Request(`${request.url}${request.url.includes('?') ? '&' : '?'}__zv=${env.CF_VERSION_METADATA?.id ?? ''}`)
     const useCache = cacheable(request)
 
     // refresh: the cron re-renders its pages on every tick, so they are replaced before they expire and never stale.
     if (useCache && !refresh) {
-      const hit = await cache.match(request)
+      const hit = await cache.match(cacheKey)
       if (hit) {
         const res = new Response(hit.body, hit)
         res.headers.set('x-zhen-edge', 'HIT')
@@ -151,7 +155,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, refresh
             stored.headers.delete('set-cookie')
             stored.headers.delete('content-length')
             stored.headers.delete('content-encoding')
-            await cache.put(request, stored)
+            await cache.put(cacheKey, stored)
           })(),
         )
       }

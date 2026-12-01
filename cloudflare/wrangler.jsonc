@@ -7,6 +7,8 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The id of this deploy, used in the page-cache key (src/index.ts).
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
 
   // Keeps the container awake through the judging week (ends Dec 8). Delete this line afterwards to let it sleep.
   "triggers": { "crons": ["*/4 * * * *"] },
