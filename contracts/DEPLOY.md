@@ -65,7 +65,7 @@ Run these from `zhen/contracts`.
    npx hardhat ignition deploy ignition/modules/ZhenRegistry.ts --network xlayer --parameters ignition/parameters.json
    ```
 
-5. Send the deployed address back here. It goes into the hackathon form and the web app.
+5. Record the deployed address in the web app (`ZHEN_REGISTRY_ADDRESS`).
 
 ## After deploy: turn on badge signing
 

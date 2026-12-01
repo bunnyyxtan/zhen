@@ -133,52 +133,6 @@ export function ExampleChip({ href, fill, kind, shown }: { href: string; fill: s
   )
 }
 
-/** Left sidebar search form in AppShell, upgraded with instant client skeleton transition. */
-export function SidebarSearchForm({ lang }: { lang: Lang }) {
-  const t = pick(lang)
-  const ctx = useContext(NavContext)
-  const [val, setVal] = useState('')
-
-  return (
-    <form
-      className="as__search"
-      action={localize(lang, '/check')}
-      method="get"
-      role="search"
-      onSubmit={(e) => {
-        if (!ctx) return
-        const q = val.trim()
-        if (!q) return
-        e.preventDefault()
-        const resolved = resolveCheckHref(q, lang)
-        if ('href' in resolved) {
-          ctx.navigateToVerdict(resolved.href)
-        } else {
-          ctx.navigateToVerdict(localize(lang, `/check?q=${encodeURIComponent(q)}`))
-        }
-      }}
-    >
-      <label htmlFor="as-q" className="sr-only">
-        {t('Check a circuit, processor or netlist', '检查电路、处理器或网表')}
-      </label>
-      <svg className="as__icon" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <path d="m10.5 10.5 3.25 3.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-      <input
-        id="as-q"
-        name="q"
-        value={val}
-        onChange={(e) => setVal(e.target.value)}
-        placeholder={t('Name, address or 0x…#id', '名称、地址或 0x…#编号')}
-        autoComplete="off"
-        spellCheck={false}
-        required
-      />
-    </form>
-  )
-}
-
 /** Main search form on /check, validating locally in 0 ms and showing VerdictSkeleton immediately on valid submit. */
 interface SearchPick {
   readonly label: string

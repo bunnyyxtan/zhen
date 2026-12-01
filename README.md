@@ -136,7 +136,7 @@ node verify.mjs 1056.2.323 --anchor 0xb29e3974d4819aa0907205077475449363a8c006
 
 `scripts/verify.mjs` re-implements the hashing independently of `@zhen/core`, folds the proof from `/api/v1/check`, and compares the result with `rootAt(snapshotBlock)` on X Layer. Exit code 0 means the verdict is in the anchored root. Always pass `--anchor` with the address above. Every verdict page also has a "Verify this yourself" panel that does the same check in your browser.
 
-A snapshot can be checked once its root has been posted. `refresh.yml` posts it right after each refresh (run manually during the hackathon) from a dedicated anchorer wallet (not the owner key); `/status` warns when the latest snapshot has gone a few hours without an anchor. Roots already posted stay on-chain, so a proof saved from an anchored snapshot keeps verifying. Format and operation: [docs/anchoring.md](docs/anchoring.md).
+A snapshot can be checked once its root has been posted. `refresh.yml` posts it right after each refresh from a dedicated anchorer wallet (not the owner key); `/status` warns when the latest snapshot has gone a few hours without an anchor. Roots already posted stay on-chain, so a proof saved from an anchored snapshot keeps verifying. Format and operation: [docs/anchoring.md](docs/anchoring.md).
 
 ## Agent & Machine Discovery
 
@@ -153,16 +153,6 @@ curl "https://usezhen.xyz/api/v1/badge/svg?processor=0x87bfca3494aa228ff589ab9b6
 ```
 
 Full reference: [docs/api.md](docs/api.md).
-
-## Hackathon Build Timeline
-
-All code in this repository was written from scratch during **X Layer TapeOut Accelerate** (`git log --reverse` starts at `5356ec1`):
-
-| Date | Milestone | Commit / Record |
-|---|---|---|
-| Nov 18, 2026 | `@zhen/core`, `@zhen/indexer`, verdict engine, Next.js app, `ZhenRegistry` deployed on X Layer | `5356ec1` .. `caa1124` |
-| Nov 19–25, 2026 | Bilingual EN/ZH, `claims.test.ts`, daily X Layer snapshot pipeline, Sourcify 196 verification | `refresh.yml` |
-| Nov 26, 2026 | Live RPC fallback (`checkLive`), `/badges`, wallet audit, mobile UX, provenance model & agent discovery | `3175dc7` .. `HEAD` |
 
 ## Run it
 
@@ -197,7 +187,8 @@ serves).
 apps/web            Next.js app: landing, app (overview, processors, PoD tasks, check), verdict pages, API
 packages/core       TAP-02 decoding, canvas compilation, evaluation, PoD cost, behaviour fingerprints
 packages/indexer    X Layer and FabX indexer, SQLite schema, verdict engine, CLI (zhen-index)
-contracts           ZhenRegistry (Solidity, Hardhat 3, viem), tests and Ignition deployment
+contracts           ZhenRegistry and ZhenAnchor (Solidity, Hardhat 3, viem), tests and Ignition deployment
+cloudflare          Worker and container that serve the app in production ([cloudflare/README.md](cloudflare/README.md))
 docs                Architecture, claims policy, API reference
 ```
 
@@ -205,9 +196,9 @@ docs                Architecture, claims policy, API reference
 
 | Package | Tests |
 |---|---|
-| `packages/core` | 40, plus 9 live-chain tests skipped offline |
-| `packages/indexer` | 26, including the claims policy and Chinese finding text |
-| `contracts` | 19, including the badge button's transaction against the contract |
+| `packages/core` | 57, plus 9 live-chain tests skipped offline |
+| `packages/indexer` | 88, including the claims policy and Chinese finding text |
+| `contracts` | 26, including the badge button's transaction against the contract |
 
 CI runs type checks and all tests on every push and pull request.
 

@@ -1,6 +1,6 @@
 import type { Level, Verdict } from './verdict.js'
 
-/** GC-098 disclosure is pending with FabX; this finding stays out of every public view and API answer until then. */
+/** Findings that are not yet disclosed stay out of every public view and API answer. */
 export const HIDDEN_CODES: ReadonlySet<string> = new Set(['POD_WEAK_VECTORS'])
 
 const RANK = { info: 0, caution: 1, danger: 2 } as const

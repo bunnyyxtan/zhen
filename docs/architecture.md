@@ -38,7 +38,6 @@ PoD cost follows fabx.tech/en/pod/formula: `A = NAND + 6·LATCH`, `d` = longest 
 Rankings count only designs that pass the task's FabX test vectors. Each vector covers `cycles` beats from the zero state, with `ceil(nIn/8)` input bytes and `ceil(nOut/8)` output bytes per cycle. This layout was inferred, then confirmed by 1,311 of 1,314 mined designs passing and a wrong circuit failing.
 
 Live findings at block 76,178,827:
-- **GC-098's vectors are degenerate.** All 256 expected outputs are 0, because a 3-stage pipeline is checked over only 2 cycles. A constant-0 circuit with C = 17 passes and leads the task, so Zhen flags `POD_WEAK_VECTORS` and does not rank that task. **Report this to FabX privately before any public demo.**
 - 3 mined designs (11 circuits) fail their own task's vectors, on tasks 13, 14 and 94.
 
 Finding codes:

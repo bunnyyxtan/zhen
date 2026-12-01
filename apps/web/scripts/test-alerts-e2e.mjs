@@ -13,10 +13,10 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { keccak256, toBytes, verifyTypedData } from 'viem'
-import { privateKeyToAccount } from 'viem/accounts'
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 
 const tmpDir = mkdtempSync(join(tmpdir(), 'zhen-alerts-e2e-'))
-const testKey = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+const testKey = generatePrivateKey() // a throwaway key for this run
 const signerAccount = privateKeyToAccount(testKey)
 
 // Configure isolated test env before importing route/lib modules

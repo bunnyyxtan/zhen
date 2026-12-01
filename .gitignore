@@ -27,3 +27,13 @@ apps/web/.taste-skill/page.html
 # local tooling output
 *.tsbuildinfo
 apps/web/.taste-skill/
+
+# local and tool output
+.wrangler/
+.vercel/
+.claude/
+coverage/
+*.log
+.DS_Store
+railway.json
+BUILD-PLAN-*.md

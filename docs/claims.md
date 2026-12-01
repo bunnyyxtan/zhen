@@ -35,6 +35,6 @@ Rules:
 2. Every finding about originality or rank carries `SEALED_NOTE` (`packages/indexer/src/verdict.ts`).
 3. Every result shows the block it was read at.
 4. Name findings come from deployer evidence. Never call a processor fake or a seller a thief.
-5. Keep GC-098 / `POD_WEAK_VECTORS` out of public copy until the disclosure to FabX is decided.
+5. Findings that have not been disclosed to the affected party stay out of public copy until they have been.
 6. Numbers on the site are computed from the snapshot by code, never typed by hand. Check what a count includes before you print it (a duplicate group's first circuit is not a copy).
 7. Before a demo, a post or a reply to TapeOut or FabX people: read the claim against this page.

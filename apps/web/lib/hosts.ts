@@ -20,9 +20,6 @@ const APP_PATHS: ReadonlySet<string> = new Set(['check', 'usage', 'c', 'n', 'a',
  */
 export const ROOT_HOST = ROOT
 
-/** A main-domain page (landing, security, terms...) as an absolute link, for pages served on a subdomain. */
-export const mainLink = (lang: Lang, href: string): string => `https://${ROOT}${localize(lang, href)}`
-
 /** The subdomain a site path (no /zh prefix) lives on, or undefined for the main domain. */
 export function sectionOf(href: string): string | undefined {
   const first = href.split(/[/?#]/)[1] ?? ''

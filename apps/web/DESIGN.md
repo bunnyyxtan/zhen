@@ -38,4 +38,4 @@ Red orange, coral and peach fail as text on white smoke, so text is never set in
 - Results are real API data and show `checkedAtBlock`.
 - Never print "safe" or "don't pay". Levels read "Issues found", "Worth a closer look", "No issues found in these checks".
 - Name findings come from deployer evidence. Never claim which same-named processor is real beyond the known FabX processor.
-- Keep GC-098 / `POD_WEAK_VECTORS` out of public copy until the user decides on disclosure to FabX.
+- Findings that have not been disclosed to the affected party stay out of public copy until they have been.
