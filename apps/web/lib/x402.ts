@@ -39,9 +39,8 @@ class PublicUrlAdapter extends NextAdapter {
     const url = new URL(this.incoming.url)
     const host = (this.incoming.headers.get('x-forwarded-host') ?? this.incoming.headers.get('host') ?? '').split(',')[0]!.trim()
     const proto = (this.incoming.headers.get('x-forwarded-proto') ?? '').split(',')[0]!.trim()
-    if (host && !host.startsWith('0.0.0.0') && !host.startsWith('localhost:3000')) url.host = host
-    if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`
-    return url.toString()
+    if (!host || host.startsWith('0.0.0.0') || host.startsWith('localhost:3000')) return url.toString()
+    return new URL(`${url.pathname}${url.search}`, `${proto === 'http' ? 'http' : 'https'}://${host}`).toString()
   }
 }
 
