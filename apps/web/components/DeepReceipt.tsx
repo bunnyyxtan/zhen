@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { pick } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
 import { useDeepReceipt } from '@/lib/deep-receipt'
@@ -12,7 +13,15 @@ const fmt = (n: number): string => n.toLocaleString('en-US')
 export function DeepReceipt({ lang, id }: { lang: Lang; id: string }) {
   const t = pick(lang)
   const r = useDeepReceipt(id)
+  const [copied, setCopied] = useState(false)
   if (!r) return null
+  const copyTx = (): void => {
+    if (!r.txHash) return
+    void navigator.clipboard.writeText(r.txHash).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    })
+  }
   return (
     <section className="vx-panel" id="deep-receipt" aria-labelledby="dr-h">
       <h2 id="dr-h" className="vx-panel__h">
@@ -50,10 +59,13 @@ export function DeepReceipt({ lang, id }: { lang: Lang; id: string }) {
         {r.txHash ? (
           <div>
             <dt>{t('Payment', '付款')}</dt>
-            <dd>
+            <dd style={{ overflowWrap: 'anywhere' }}>
               <a href={`${TX_EXPLORER}${r.txHash}`} target="_blank" rel="noopener noreferrer">
-                {r.txHash.slice(0, 10)}…
-              </a>
+                {r.txHash}
+              </a>{' '}
+              <button type="button" className="bdg__copy" onClick={copyTx}>
+                {copied ? t('Copied', '已复制') : t('Copy', '复制')}
+              </button>
             </dd>
           </div>
         ) : null}

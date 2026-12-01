@@ -10,6 +10,8 @@ export interface WalletSession {
   readonly address: `0x${string}`
   readonly name: string
   readonly provider: EIP1193Provider
+  /** Answers from the OKX Wallet app (phone or QR code), which takes longer to respond than an extension. */
+  readonly remote?: boolean
 }
 
 const X_LAYER_HEX = '0xc4' // 196
@@ -52,7 +54,7 @@ export async function connectWallet(wallet: FoundWallet): Promise<WalletSession>
   } catch {
     // Some wallets refuse the switch call; signing the payment does not need it, so go on.
   }
-  const next: WalletSession = { address: address as `0x${string}`, name: wallet.name, provider: wallet.provider }
+  const next: WalletSession = { address: address as `0x${string}`, name: wallet.name, provider: wallet.provider, remote: wallet.remote }
   remember(wallet.rdns)
   set(next)
   return next

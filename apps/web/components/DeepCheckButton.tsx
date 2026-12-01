@@ -16,7 +16,8 @@ interface DeepResult {
   readonly verdict?: { level?: string; checkedAtBlock?: number }
 }
 
-type Step = 'idle' | 'paying' | 'done'
+/** wallet: waiting for the signature; paying: signed and settling on X Layer; verifying: paid, reading the receipt. */
+type Step = 'idle' | 'wallet' | 'paying' | 'verifying' | 'done'
 
 const X_LAYER_NETWORK = 'eip155:196'
 
@@ -33,7 +34,7 @@ export function DeepCheckButton({ lang, href }: { lang: Lang; href: string }) {
   const [error, setError] = useState('')
 
   async function pay(s: WalletSession): Promise<void> {
-    setStep('paying')
+    setStep('wallet')
     setError('')
     try {
       const [{ wrapFetchWithPayment, x402Client }, { ExactEvmScheme }] = await Promise.all([
@@ -41,7 +42,16 @@ export function DeepCheckButton({ lang, href }: { lang: Lang; href: string }) {
         import('@okxweb3/x402-evm/exact/client'),
       ])
       const client = new x402Client().register(X_LAYER_NETWORK, new ExactEvmScheme(paymentSigner(s)))
-      const res = await wrapFetchWithPayment(fetch, client)(href)
+      // The x402 wrapper makes two calls: the first answers 402, then the paid one. Watching them gives the steps.
+      const stepped: typeof fetch = async (input, init) => {
+        const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+        const paid = headers.has('payment-signature') || headers.has('x-payment')
+        if (paid) setStep('paying')
+        const response = await fetch(input, init)
+        if (paid && response.ok) setStep('verifying')
+        return response
+      }
+      const res = await wrapFetchWithPayment(stepped, client)(href)
       if (res.status === 402) throw new Error('payment')
       if (!res.ok) throw new Error(`status ${res.status}`)
       const data = (await res.json()) as DeepResult
@@ -76,13 +86,24 @@ export function DeepCheckButton({ lang, href }: { lang: Lang; href: string }) {
     else setPickerOpen(true)
   }
 
-  const busy = step === 'paying'
+  const busy = step === 'wallet' || step === 'paying' || step === 'verifying'
+  const label =
+    step === 'wallet'
+      ? t('Confirm in your wallet…', '请在钱包中确认…')
+      : step === 'paying'
+        ? t('Paying on X Layer…', '正在 X Layer 上付款…')
+        : t('Verifying receipt…', '正在验证回执…')
   return (
     <>
       <button type="button" className="btn btn--primary" onClick={start} disabled={busy}>
         {busy ? <span className="vfy-spin" aria-hidden="true" /> : null}
-        {busy ? t('Waiting for your wallet…', '等待钱包确认…') : t(`Deep check · $${PRICING.deepCheckUsd}`, `深度检查 · $${PRICING.deepCheckUsd}`)}
+        {busy ? label : t(`Deep check · $${PRICING.deepCheckUsd}`, `深度检查 · $${PRICING.deepCheckUsd}`)}
       </button>
+      {busy ? (
+        <span className="dcheck__steps" role="status">
+          {t(`Step ${step === 'wallet' ? 1 : step === 'paying' ? 2 : 3} of 3`, `第 ${step === 'wallet' ? 1 : step === 'paying' ? 2 : 3} 步，共 3 步`)}
+        </span>
+      ) : null}
       {error ? (
         <span className="dcheck__err" role="alert">
           {error}

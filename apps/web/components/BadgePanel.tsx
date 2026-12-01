@@ -6,6 +6,7 @@ import { pick } from '@/lib/lang'
 import { PRICING } from '@/lib/pricing'
 import type { Lang, T } from '@/lib/lang'
 import type { BadgeView, SignResponse } from '@/lib/registry-abi'
+import { useWalletSession } from '@/lib/wallet-session'
 import { WalletPicker } from './WalletPicker'
 
 interface Props {
@@ -29,6 +30,22 @@ type Step = 'idle' | 'wallet' | 'sign' | 'confirm' | 'wait' | 'done'
 const WALLET_TIMEOUT_MS = 90_000
 const CONFIRM_TIMEOUT_MS = 5 * 60_000
 const FOCUS_GRACE_MS = 2_000
+
+/** The holder of a circuit, read from the processor's ownerOf() over X Layer's public RPC. Undefined when it cannot be read. */
+async function currentOwner(processor: string, id: number): Promise<string | undefined> {
+  try {
+    const res = await fetch('https://rpc.xlayer.tech', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: processor, data: `0x6352211e${id.toString(16).padStart(64, '0')}` }, 'latest'] }),
+      signal: AbortSignal.timeout(4000),
+    })
+    const body = (await res.json()) as { result?: string }
+    return typeof body.result === 'string' && body.result.length >= 66 ? `0x${body.result.slice(-40)}`.toLowerCase() : undefined
+  } catch {
+    return undefined
+  }
+}
 
 /** The flow stopped on Zhen's side (Cancel, a closed wallet window, or a time limit); the text says which. */
 class StoppedError extends Error {}
@@ -81,6 +98,7 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
   }
 
   const [picking, setPicking] = useState(false)
+  const session = useWalletSession()
   // A wallet that is closed without an answer never settles its request, so every wallet call races this stop signal.
   const stopRef = useRef<((text: string) => void) | undefined>(undefined)
   // The OKX Wallet app answers from another app or another device: leaving the page is part of its flow, and scanning a
@@ -142,6 +160,19 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
       const wallet = createWalletClient({ chain: xLayer, transport: custom(eth), dataSuffix })
       const [account] = await guard(wallet.requestAddresses())
       if (!account) throw new Error('no account')
+      // A circuit can only be badged by its current holder. X Layer's public RPC answers in a fraction of a second, so a
+      // wallet that is not the holder hears so now, not after the signing steps. If the read fails the server decides.
+      if (kind === 'circuit' && request.id != null) {
+        const owner = await currentOwner(request.processor, request.id)
+        if (owner && owner !== account.toLowerCase()) {
+          throw new StoppedError(
+            t(
+              'This wallet does not hold this circuit, so it cannot record a badge. Only the current holder can. Connect the holder wallet and try again.',
+              '这个钱包不持有这个电路，所以不能记录徽章。只有当前持有者可以。请连接持有者的钱包后再试。',
+            ),
+          )
+        }
+      }
       try {
         await guard(wallet.switchChain({ id: xLayer.id }))
       } catch (e) {
@@ -281,7 +312,17 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
                     ? t(`Fee ${fee} OKB plus gas; your wallet shows the exact amount.`, `费用 ${fee} OKB 加 gas，以钱包显示的金额为准。`)
                     : t('Your wallet shows the fee and gas before you confirm.', '确认前，钱包会显示费用和 gas。')}
               </p>
-              <button type="button" className="btn btn--secondary" onClick={() => setPicking(true)} disabled={busy}>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => {
+                  // Already connected (header chip): use that wallet at once instead of asking again.
+                  if (!session) return setPicking(true)
+                  remoteRef.current = session.remote === true
+                  void record(session.provider)
+                }}
+                disabled={busy}
+              >
                 {t('Record a badge', '记录徽章')}
               </button>
             </>

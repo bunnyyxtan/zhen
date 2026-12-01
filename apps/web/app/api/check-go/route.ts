@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { localize } from '@/lib/lang'
-import { parseQueryLive } from '@/lib/live-chain'
+import { resolveSearch } from '@/lib/search'
 import { pathFor } from '@/lib/public-verdict'
 
 export const dynamic = 'force-dynamic'
@@ -16,10 +16,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // proxy.ts sets this header from the /zh prefix. A direct call can only choose which language the redirect uses.
   const lang = request.headers.get('x-zhen-lang') === 'zh' ? 'zh' : 'en'
   const q = (params.get('q') ?? '').slice(0, 200)
-  const subject = q ? await parseQueryLive(q).catch(() => undefined) : undefined
+  const found = q ? await resolveSearch(q).catch(() => undefined) : undefined
+  // A single match opens its page; a pick list or a message is shown by /check itself (shown=1 lets it through).
   const to =
-    subject && typeof subject !== 'string'
-      ? localize(lang, pathFor(subject))
+    found?.kind === 'subject'
+      ? localize(lang, pathFor(found.subject))
       : localize(lang, `/check?${new URLSearchParams({ q, shown: '1' }).toString()}`)
   // Behind the Cloudflare Worker request.url is the container's own address (0.0.0.0:3000); the visitor's host is in x-forwarded-host.
   const forwarded = process.env.ZHEN_SELF_ORIGIN ? request.headers.get('x-forwarded-host') : null

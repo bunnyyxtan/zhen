@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import type { ReactNode } from 'react'
 import { siteLink, X_HANDLE, X_URL } from '@/lib/hosts'
 import { i18n } from '@/lib/i18n'
@@ -38,7 +39,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
   return (
     <CheckTransitionBoundary>
       <div className="as">
-        <NavProgress />
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <a className="skip-link" href="#main">
           {t('Skip to content', '跳到正文')}
         </a>

@@ -1,6 +1,6 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect } from 'react'
 
 const MAX_MS = 20_000
@@ -12,10 +12,12 @@ const MAX_MS = 20_000
  */
 export function NavProgress() {
   const pathname = usePathname()
+  const search = useSearchParams()?.toString() ?? ''
 
+  // The new page (a new path, or the same path with a new query) has arrived.
   useEffect(() => {
     document.documentElement.removeAttribute('data-nav')
-  }, [pathname])
+  }, [pathname, search])
 
   useEffect(() => {
     let timer = 0
@@ -29,9 +31,19 @@ export function NavProgress() {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => document.documentElement.removeAttribute('data-nav'), MAX_MS)
     }
+    // A search or any other form that loads a new page gets the same instant feedback as a link.
+    const onSubmit = (e: SubmitEvent): void => {
+      const form = e.target as HTMLFormElement | null
+      if (!form || (form.method || 'get').toLowerCase() !== 'get') return
+      document.documentElement.setAttribute('data-nav', '1')
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => document.documentElement.removeAttribute('data-nav'), MAX_MS)
+    }
     document.addEventListener('click', onClick, true)
+    document.addEventListener('submit', onSubmit, true)
     return () => {
       document.removeEventListener('click', onClick, true)
+      document.removeEventListener('submit', onSubmit, true)
       window.clearTimeout(timer)
     }
   }, [])

@@ -104,11 +104,11 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, refresh
     const visitor = request.headers.get('cf-connecting-ip')
     if (visitor) forwarded.headers.set('x-forwarded-for', visitor)
     // A container that is still starting answers 5xx. For plain page loads wait and try again, so a visitor sees a
-    // slow page instead of an error (three more tries, four seconds apart).
+    // slow page instead of an error (up to six more tries, three seconds apart, which covers a cold start).
     const container = getContainer(env.ZHEN_APP, 'main')
     let response = await container.fetch(new Request(forwarded))
-    for (let retry = 0; retry < 3 && request.method === 'GET' && response.status >= 500; retry++) {
-      await new Promise((done) => setTimeout(done, 4000))
+    for (let retry = 0; retry < 6 && request.method === 'GET' && response.status >= 500; retry++) {
+      await new Promise((done) => setTimeout(done, 3000))
       response = await container.fetch(new Request(forwarded))
     }
 

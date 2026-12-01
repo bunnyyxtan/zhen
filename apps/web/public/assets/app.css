@@ -854,3 +854,12 @@ html[data-nav] .navbar { opacity: 1; transform: scaleX(.9); transition: transfor
 html[data-nav] .as__main { opacity: .55; transition: opacity .15s; }
 html[data-nav] body { cursor: progress; }
 @media (prefers-reduced-motion: reduce) { html[data-nav] .navbar { transition: opacity 80ms; transform: scaleX(1); } }
+
+/* "Did you mean" list on /check */
+.ck3__picks { margin-top: var(--s-4); }
+.ck3__picks ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ck3__picks a { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-4); padding: 10px 14px; color: inherit; text-decoration: none; border: 1px solid var(--as-line); border-radius: 10px; }
+.ck3__picks a:hover { background: var(--hover, rgba(0,0,0,.05)); }
+.ck3__picks code { font-size: 12px; color: var(--muted); }
+
+.dcheck__steps { font-size: 12px; color: var(--muted); }

@@ -246,6 +246,19 @@ export function Pager({ base, page, total, size, lang }: { base: string; page: n
   if (last === 1) return null
   const to = localize(lang, base)
   const sep = to.includes('?') ? '&' : '?'
+  // A page number past the end (an old link, a typed ?page=11) says so and points at the real last page.
+  if (page > last) {
+    return (
+      <nav className="vp__pager" aria-label={t('Pages', '分页')}>
+        <span />
+        <span>
+          {t(`There is no page ${page}. `, `没有第 ${page} 页。`)}
+          <a href={`${to}${sep}page=${last}`}>{t(`Go to page ${last} of ${last}`, `前往第 ${last} / ${last} 页`)}</a>
+        </span>
+        <span />
+      </nav>
+    )
+  }
   return (
     <nav className="vp__pager" aria-label={t('Pages', '分页')}>
       {page > 1 ? <a href={`${to}${sep}page=${page - 1}`}>{t('Previous', '上一页')}</a> : <span />}

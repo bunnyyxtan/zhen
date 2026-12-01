@@ -7,6 +7,8 @@ import { localize, pick } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
 
 const fmt = (n: number): string => n.toLocaleString('en-US')
+/** Axis labels past a million read as 10M, 1B, 1T instead of 1e7, 1e9, 1e12. */
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact' })
 
 const HEAT_LABEL: readonly (readonly [string, string])[] = [
   ['No circuits', '没有电路'],
@@ -141,7 +143,7 @@ export function CostLadder({ points, lang }: { points: readonly LadderPoint[]; l
             <g key={t} className="ladder__tick">
               <line x1={x(10 ** t)} x2={x(10 ** t)} y1="36" y2="160" />
               <text x={x(10 ** t)} y="182" textAnchor="middle">
-                {t <= 6 ? fmt(10 ** t) : `1e${t}`}
+                {t <= 6 ? fmt(10 ** t) : compact.format(10 ** t)}
               </text>
             </g>
           ))}

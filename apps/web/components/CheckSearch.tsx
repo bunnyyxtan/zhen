@@ -21,8 +21,8 @@ export function resolveCheckHref(raw: string, lang: Lang): { href: string; direc
   if (!s) {
     return {
       error: [
-        'Paste a processor address, an address with a circuit id (0x… #1961), or a TapeOut name like 1961.2.323.',
-        '请粘贴处理器地址、带电路编号的地址 (0x… #1961)，或 TapeOut 名称，例如 1961.2.323。',
+        'Type a circuit number like 1056, a name, or paste an address or link.',
+        '请输入电路编号（如 1056）、名称，或粘贴地址或链接。',
       ],
     }
   }
@@ -48,12 +48,9 @@ export function resolveCheckHref(raw: string, lang: Lang): { href: string; direc
   if (HASH.test(s)) {
     return { href: localize(lang, `/n/${s.toLowerCase()}`), direct: true }
   }
-  return {
-    error: [
-      'Paste a processor address, an address with a circuit id (0x… #1961), or a TapeOut name like 1961.2.323.',
-      '请粘贴处理器地址、带电路编号的地址 (0x… #1961)，或 TapeOut 名称，例如 1961.2.323。',
-    ],
-  }
+  // Anything else (a bare number, a processor name, a pasted link) is resolved on the server, which opens the page,
+  // shows a short pick list, or says what it could not find.
+  return { href: localize(lang, `/check?q=${encodeURIComponent(s)}`), direct: false }
 }
 
 interface NavContextValue {
@@ -223,7 +220,6 @@ export function MainCheckForm({ lang, initialQuery, initialError }: { lang: Lang
           placeholder={t('Name, address or netlist hash', '名称、地址或网表哈希')}
           autoComplete="off"
           spellCheck={false}
-          required
           autoFocus={!initialQuery}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'ck3-error' : 'ck3-accepts'}

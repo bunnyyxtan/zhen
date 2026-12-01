@@ -12,7 +12,8 @@ import { pathFor } from '@/lib/public-verdict'
 import { pageMeta } from '@/lib/share'
 import { cases } from '@/lib/showcase'
 import { fmt, indexStats } from '@/lib/stats'
-import { parseQueryLive } from '@/lib/live-chain'
+import { resolveSearch } from '@/lib/search'
+import type { PickOption } from '@/lib/search'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,9 +53,11 @@ const MEANING: Record<Verdict['level'], readonly [string, string]> = {
 function errorText(error: string, t: T): string {
   const index = /^no processor with index (\d+)$/.exec(error)
   if (index) return t(error, `没有编号为 ${index[1]} 的处理器`)
-  if (error.startsWith('Paste a processor address')) {
-    return t(error, '请粘贴处理器地址、带电路编号的地址 (0x… #1961)，或 TapeOut 名称，例如 1961.2.323。')
+  if (error.startsWith('Paste a processor address') || error.startsWith('Try a circuit number')) {
+    return t(error, '试试电路编号（如 1056）、TapeOut 名称（如 1056.2.323）、处理器名称、粘贴的链接，或 0x… 地址。')
   }
+  const none = /^There is no circuit #(\d+) in the index yet\.$/.exec(error)
+  if (none) return t(error, `索引中还没有编号为 ${none[1]} 的电路。`)
   return error
 }
 
@@ -64,9 +67,10 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
   const { lang, t, l } = await i18n()
   const raw = (await searchParams).q
   const q = (Array.isArray(raw) ? raw[0] : raw)?.slice(0, 200) ?? ''
-  const subject = q ? await parseQueryLive(q) : undefined
-  if (subject && typeof subject !== 'string') redirect(l(pathFor(subject)))
-  const error = typeof subject === 'string' ? errorText(subject, t) : undefined
+  const found = q ? await resolveSearch(q) : undefined
+  if (found?.kind === 'subject') redirect(l(pathFor(found.subject)))
+  const error = found?.kind === 'error' ? errorText(found.message, t) : undefined
+  const picks = found?.kind === 'pick' ? found : undefined
   const s = indexStats()
   const netlist = topNetlists(1)[0]?.netlistId
 
@@ -99,6 +103,21 @@ export default async function CheckPage({ searchParams }: { searchParams: Search
 
       <section className="panel-app ck3" aria-label={t('Check a subject', '检查电路或处理器')}>
         <MainCheckForm lang={lang} initialQuery={q} initialError={error} />
+        {picks ? (
+          <div className="ck3__picks" role="region" aria-label={t('Did you mean', '你是不是想找')}>
+            <p className="eyebrow">{t('Did you mean one of these?', '你是不是想找下面这些？')}</p>
+            <ul>
+              {picks.options.map((o: PickOption) => (
+                <li key={o.href}>
+                  <VerdictLink href={l(o.href)}>
+                    <span>{o.label}</span>
+                    <code>{o.sub}</code>
+                  </VerdictLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <div id="ck3-accepts" className="ck3__accepts">
           <p className="eyebrow">{t('Accepts, try one', '支持以下格式，点一个试试')}</p>
           <ul>

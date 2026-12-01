@@ -101,7 +101,7 @@ export default async function NetlistPage({ params, searchParams }: { params: Pa
             key: `${r.processor}-${r.id}`,
             href: pathFor({ kind: 'circuit', processor: r.processor, id: r.id }),
             label: `${r.processorName || t('Unnamed processor', '未命名处理器')} #${r.id}`,
-            sub: `${r.id}.2.${r.idx}`,
+            sub: `${r.id}.2.${r.idx} · ${r.processor.slice(0, 6)}…${r.processor.slice(-4)}`,
           }))}
           pager={<Pager base={base} page={page} total={n.circuits} size={PAGE_SIZE} lang={lang} />}
         />
@@ -117,7 +117,7 @@ export default async function NetlistPage({ params, searchParams }: { params: Pa
             key: `${r.processor}-${r.id}`,
             href: pathFor({ kind: 'circuit', processor: r.processor, id: r.id }),
             label: `${r.processorName || t('Unnamed processor', '未命名处理器')} #${r.id}`,
-            sub: `${r.id}.2.${r.idx}`,
+            sub: `${r.id}.2.${r.idx} · ${r.processor.slice(0, 6)}…${r.processor.slice(-4)}`,
           }))}
         />
       ) : null}

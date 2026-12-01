@@ -70,7 +70,7 @@ export default async function DocsChecksPage() {
       meta={[
         { label: t('Format', '网表格式'), value: 'TAP-02' },
         { label: t('Vectors', '向量数'), value: '16,384 (ZHN1)' },
-        { label: t('Finding codes', '代码总数'), value: '19' },
+        { label: t('Finding codes', '代码总数'), value: String(findings.length) },
       ]}
       toc={toc}
     >

@@ -16,6 +16,11 @@ const EXAMPLE_ENTRY: WatchEntry = {
   label: 'FAB-Genisis #80',
 }
 
+const MAX_WATCHED = 20
+
+/** The forms the watch API understands: a TapeOut name, 0x… (processor or wallet), 0x…#id, task:<id>, address:0x…, name:<text>. */
+const VALID_TARGET = [/^\d{1,10}\.2\.\d{1,6}$/, /^0x[0-9a-fA-F]{40}(?:\s*#\s*\d{1,10})?$/, /^task:\d{1,10}$/i, /^address:0x[0-9a-fA-F]{40}$/i, /^name:.{2,80}$/i]
+
 export function WatchClient({ lang }: { lang: Lang }) {
   const t = pick(lang)
   const l = (href: string) => localize(lang, href)
@@ -25,6 +30,8 @@ export function WatchClient({ lang }: { lang: Lang }) {
   const [report, setReport] = useState<WatchReport>()
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState<'rss' | 'json'>()
+  const [notice, setNotice] = useState('')
+  const [refreshFailed, setRefreshFailed] = useState(false)
 
   const refresh = useCallback(async (list: readonly WatchEntry[]) => {
     if (list.length === 0) {
@@ -34,9 +41,16 @@ export function WatchClient({ lang }: { lang: Lang }) {
     setLoading(true)
     try {
       const q = list.map((e) => e.target).join(',')
-      const res = await fetch(`/api/v1/watch?targets=${encodeURIComponent(q)}`)
+      const res = await fetch(`/api/v1/watch?targets=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15_000) })
       const body = (await res.json()) as { ok: boolean } & WatchReport
-      if (body.ok) setReport(body)
+      if (body.ok) {
+        setReport(body)
+        setRefreshFailed(false)
+      } else {
+        setRefreshFailed(true)
+      }
+    } catch {
+      setRefreshFailed(true)
     } finally {
       setLoading(false)
     }
@@ -49,29 +63,60 @@ export function WatchClient({ lang }: { lang: Lang }) {
     if (saved.length > 0) void refresh(saved)
   }, [refresh])
 
-  function pushEntry(entry: WatchEntry): void {
+  /** Adds one entry, or says in words why not. True when it was added. */
+  function pushEntry(entry: WatchEntry): boolean {
     const key = entry.target.toLowerCase()
-    if (entries.some((x) => x.target.toLowerCase() === key)) return
-    const next = [entry, ...entries].slice(0, 20)
+    if (entries.some((x) => x.target.toLowerCase() === key)) {
+      setNotice(t('That is already on your watchlist.', '这个对象已经在关注列表里了。'))
+      return false
+    }
+    if (entries.length >= MAX_WATCHED) {
+      setNotice(t(`Your watchlist is full (${MAX_WATCHED}). Remove one to add another.`, `关注列表已满（${MAX_WATCHED} 个）。请先移除一个。`))
+      return false
+    }
+    const next = [entry, ...entries]
     writeWatchlist(next)
     setEntries(next)
+    setNotice('')
     void refresh(next)
+    return true
   }
 
   function addTarget(e: React.FormEvent): void {
     e.preventDefault()
     const raw = input.trim()
-    if (!raw) return
-    setInput('')
-    pushEntry({ target: raw, label: raw })
+    if (!raw) {
+      setNotice(t('Type something to watch, for example 80.2.323.', '请输入要关注的对象，例如 80.2.323。'))
+      return
+    }
+    if (!VALID_TARGET.some((re) => re.test(raw))) {
+      setNotice(
+        t(
+          `"${raw.slice(0, 40)}" is not something Zhen can watch. Use a TapeOut name like 80.2.323, task:100, address:0x…, or a processor 0x… address.`,
+          `“${raw.slice(0, 40)}”无法关注。请使用 TapeOut 名称（如 80.2.323）、task:100、address:0x… 或处理器 0x… 地址。`,
+        ),
+      )
+      return
+    }
+    if (pushEntry({ target: raw.replace(/\s*#\s*/, '#'), label: raw })) setInput('')
   }
 
   function removeTarget(target: string): void {
     const next = entries.filter((x) => x.target.toLowerCase() !== target.toLowerCase())
     writeWatchlist(next)
     setEntries(next)
-    void refresh(next)
+    setNotice('')
+    if (next.length === 0) setReport(undefined)
+    else void refresh(next)
   }
+
+  // One row per saved entry, so the count above and the rows always agree and Remove acts on the saved target.
+  const rows = entries.map((e, i) => {
+    const hit = report && report.items.length === entries.length ? report.items[i] : report?.items.find((x) => x.target.toLowerCase() === e.target.toLowerCase())
+    return hit
+      ? { ...hit, target: e.target }
+      : { target: e.target, label: e.label, href: `/check?q=${encodeURIComponent(e.target)}`, level: 'clear' as const, summary: loading ? t('Checking…', '检查中…') : '—' }
+  })
 
   const targetsQuery = useMemo(() => entries.map((e) => e.target).join(','), [entries])
 
@@ -95,7 +140,11 @@ export function WatchClient({ lang }: { lang: Lang }) {
             <input
               id="watch-q"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value)
+                if (notice) setNotice('')
+              }}
+              aria-invalid={notice ? true : undefined}
               placeholder={t('e.g. 80.2.323, task:100, address:0x..., or processor 0x...', '例如 80.2.323、task:100、address:0x... 或处理器地址')}
               autoComplete="off"
               spellCheck={false}
@@ -104,6 +153,11 @@ export function WatchClient({ lang }: { lang: Lang }) {
               {t('Add', '添加')}
             </button>
           </div>
+          {notice ? (
+            <p role="alert" className="ck3__error">
+              {notice}
+            </p>
+          ) : null}
         </form>
         {entries.length > 0 ? (
           <div className="ck3__wallet">
@@ -179,7 +233,9 @@ export function WatchClient({ lang }: { lang: Lang }) {
                 ? t('Reading browser watchlist…', '正在读取本地关注列表…')
                 : loading
                   ? t('Refreshing live state…', '正在刷新链上状态…')
-                  : t(`${entries.length} ${entries.length === 1 ? 'target' : 'targets'} tracked`, `共关注 ${entries.length} 个对象`)}
+                  : refreshFailed
+                    ? t('Could not refresh just now. The list below is your saved watchlist.', '暂时无法刷新，下面是你保存的关注列表。')
+                    : t(`${entries.length} ${entries.length === 1 ? 'target' : 'targets'} tracked`, `共关注 ${entries.length} 个对象`)}
             </p>
           </div>
           <button type="button" className="btn btn--secondary" onClick={() => void refresh(entries)} disabled={loading || entries.length === 0}>
@@ -214,7 +270,7 @@ export function WatchClient({ lang }: { lang: Lang }) {
               </tr>
             </thead>
             <tbody>
-              {(report?.items ?? entries.map((e) => ({ target: e.target, label: e.label, href: `/check?q=${encodeURIComponent(e.target)}`, level: 'clear' as const, summary: '—' }))).map(
+              {rows.map(
                 (item) => (
                   <tr key={item.target}>
                     <td className="td-head">
