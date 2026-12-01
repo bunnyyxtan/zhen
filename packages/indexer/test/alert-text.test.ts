@@ -83,7 +83,8 @@ describe('alert wording', () => {
   })
 
   it('falls back to the English text for an alert without a variant', () => {
-    const a = { ...alert('reuse', { count: 1 }), variant: undefined }
+    const { variant, ...a } = alert('reuse', { count: 1 })
+    void variant
     const c = alertCopy(a, 'en')
     expect(c.headline).toBe('English title')
   })
