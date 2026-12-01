@@ -31,6 +31,8 @@ export function WatchClient({ lang }: { lang: Lang }) {
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState<'rss' | 'json'>()
   const [notice, setNotice] = useState('')
+  const [choices, setChoices] = useState<readonly { target: string; label: string; sub: string }[]>([])
+  const [checking, setChecking] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
 
   const refresh = useCallback(async (list: readonly WatchEntry[]) => {
@@ -40,7 +42,15 @@ export function WatchClient({ lang }: { lang: Lang }) {
     }
     setLoading(true)
     try {
-      const q = list.map((e) => e.target).join(',')
+      // Only targets the API understands are sent, so one odd entry can never fail the whole refresh.
+      const q = list
+        .map((e) => e.target)
+        .filter((x) => VALID_TARGET.some((re) => re.test(x)))
+        .join(',')
+      if (!q) {
+        setReport(undefined)
+        return
+      }
       const res = await fetch(`/api/v1/watch?targets=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15_000) })
       const body = (await res.json()) as { ok: boolean } & WatchReport
       if (body.ok) {
@@ -57,11 +67,21 @@ export function WatchClient({ lang }: { lang: Lang }) {
   }, [])
 
   useEffect(() => {
-    const saved = readWatchlist()
+    const stored = readWatchlist()
+    // Entries saved by an older version (garbage, a bare #1056) are dropped now, with a line saying so.
+    const saved = stored.filter((e) => e && typeof e.target === 'string' && VALID_TARGET.some((re) => re.test(e.target.trim())))
+    if (saved.length !== stored.length) {
+      writeWatchlist(saved)
+      setNotice(
+        lang === 'zh'
+          ? `已从关注列表移除 ${stored.length - saved.length} 个无法关注的旧条目。`
+          : `Removed ${stored.length - saved.length} saved ${stored.length - saved.length === 1 ? 'item' : 'items'} Zhen cannot watch.`,
+      )
+    }
     setEntries(saved)
     setHydrated(true)
     if (saved.length > 0) void refresh(saved)
-  }, [refresh])
+  }, [refresh, lang])
 
   /** Adds one entry, or says in words why not. True when it was added. */
   function pushEntry(entry: WatchEntry): boolean {
@@ -89,16 +109,44 @@ export function WatchClient({ lang }: { lang: Lang }) {
       setNotice(t('Type something to watch, for example 80.2.323.', '请输入要关注的对象，例如 80.2.323。'))
       return
     }
+    setChoices([])
     if (!VALID_TARGET.some((re) => re.test(raw))) {
-      setNotice(
-        t(
-          `"${raw.slice(0, 40)}" is not something Zhen can watch. Use a TapeOut name like 80.2.323, task:100, address:0x…, or a processor 0x… address.`,
-          `“${raw.slice(0, 40)}”无法关注。请使用 TapeOut 名称（如 80.2.323）、task:100、address:0x… 或处理器 0x… 地址。`,
-        ),
-      )
+      void resolveLoose(raw)
       return
     }
     if (pushEntry({ target: raw.replace(/\s*#\s*/, '#'), label: raw })) setInput('')
+  }
+
+  /** Anything that is not already a plain target (1056, #1056, a processor name, a pasted link) goes through the check box's search. */
+  async function resolveLoose(raw: string): Promise<void> {
+    setChecking(true)
+    setNotice('')
+    try {
+      const res = await fetch(`/api/v1/search?q=${encodeURIComponent(raw)}`, { signal: AbortSignal.timeout(6000) })
+      const body = (await res.json()) as
+        | { ok: true; kind: 'target'; target: string; label: string }
+        | { ok: true; kind: 'pick'; title: string; options: { target: string; label: string; sub: string }[] }
+        | { ok: true; kind: 'error'; message: string }
+        | { ok: false; error: string }
+      if (!body.ok) throw new Error(body.error)
+      if (body.kind === 'target') {
+        if (pushEntry({ target: body.target, label: raw })) setInput('')
+      } else if (body.kind === 'pick' && body.options.length > 0) {
+        setChoices(body.options)
+        setNotice(t('That matches more than one. Pick one to watch:', '匹配到多个对象，请选择要关注的一个：'))
+      } else {
+        setNotice(
+          t(
+            `"${raw.slice(0, 40)}" is not something Zhen can watch. Use a TapeOut name like 80.2.323, task:100, address:0x…, a processor name, or a processor 0x… address.`,
+            `“${raw.slice(0, 40)}”无法关注。请使用 TapeOut 名称（如 80.2.323）、task:100、address:0x…、处理器名称或处理器 0x… 地址。`,
+          ),
+        )
+      }
+    } catch {
+      setNotice(t('Could not check that just now. Try again, or use a name like 80.2.323.', '暂时无法确认，请再试一次，或使用 80.2.323 这样的名称。'))
+    } finally {
+      setChecking(false)
+    }
   }
 
   function removeTarget(target: string): void {
@@ -149,14 +197,34 @@ export function WatchClient({ lang }: { lang: Lang }) {
               autoComplete="off"
               spellCheck={false}
             />
-            <button type="submit" className="btn btn--primary">
-              {t('Add', '添加')}
+            <button type="submit" className="btn btn--primary" disabled={checking}>
+              {checking ? t('Checking…', '检查中…') : t('Add', '添加')}
             </button>
           </div>
           {notice ? (
             <p role="alert" className="ck3__error">
               {notice}
             </p>
+          ) : null}
+          {choices.length > 0 ? (
+            <ul className="ck3__picks" style={{ listStyle: 'none', padding: 0 }}>
+              {choices.map((o) => (
+                <li key={o.target}>
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    onClick={() => {
+                      if (pushEntry({ target: o.target, label: o.label })) {
+                        setChoices([])
+                        setInput('')
+                      }
+                    }}
+                  >
+                    {o.label} <span className="mono">{o.sub}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </form>
         {entries.length > 0 ? (

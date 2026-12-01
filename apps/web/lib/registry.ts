@@ -68,11 +68,59 @@ export async function readBadge(subject: Hex): Promise<BadgeView | null | undefi
   }
 }
 
-/** Read up to 50 subjects concurrently from cache or X Layer, returning a Map keyed by lowercase subject hash. */
+/**
+ * Read up to 50 subjects at once. The uncached ones go out as two multicalls (their badges, then isVerified for the
+ * few that have one), so a wallet with fifty circuits costs two RPC calls, not fifty.
+ */
 export async function readBadgesMap(subjects: readonly Hex[]): Promise<Map<Hex, BadgeView | null | undefined>> {
   const list = subjects.slice(0, 50)
-  const entries = await Promise.all(list.map(async (s) => [s.toLowerCase() as Hex, await readBadge(s)] as const))
-  return new Map(entries)
+  const out = new Map<Hex, BadgeView | null | undefined>()
+  const todo: Hex[] = []
+  for (const s of list) {
+    const hit = cache.get(s)
+    if (hit && Date.now() - hit.at < (hit.value === undefined ? FAIL_CACHE_MS : CACHE_MS)) out.set(s.toLowerCase() as Hex, hit.value)
+    else todo.push(s)
+  }
+  if (todo.length === 0) return out
+  const address = registryAddress()
+  try {
+    const badges = await client.multicall({ contracts: todo.map((subject) => ({ address, abi: REGISTRY_ABI, functionName: 'badgeOf', args: [subject] }) as const), allowFailure: true })
+    const held = todo.map((subject, i) => ({ subject, result: badges[i] })).filter((x) => x.result?.status === 'success' && x.result.result.seller !== '0x0000000000000000000000000000000000000000')
+    const verified = held.length
+      ? await client.multicall({ contracts: held.map((x) => ({ address, abi: REGISTRY_ABI, functionName: 'isVerified', args: [x.subject] }) as const), allowFailure: true })
+      : []
+    todo.forEach((subject, i) => {
+      const r = badges[i]
+      const key = subject.toLowerCase() as Hex
+      if (!r || r.status !== 'success') {
+        cache.set(subject, { at: Date.now(), value: undefined })
+        out.set(key, undefined)
+        return
+      }
+      const b = r.result
+      let value: BadgeView | null = null
+      if (b.seller !== '0x0000000000000000000000000000000000000000') {
+        const v = verified[held.findIndex((x) => x.subject === subject)]
+        value = {
+          seller: b.seller.toLowerCase(),
+          checkedAtBlock: Number(b.checkedAtBlock),
+          issuedAtBlock: Number(b.issuedAtBlock),
+          level: b.level === 0 ? 'clear' : 'caution',
+          revoked: b.revoked,
+          active: v?.status === 'success' ? Boolean(v.result) : false,
+        }
+        if (seen.size > 100) seen.clear()
+        seen.set(key, value)
+      }
+      cache.set(subject, { at: Date.now(), value })
+      out.set(key, value)
+    })
+  } catch {
+    // One failed batch: fall back to reading each subject on its own, as before.
+    const entries = await Promise.all(todo.map(async (s) => [s.toLowerCase() as Hex, await readBadge(s)] as const))
+    for (const [k, v] of entries) out.set(k, v)
+  }
+  return out
 }
 
 let feeHit: { at: number; value: string | undefined } | undefined

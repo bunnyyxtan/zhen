@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { CopyIcon } from '@/components/CopyIcon'
 import { i18n } from '@/lib/i18n'
 import { isTestWallet } from '@/lib/test-wallets'
 import { getLaunchSwitch, pricingMode } from '@/lib/launch-switch'
@@ -137,9 +138,12 @@ export default async function UsagePage() {
                   <td data-label={t('Network', '网络')}>{USDT0_ASSETS['eip155:196'].name}</td>
                   <td className="mono" data-label={t('Transaction', '链上交易')}>
                     {r.txHash ? (
-                      <a href={explorerTxUrl(r.txHash)} target="_blank" rel="noopener noreferrer">
-                        {short(r.txHash)}
-                      </a>
+                      <span style={{ overflowWrap: 'anywhere' }}>
+                        <a href={explorerTxUrl(r.txHash)} target="_blank" rel="noopener noreferrer" title={r.txHash}>
+                          {r.txHash}
+                        </a>{' '}
+                        <CopyIcon value={r.txHash} />
+                      </span>
                     ) : (
                       '—'
                     )}

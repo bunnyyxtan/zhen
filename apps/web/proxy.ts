@@ -60,7 +60,7 @@ function cacheFor(response: NextResponse, value: string): void {
 
 function pageCache(path: string, search: string): string | undefined {
   if (path === '/check' && search) return undefined // a check query redirects to its verdict; nothing to cache
-  if (/^\/(status|usage|badges|pricing|a\/[^/]+)$/.test(path)) return CACHE_SHORT
+  if (/^\/(status|badges|pricing|a\/[^/]+)$/.test(path)) return CACHE_SHORT
   if (/^\/(docs(\/[^/]+)?|security|terms|privacy|legal|app|check|watch|processors(\/[^/]+)?|pod(\/[^/]+)?|c\/[^/]+\/[^/]+|n\/[^/]+)?$/.test(path)) return CACHE_LONG
   return undefined
 }
@@ -96,6 +96,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   }
   const headers = new Headers(request.headers)
   headers.set('x-zhen-lang', zh ? 'zh' : 'en')
+  headers.set('x-zhen-host', host)
   headers.set('x-zhen-path', `${path}${search}`)
   const isPageLoad = !request.headers.has('rsc') && !request.headers.has('next-router-state-tree')
   if (path === '/check' && request.nextUrl.searchParams.get('q') && isPageLoad && !request.nextUrl.searchParams.has('shown')) {

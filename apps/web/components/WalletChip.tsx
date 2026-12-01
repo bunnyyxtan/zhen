@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { pick } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
 import { connectWallet, disconnectWallet, restoreWallet, shortAddress, useWalletSession } from '@/lib/wallet-session'
+import { warmOkxConnect } from '@/lib/okx-connect'
 import { WalletPicker, useWallets } from './WalletPicker'
 
 /** Header control: "Connect wallet" while signed out, the short address with a disconnect button once connected. */
@@ -36,7 +37,14 @@ export function WalletChip({ lang }: { lang: Lang }) {
 
   return (
     <>
-      <button type="button" className="wchip" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="wchip"
+        onPointerEnter={() => warmOkxConnect(lang)}
+        onFocus={() => warmOkxConnect(lang)}
+        onTouchStart={() => warmOkxConnect(lang)}
+        onClick={() => setOpen(true)}
+      >
         {t('Connect wallet', '连接钱包')}
       </button>
       {error ? <span className="wchip__err">{error}</span> : null}

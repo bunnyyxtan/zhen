@@ -21,5 +21,5 @@ COPY --from=build /app/apps/web/.next/static ./.next/static
 COPY --from=build /app/apps/web/public ./public
 
 EXPOSE 3000
-LABEL zhen.rollout="9"
+LABEL zhen.rollout="10"
 CMD ["node", "server.js"]

@@ -149,7 +149,8 @@ export function BadgePanel({ lang, badge: initial, canRecord, request, kind, exp
     setError(undefined)
     let status: number | undefined
     try {
-      setStep('wallet')
+      // Already connected (header chip): nothing to connect, so go straight to the holder check.
+      setStep(session ? 'sign' : 'wallet')
       const [{ createPublicClient, createWalletClient, custom, http }, { xLayer }, { REGISTRY_ABI, attestArgs, BUILDER_CODE }, { Attribution }] = await Promise.all([
         import('viem'),
         import('viem/chains'),
