@@ -269,8 +269,8 @@ export function WatchClient({ lang }: { lang: Lang }) {
               <p className="ck3__wallet-h">{t('Subscribe in Slack, Discord, Telegram, or any RSS reader', '在 Slack、Discord、Telegram 或 RSS 阅读器中订阅')}</p>
               <p className="ck3__wallet-note">
                 {t(
-                  'Your watchlist stays in this browser. Feed requests check the snapshot (refreshed manually during the hackathon) plus live X Layer RPC state; Telegram and webhook alerts go out within about 5 minutes.',
-                  '关注列表保存在本地浏览器。订阅链接会结合黑客松期间手动刷新的快照与实时 X Layer RPC 状态检查；Telegram 与 Webhook 提醒约 5 分钟内送达。',
+                  'Your watchlist stays in this browser. Feed requests check the snapshot (refreshed every second day) plus live X Layer RPC state; Telegram and webhook alerts go out within about 5 minutes.',
+                  '关注列表保存在本地浏览器。订阅链接会结合每两天自动刷新的快照与实时 X Layer RPC 状态检查；Telegram 与 Webhook 提醒约 5 分钟内送达。',
                 )}
               </p>
             </div>
