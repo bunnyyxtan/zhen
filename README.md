@@ -19,7 +19,7 @@ Live app: **[usezhen.xyz](https://usezhen.xyz)** · Discovery: **[OpenAPI 3.1](h
 
 ## Why
 
-Out of **12,496** taped-out circuits across **482** processors on X Layer (as of block **77,611,239**), **2,400** are distinct designs. Some repeats are PoD reference baselines or starter templates; others are duplicates of earlier Proof-of-Design (PoD) submissions or circuits with tie-loss risk:
+Out of **12,545** taped-out circuits across **486** processors on X Layer (as of block **77,707,359**), **2,428** are distinct designs. Some repeats are PoD reference baselines or starter templates; others are duplicates of earlier Proof-of-Design (PoD) submissions or circuits with tie-loss risk:
 
 - **Every design has an origin:** Listings do not show which circuit taped out a netlist first, or whether a circuit is a common starter template vs. a duplicate of an earlier design.
 - **Tie-loss risk costs miners money:** FabX PoD pays only the lowest-cost valid design per task, breaking ties by earliest `start` block. Buying or mining an equal-cost later design can never win.
