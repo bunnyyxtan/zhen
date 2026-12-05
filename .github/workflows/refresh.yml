@@ -45,8 +45,19 @@ jobs:
             cp apps/web/data/zhen.db data/zhen.db
           fi
 
+      # ZHEN_RPC is a private endpoint (repository secret). Without it the run falls back to the public node, which rate limits.
+      # The scan resumes where it stopped, so a failed attempt is retried.
       - name: Refresh
-        run: npm run build -w @zhen/core && npm run refresh
+        env:
+          ZHEN_RPC: ${{ secrets.ZHEN_RPC }}
+        run: |
+          npm run build -w @zhen/core
+          for i in 1 2 3; do
+            npm run refresh && exit 0
+            echo "refresh failed, retry $i"
+            sleep 90
+          done
+          exit 1
 
       - name: Save working index
         if: always()

@@ -21,7 +21,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     db: { type: 'string', default: 'data/zhen.db' },
-    rpc: { type: 'string', default: process.env.ZHEN_RPC ?? 'https://rpc.xlayer.tech' },
+    rpc: { type: 'string', default: process.env.ZHEN_RPC || 'https://rpc.xlayer.tech' },
     only: { type: 'string' },
     from: { type: 'string' },
     to: { type: 'string' },
@@ -54,7 +54,7 @@ async function main(): Promise<void> {
 
   if (command === 'logs') {
     const urls = await activeUrls(values.rpc)
-    const workers = Array.from({ length: 4 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 150, maxRetries: 15 }))
+    const workers = Array.from({ length: 4 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 150, maxRetries: 15, maxBackoffMs: 30_000 }))
     const report = await scanLogs(db, workers, { to: await head(), log })
     const holdersUpdated = applyHolders(db)
     process.stdout.write(`${JSON.stringify({ ...report, holdersUpdated }, null, 2)}\n`)
@@ -65,7 +65,7 @@ async function main(): Promise<void> {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
   } else if (command === 'creators') {
     const urls = await activeUrls(values.rpc)
-    const workers = Array.from({ length: 4 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 150, maxRetries: 15 }))
+    const workers = Array.from({ length: 4 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 150, maxRetries: 15, maxBackoffMs: 30_000 }))
     const missing = (db.prepare('SELECT address FROM processors WHERE creator IS NULL').all() as { address: string }[]).map((r) => r.address)
     const h = await head()
     let next = 0
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
     log(`creators: ${filled} filled, ${failed} not found, of ${missing.length} missing`)
   } else if (command === 'badges') {
     const urls = await activeUrls(values.rpc)
-    const workers = Array.from({ length: 2 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 350, maxRetries: 15 }))
+    const workers = Array.from({ length: 2 }, (_, i) => new JsonRpc({ url: urls[i % urls.length]!, minIntervalMs: 350, maxRetries: 15, maxBackoffMs: 30_000 }))
     const report = await scanBadges(db, workers, {
       to: values.to ? Number(values.to) : await head(),
       ...(values.from ? { fromBlock: Number(values.from) } : {}),

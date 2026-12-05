@@ -30,6 +30,8 @@ export interface RpcOptions {
   /** Minimum gap between HTTP requests, to stay under the node's rate limit. */
   readonly minIntervalMs?: number
   readonly maxRetries?: number
+  /** Longest wait between retries (default 8 s). */
+  readonly maxBackoffMs?: number
   readonly fetch?: typeof fetch
   readonly sleep?: (ms: number) => Promise<void>
 }
@@ -56,6 +58,7 @@ export class JsonRpc {
   private readonly maxBatch: number
   private readonly minIntervalMs: number
   private readonly maxRetries: number
+  private readonly maxBackoffMs: number
   private readonly doFetch: typeof fetch
   private readonly sleep: (ms: number) => Promise<void>
   private gate: Promise<void> = Promise.resolve()
@@ -66,6 +69,7 @@ export class JsonRpc {
     this.maxBatch = o.maxBatch ?? 10
     this.minIntervalMs = o.minIntervalMs ?? 100
     this.maxRetries = o.maxRetries ?? 6
+    this.maxBackoffMs = o.maxBackoffMs ?? 8000
     this.doFetch = o.fetch ?? fetch
     this.sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
   }
@@ -90,7 +94,7 @@ export class JsonRpc {
     const results: RpcResult[] = new Array(calls.length)
     let lastError: RpcError = new RpcError('no attempt made')
     for (let attempt = 0; attempt <= this.maxRetries && pending.length > 0; attempt++) {
-      if (attempt > 0) await this.sleep(Math.min(8000, 400 * 2 ** (attempt - 1)))
+      if (attempt > 0) await this.sleep(Math.min(this.maxBackoffMs, 400 * 2 ** (attempt - 1)))
       const ids = pending.map(() => this.nextId++)
       let reply: unknown
       try {
