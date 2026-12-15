@@ -1,5 +1,12 @@
 [
   {
+    "snapshotBlock": 78607893,
+    "root": "0x9d1a8b99f3e4b581cac916229c39e8b8b57792ec879ff99f7dcdc08616da2fa5",
+    "txHash": "0x3f5cf63f2e6b2a5bd8e6183df1033b816e5ebbe5ab9139223fea7efa0369b89b",
+    "blockNumber": 78608111,
+    "time": 1797377147
+  },
+  {
     "snapshotBlock": 78415569,
     "root": "0xcb51760e8320ba69c4ad6bf8466e9b938a34bfa75b42e8a4c88c644b199bad8d",
     "txHash": "0x2b016c1261f2407bc34dc96648e4362dafd362fc6fbf3f7cc66b3f2331370b06",
